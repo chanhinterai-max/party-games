@@ -18,7 +18,7 @@ const COLORS = {
 };
 
 export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra }) {
-  const list = (slices || []).map((s) => ({ id: s.id, label: s.label, pct: s.pct, color: COLORS[s.id] || '#9b5cff' }));
+  const list = (slices || []).map((s) => ({ id: s.id, label: s.shortLabel || s.label, shortLabel: s.shortLabel || s.label, pct: s.pct, color: COLORS[s.id] || '#9b5cff' }));
   return (
     <SpinWheel
       slices={list}
@@ -31,10 +31,10 @@ export default function LuckWheel({ slices, winner, kind, onDone, title, revealE
       revealExtra={revealExtra}
       attrs={{ 'data-luck-wheel': true, 'data-kind': kind || 'normal' }}
     >
-      <ul className="wheel-legend">
+      <ul className="wheel-legend" data-no-pct>
         {list.map((a) => (
-          <li key={a.id} data-slice={a.id} data-pct={a.pct} className={winner && a.id === winner ? 'win' : ''}>
-            <i style={{ background: a.color }} />{a.label} <small>{Math.round(a.pct)}%</small>
+          <li key={a.id} data-slice={a.id} className={winner && a.id === winner ? 'win' : ''}>
+            <i style={{ background: a.color }} />{a.label}
           </li>
         ))}
       </ul>

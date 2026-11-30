@@ -878,3 +878,44 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .dg-out-big { font-size: 1.8rem; font-weight: 900; color: var(--amber); }
 .dg-again { display: grid; gap: 10px; margin-top: 16px; }
 .dg-realtag { display: inline-block; margin: 2px auto 0; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(182, 255, 59, .6); color: var(--lime); font-weight: 800; font-size: .85rem; }
+
+
+/* v16.4 dramatic unveil (GOAL / MISSED / DOUBLE / TRIPLE) — stays until tap */
+.dg-drama {
+  position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; padding: 24px 16px 32px;
+  border: 0; cursor: pointer; color: #fff; text-align: center;
+  background: rgba(8, 4, 18, 0.82); backdrop-filter: blur(6px);
+}
+.dg-drama-burst {
+  position: absolute; inset: 12% 8%; border-radius: 50%; pointer-events: none;
+  animation: dg-drama-pulse 1.1s ease-in-out infinite;
+}
+.dg-drama.is-goal .dg-drama-burst { background: radial-gradient(circle, #ffd16688, #7ee08133 42%, transparent 70%); }
+.dg-drama.is-missed .dg-drama-burst { background: radial-gradient(circle, #3ad1ff77, #3ad1ff22 42%, transparent 70%); }
+.dg-drama.is-x2 .dg-drama-burst { background: radial-gradient(circle, #ff6b6b99, #ffb34033 42%, transparent 70%); }
+.dg-drama.is-x3 .dg-drama-burst { background: radial-gradient(circle, #ff2fb399, #9b5cff44 42%, transparent 70%); }
+.dg-drama-card { position: relative; z-index: 1; transform: scale(1.15); filter: drop-shadow(0 0 24px #ffd16688); animation: dg-drama-pop .45s cubic-bezier(.2,1.3,.4,1) both; }
+.dg-drama-word {
+  position: relative; z-index: 1; font-size: clamp(2.6rem, 14vw, 4.2rem); font-weight: 900;
+  letter-spacing: .06em; line-height: .95; text-shadow: 0 0 28px currentColor, 0 4px 0 #0008;
+  animation: dg-drama-pop .5s cubic-bezier(.2,1.4,.3,1) .08s both;
+}
+.dg-drama.is-goal .dg-drama-word { color: #7ee081; }
+.dg-drama.is-missed .dg-drama-word { color: #3ad1ff; }
+.dg-drama.is-x2 .dg-drama-word { color: #ffb340; }
+.dg-drama.is-x3 .dg-drama-word { color: #ff6b6b; }
+.dg-drama-sub { position: relative; z-index: 1; font-weight: 800; font-size: 1.05rem; color: #fff; opacity: .9; }
+.dg-drama .wheel-tap-continue { position: relative; z-index: 1; margin-top: 8px; }
+@keyframes dg-drama-pop { 0% { transform: scale(.4) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.08) rotate(1deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes dg-drama-pulse { 0%, 100% { transform: scale(.92); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dg-drama-word, .dg-drama-card, .dg-drama-burst { animation: none !important; }
+}
+
+.dg-title { display: block; font-size: .78rem; font-weight: 800; color: #ffd166; margin-top: 2px; }
+.dg-rank-list li.animal { border-color: #ffd166; box-shadow: 0 0 16px rgba(255, 209, 102, .35); }
+.dg-sip { margin: 8px 0; padding: 10px 12px; border-radius: 14px; text-align: center; font-weight: 800;
+  background: rgba(255, 179, 64, 0.16); border: 1.5px solid rgba(255, 179, 64, 0.75); color: var(--amber); }
+.dg-choice { text-align: center; }
+.dg-choice .dg-choice-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }

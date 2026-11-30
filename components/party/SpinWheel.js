@@ -1,15 +1,14 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  CX, CY, R, VIEW, CRUISE_MS, CRUISE_REDUCED_MS, CRUISE_PERIOD_MS,
-  SPIN_MS, SPIN_EASE, REDUCE_SPIN_MS, SPIN_TURNS,
-  pt, sliceArcs, layoutLabels, landingFrom,
+  CX, CY, R, VIEW, CRUISE_MS, CRUISE_REDUCED_MS,
+  pt, sliceArcs, layoutLabels, cruiseSpeed, stopPlan, stopAt,
 } from '@/lib/spin-wheel.js';
 
-// Shared 🎡 spinner used by TRY MY LUCK, Get Drink & Hint, and the Party Star wheel.
-// v16.3: the wheel starts cruising as soon as it appears. It only begins to ease down
-// when the player taps it, or when the 10s countdown hits 0. The server already picked
-// the winner (kept quiet until reveal). The magnified result stays until the player taps it.
+// Shared 🎡 spinner used by TRY MY LUCK, Get Drink & Hint, Party Star, and Party Animal.
+// v16.4: cruise ACCELERATES (faster and faster) for up to 10s. The instant the player taps
+// (or the timer hits 0) the wheel only DECELERATES from its current speed down to a stop
+// on the already-chosen server slice — it never speeds up after the click.
 
 export default function SpinWheel({
   slices, winnerId, onDone, title, subtitle, kind = 'luck', className = '',
@@ -23,28 +22,39 @@ export default function SpinWheel({
   const [done, setDone] = useState(false);
   const reduced = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const svgRef = useRef(null);
+  const rootRef = useRef(null);
   const angleRef = useRef(0);
+  const speedRef = useRef(0);
   const rafRef = useRef(0);
   const stopAtRef = useRef(0);
+  const cruiseOrigin = useRef(0);
+  const planRef = useRef(null);
   const stopping = useRef(false);
   const started = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
   const cruiseMs = reduced.current ? CRUISE_REDUCED_MS : CRUISE_MS;
-  const easeMs = reduced.current ? REDUCE_SPIN_MS : SPIN_MS;
 
-  // Lively cruise: constant speed, no hint of where it will land.
+  const publishSpeed = (v) => {
+    speedRef.current = v;
+    const el = rootRef.current;
+    if (el) el.setAttribute('data-speed', String(Math.round(v)));
+  };
+
+  // Cruise: speed only INCREASES (up to the cap). No hint of where it will land.
   useEffect(() => {
     if (phase !== 'cruise' || !win) return undefined;
     const el = svgRef.current;
     if (!el) return undefined;
-    const speed = 360 / (CRUISE_PERIOD_MS / 1000); // deg / s
+    if (!cruiseOrigin.current) cruiseOrigin.current = performance.now();
     let last = performance.now();
     const tick = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      angleRef.current += speed * dt;
+      const omega = cruiseSpeed(now - cruiseOrigin.current, reduced.current);
+      angleRef.current += omega * dt;
+      publishSpeed(omega);
       el.style.transition = 'none';
       el.style.transform = `rotate(${angleRef.current}deg)`;
       rafRef.current = requestAnimationFrame(tick);
@@ -72,32 +82,35 @@ export default function SpinWheel({
     if (stopping.current || phase !== 'cruise' || !win) return;
     stopping.current = true;
     cancelAnimationFrame(rafRef.current);
-    const el = svgRef.current;
-    const current = angleRef.current;
-    const end = landingFrom(current, win, reduced.current ? 2 : SPIN_TURNS, Math.random());
-    angleRef.current = end;
-    if (el) {
-      el.style.transition = 'none';
-      el.style.transform = `rotate(${current}deg)`;
-      // Force a reflow so the ease-down transition actually runs from `current`.
-      void el.getBoundingClientRect();
-      el.style.transition = `transform ${easeMs}ms ${SPIN_EASE}`;
-      el.style.transform = `rotate(${end}deg)`;
-    }
+    // IMPORTANT: plan the stop from the CURRENT speed. The plan only decelerates.
+    const plan = stopPlan(angleRef.current, speedRef.current, win, reduced.current ? 1 : 2, Math.random(), reduced.current ? 900 : undefined);
+    planRef.current = { ...plan, t0: performance.now() };
     setPhase('slowing');
   }
 
+  // After click / timeout: rAF deceleration from the current speed down to 0. Never speeds up.
   useEffect(() => {
     if (phase !== 'slowing') return undefined;
-    const t = setTimeout(() => setPhase('reveal'), easeMs + 80);
-    return () => clearTimeout(t);
-  }, [phase, easeMs]);
-
-  const onSpinEnd = (e) => {
-    if (e.propertyName && e.propertyName !== 'transform') return;
-    if (phase !== 'slowing') return;
-    setPhase('reveal');
-  };
+    const el = svgRef.current;
+    const plan = planRef.current;
+    if (!el || !plan) { setPhase('reveal'); return undefined; }
+    const tick = (now) => {
+      const t = now - plan.t0;
+      const { theta, speed } = stopAt(plan, t);
+      angleRef.current = theta;
+      publishSpeed(speed);
+      el.style.transition = 'none';
+      el.style.transform = `rotate(${theta}deg)`;
+      if (t >= plan.durationMs) {
+        publishSpeed(0);
+        setPhase('reveal');
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [phase]);
 
   function dismiss() {
     if (phase !== 'reveal' || done) return;
@@ -123,6 +136,7 @@ export default function SpinWheel({
 
   return (
     <section
+      ref={rootRef}
       className={`spin-wheel ${kind} ${className}`}
       data-spin-wheel
       data-kind={kind}
@@ -150,7 +164,6 @@ export default function SpinWheel({
           ref={svgRef}
           viewBox={`0 0 ${VIEW} ${VIEW}`}
           className={`wheel-svg ${phase === 'slowing' ? 'is-spinning' : ''} ${revealing ? 'landed' : ''}`}
-          onTransitionEnd={onSpinEnd}
           aria-hidden="true"
         >
           <defs>

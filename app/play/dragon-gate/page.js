@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api } from '@/components/api';
@@ -13,7 +13,7 @@ import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics, Face } from '@/components/party/pics';
 import { STORE_PLAYERS, MAX, blank, save, loadPlayers, checkPlayers } from '@/components/party/store';
-import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_MIN, BANKROLL_MAX, BANKROLL_STEP, cleanBankroll, cleanStyle, DEFAULT_ANTE, MIN_BET, BET_STEP, clampBet, stepBet, hintSlices } from '@/lib/dragon-gate/engine.js';
+import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_MIN, BANKROLL_MAX, BANKROLL_STEP, cleanBankroll, cleanStyle, DEFAULT_ANTE, MIN_BET, BET_STEP, clampBet, stepBet } from '@/lib/dragon-gate/engine.js';
 
 const STORE_BANKROLL = 'partygames.gate.bankroll';
 const STORE_STYLE = 'partygames.gate.style'; // v16: 'coins' | 'real'
@@ -21,6 +21,8 @@ const timesBet = (x) => (x === 0.5 ? 'half their bet' : x === 1 ? 'their bet' : 
 import Card from '@/components/dragon-gate/Card';
 import Flash from '@/components/dragon-gate/Flash';
 import LuckWheel from '@/components/dragon-gate/LuckWheel';
+import Drama from '@/components/dragon-gate/Drama';
+import SpinWheel from '@/components/party/SpinWheel';
 
 const Confetti = dynamic(() => import('@/components/play/Confetti'), { ssr: false });
 
@@ -48,6 +50,7 @@ export default function DragonGate() {
   const [flash, setFlash] = useState(null);
   const [luckSpin, setLuckSpin] = useState(null); // { slices, winner, kind } while the wheel animates
   const [host, setHost] = useState(false);
+  const [animalDone, setAnimalDone] = useState(false);
   useOwnPlayer(host, setPlayers);
   const end = useEndWheel('dragon-gate');
 
@@ -63,7 +66,7 @@ export default function DragonGate() {
     try { setBankroll(cleanBankroll(Number(localStorage.getItem(STORE_BANKROLL)))); setStyle(cleanStyle(localStorage.getItem(STORE_STYLE))); } catch {}
   }, []);
   useEffect(() => {
-    if (!game || game.phase === 'bet' || game.phase === 'luck') return undefined;
+    if (!game || game.phase === 'bet' || game.phase === 'luck' || game.phase === 'unveil' || game.phase === 'choice') return undefined;
     if (luckSpin || drinkSpin) return undefined;
     if (game.flash) setFlash(game.flash);
     return undefined;
@@ -75,19 +78,22 @@ export default function DragonGate() {
   function apply(d, { spun } = {}) {
     setGame(d);
     if (d.flash && d.phase !== 'bet') setFlash(d.flash);
-    if (d.phase === 'over' && d.order?.length) end.finish({ order: d.order, room: d.room || null, ticket: d.wheelTicket || null });
+    if (d.phase === 'over' && d.order?.length && !(d.style === 'real' && d.animalWheel && !animalDone)) {
+      end.finish({ order: d.order, room: d.room || null, ticket: d.wheelTicket || null });
+    }
     if (spun) setLuckSpin(null);
   }
 
   // keep = proof of the finished game ({ ticket } or { room }) → the server continues from its remaining pile.
   async function start(keep = null) {
-    setError(''); setMissing([]); end.reset(); setFlash(null); setLuckSpin(null); setDrinkSpin(null);
+    setError(''); setMissing([]); end.reset(); setFlash(null); setLuckSpin(null); setDrinkSpin(null); setAnimalDone(false);
     const c = checkPlayers(players);
     if (c.error) { setError(c.error); setMissing(c.missing || []); return; }
     setBusy(true);
     try {
       const prev = end.prev();
-      const d = await api('/api/dragon-gate/start', { method: 'POST', body: { players: c.filled, decks, bankroll, style, ...(keep ? { keep } : {}), ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
+      const partyFrom = game && (game.ticket || game.room) ? (game.room ? { room: game.room } : { ticket: game.ticket }) : null;
+      const d = await api('/api/dragon-gate/start', { method: 'POST', body: { players: c.filled, decks, bankroll, style, ...(keep ? { keep } : {}), ...(partyFrom ? { partyFrom } : {}), ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
       end.clear(); save(STORE_PLAYERS, c.filled); setPlayers(c.filled);
       setGame(d); setBet(d.betMin || MIN_BET); window.scrollTo(0, 0);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -104,13 +110,13 @@ export default function DragonGate() {
       if (action === 'hint') {
         setGame(d);
         setFlash(null);
-        setDrinkSpin({ winner: d.drink?.id, seq: d.drink?.seq });
+        setDrinkSpin({ winner: d.drink?.id, seq: d.drink?.seq, slices: d.drink?.slices });
         return d;
       }
       if (action === 'luck') {
         setGame(d);
         setFlash(null);
-        setLuckSpin({ slices: game.luckSlices, winner: d.luck?.id, kind: game.luckKind });
+        setLuckSpin({ slices: d.luckSlices, winner: d.luckWinner || d.luck?.id, kind: d.luckKind });
         return d;
       }
       apply(d);
@@ -119,16 +125,6 @@ export default function DragonGate() {
   }
 
   const clearFlash = useCallback(() => setFlash(null), []);
-
-  // v16.3: TRY MY LUCK starts cruising as soon as the luck phase appears — no Spin button.
-  const luckAuto = useRef(false);
-  useEffect(() => {
-    if (!game || game.phase !== 'luck') { luckAuto.current = false; return undefined; }
-    if (luckSpin || luckAuto.current || busy) return undefined;
-    luckAuto.current = true;
-    send('luck');
-    return undefined;
-  }, [game?.phase, luckSpin, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onLuckDone() {
     if (!game) return;
@@ -216,29 +212,55 @@ export default function DragonGate() {
             <p className="dg-drink-sub">Out of Animal coins — bottoms up! 🥳 Game over.</p>
           </div>
         )}
-        {real ? (
-          <div className="champion" data-real-over>
-            <div className="crown" aria-hidden="true">🏁</div>
-            <div className="champ-title">Dragon Gate · Real bets</div>
-            <p className="count" style={{ textAlign: 'center' }}>Game over — settle the table. Spin for the next ⭐ Party Star!</p>
+        {real && g.animalWheel && !animalDone ? (
+          <div className="champion" data-animal-spin>
+            <SpinWheel
+              slices={(g.animalWheel.slices || []).map((s, i) => ({ ...s, color: ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#ff6b6b'][i % 6] }))}
+              winnerId={g.animalWheel.winner}
+              title="🦁 Who’s the Party Animal?"
+              kind="animal"
+              revealPrefix="🦁 Party Animal: "
+              onDone={() => { setAnimalDone(true); end.finish({ order, room: g.room || null, ticket: g.wheelTicket || null }); }}
+              attrs={{ 'data-animal-wheel': true }}
+            />
           </div>
         ) : (
-          <div className="champion" data-champion={order[0] || ''}>
-            <div className="crown" aria-hidden="true">👑</div>
-            <div className="champ-title">Dragon Gate</div>
-            <ol className="dg-rank-list" data-final-order={order.join(',')}>
-              {order.map((name, i) => (
-                <li key={name} data-place={i + 1} className={i === 0 ? 'first' : ''}>
-                  <span className="dg-place">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
-                  <PlayerTag name={name} animals={animals} genders={genders} bold={i === 0} />
-                  {g.star?.player === name && <StarBadge label={g.star.label} />}
-                  <span className="dg-coin-n">{g.coins?.[name] ?? 0} 🪙</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <>
+            {real ? (
+              <div className="champion" data-real-over>
+                <div className="crown" aria-hidden="true">🏁</div>
+                <div className="champ-title">Dragon Gate · Real bets</div>
+                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.05rem' }}>🦁 Party Animal: {g.partyAnimal}</p>}
+                <ol className="dg-rank-list" data-titles>
+                  {g.players.map((name) => (
+                    <li key={name} className={name === g.partyAnimal ? 'animal' : ''}>
+                      <PlayerTag name={name} animals={animals} genders={genders} bold={name === g.partyAnimal} />
+                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{g.titles[name].label}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : (
+              <div className="champion" data-champion={g.partyAnimal || order[0] || ''}>
+                <div className="crown" aria-hidden="true">🦁</div>
+                <div className="champ-title">Dragon Gate</div>
+                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.1rem' }}>🦁 Party Animal: {g.partyAnimal}</p>}
+                <ol className="dg-rank-list" data-final-order={order.join(',')} data-titles>
+                  {order.map((name, i) => (
+                    <li key={name} data-place={i + 1} className={`${i === 0 ? 'first' : ''} ${name === g.partyAnimal ? 'animal' : ''}`}>
+                      <span className="dg-place">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+                      <PlayerTag name={name} animals={animals} genders={genders} bold={i === 0} />
+                      {g.star?.player === name && <StarBadge label={g.star.label} />}
+                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{g.titles[name].label}</span>}
+                      <span className="dg-coin-n">{g.coins?.[name] ?? 0} 🪙</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            <EndWheel end={end} label={g.star?.label} />
+          </>
         )}
-        <EndWheel end={end} label={g.star?.label} />
         <Confetti />
         <div className="dg-again" data-deck-choice>
           <div className="label" style={{ margin: '0 0 6px' }}>Next game</div>
@@ -326,7 +348,7 @@ export default function DragonGate() {
 
       {drinkSpin && (
         <div className="dg-controls" data-controls="drink-spin">
-          <LuckWheel key={drinkSpin.seq} slices={hintSlices()} winner={drinkSpin.winner} kind="drink"
+          <LuckWheel key={drinkSpin.seq} slices={drinkSpin.slices || g.drink?.slices} winner={drinkSpin.winner} kind="drink"
             title="🍺 Get Drink & Hint" onDone={() => setDrinkSpin(null)}
             revealExtra={<>
               {g.drink?.all ? <span data-hint-drink>🥃 Everyone drinks 1 shot together</span>
@@ -383,13 +405,13 @@ export default function DragonGate() {
                 </div>
               )}
               <div className="section" style={{ marginTop: 10 }}>
-                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out</button>
+                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out · 1 sip</button>
               </div>
             </>
           ) : (
             <>
               <div className="section row">
-                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out</button>
+                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out · 1 sip</button>
                 <button className="btn btn-primary" data-act="bet" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', amt)}>
                   {real ? '🎯 Shoot!' : `Shoot ${bet} 🪙`}
                 </button>
@@ -420,9 +442,17 @@ export default function DragonGate() {
         </div>
       )}
 
-      {g.phase === 'luck' && !spinning && (
-        <div className="dg-controls" data-controls="luck">
-          <p className="count" style={{ textAlign: 'center' }}>🎡 The luck wheel is coming up…</p>
+      {g.phase === 'unveil' && !spinning && (
+        <Drama outcome={g.outcome} card={g.third} onContinue={() => !busy && send('continue')} />
+      )}
+
+      {g.phase === 'choice' && !spinning && (
+        <div className="dg-controls dg-choice" data-controls="choice">
+          <p className="count" style={{ textAlign: 'center' }}>Pay the table, or try the luck wheel?</p>
+          <div className="dg-choice-btns">
+            <button className="btn btn-ghost" data-act="pay" disabled={busy} onClick={() => send('pay')}>💸 Pay{real ? (g.owed ? ` · ${g.owed === 1 ? 'the bet' : `${g.owed}× the bet`}` : '') : (g.owed ? ` · ${g.owed} 🪙` : '')}</button>
+            <button className="btn btn-primary" data-act="luck" disabled={busy} onClick={() => send('luck')}>🎡 TRY MY LUCK</button>
+          </div>
         </div>
       )}
 
@@ -440,7 +470,7 @@ export default function DragonGate() {
             <p className="count" style={{ textAlign: 'center' }} data-pay-x={g.payX ?? ''}>
               {g.luck && !g.sips ? `${g.luck.label}: ` : ''}
               {g.outcome === 'goal' ? `${g.current} wins their bet from the table! 🎉`
-                : g.outcome === 'chicken' ? 'No bet this turn.'
+                : g.outcome === 'chicken' ? '🐔 Chicken out — take 1 sip. No bet this turn.'
                 : g.payX > 0 ? <>{g.current} pays <b>{timesBet(g.payX)}</b> to the table.</>
                 : !g.sips ? `${g.current} pays nothing.` : null}
             </p>
@@ -453,7 +483,7 @@ export default function DragonGate() {
             )}
             {g.paid > 0 && !g.sips && !g.luck && <p className="count" style={{ textAlign: 'center' }}>{g.current} pays <b>{g.paid}</b> coins{g.allIn ? ' · all in' : ''}.</p>}
             {g.paid < 0 && <p className="count" style={{ textAlign: 'center' }}>{g.current} takes <b>{-g.paid}</b> coins from the pot.</p>}
-            {g.outcome === 'chicken' && <p className="count" style={{ textAlign: 'center' }}>No coins move this turn.</p>}
+            {g.outcome === 'chicken' && <div className="dg-sip" data-chicken-sip role="status">🐔 Chicken out — take <b>1 sip</b>. No coins move this turn.</div>}
             {g.refill && <div className="dg-refill" data-refill={g.refill.pot} role="status">Pot emptied — everyone antes {g.refill.ante}. New pot: <b>{g.refill.pot}</b> 🪙</div>}
           </>)}
           <div className="section">
@@ -477,7 +507,7 @@ export default function DragonGate() {
       <div className="error" role="alert">{error}</div>
       {g.room && <p className="count" style={{ textAlign: 'center' }} data-gate-room={g.room.code}>Room {g.room.code} · saved under your login</p>}
       <StarAnnounce star={g.star} />
-      {flash && !spinning && <Flash text={flash} onDone={clearFlash} />}
+      {flash && !spinning && g.phase !== 'unveil' && g.phase !== 'choice' && <Flash text={flash} onDone={clearFlash} />}
     </>
   );
 }

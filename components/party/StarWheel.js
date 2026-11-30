@@ -22,10 +22,10 @@ export default function StarWheel({ wheel, label = 'Party Star', onDone }) {
       revealPrefix={`⭐ Next ${label}: `}
       attrs={{ 'data-star-wheel': true }}
     >
-      <ul className="wheel-legend">
+      <ul className="wheel-legend" data-no-pct>
         {slices.map((a) => (
-          <li key={a.id} data-slice={a.id} data-pct={a.pct} className={a.id === wheel.winner ? 'win' : ''}>
-            <i style={{ background: a.color }} /><Face name={a.id} emoji={null} size={18} className="wf" />{a.id} <small>{Math.round(a.pct)}%{a.tags.map((t) => TAG[t]).join('')}</small>
+          <li key={a.id} data-slice={a.id} className={a.id === wheel.winner ? 'win' : ''}>
+            <i style={{ background: a.color }} /><Face name={a.id} emoji={null} size={18} className="wf" />{a.id} <small>{a.tags.map((t) => TAG[t]).join('')}</small>
           </li>
         ))}
       </ul>

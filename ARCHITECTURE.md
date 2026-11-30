@@ -172,8 +172,8 @@ party-games/
 │   ├── party/AnimalList.js           SHARED "Meet the animals" list (name, gender dot, emoji, Predator/Prey/Human)
 │   ├── party/StarBadge.js            v11 "⭐ <label>" badge (animal lists, race lane/results, champion)
 │   ├── party/StarAnnounce.js         v12 COLLAPSED <details> dropdown "⭐ <label>: <name> ▸" → plain perk list (start/play/race screens)
-│   ├── party/SpinWheel.js            v16.3 SHARED 🎡 spinner: auto-cruise 10s with countdown + TAP TO STOP, then 5.8s ease-down
-│   │                                 onto the server result; magnified winner (and hint) stays until the player taps it
+│   ├── party/SpinWheel.js            v16.4 SHARED 🎡 spinner: auto-cruise 10s, ACCELERATES, TAP TO STOP / timer then only
+│   │                                 DECELERATES from current speed onto the server result; result stays until tapped
 │   ├── party/StarWheel.js            v12 🎡 next-star wheel (v16.2: uses SpinWheel; layouts of other games unchanged)
 │   ├── party/useEndWheel.js          v12b SHARED END-OF-GAME STEP hook: prev() / clear() for the next start, finish({order, room?, ticket?})
 │   │                                 for ranking games, show(room.wheel, proof) for room-scored games; stores the proof per game
@@ -202,6 +202,7 @@ party-games/
 │   ├── play/Chooser.js               Dare Chooser: multi-touch finger pick + tap-to-join fallback
 │   │                                 v13: names = animal emoji + name
 │   ├── dragon-gate/Card.js           v15 playing-card face; v16.1 RANK ONLY; v16.3 deal fly/flip/bounce from the shoe
+│   ├── dragon-gate/Drama.js          v16.4 full-screen GOAL / MISSED / DOUBLE / TRIPLE hold-until-tap
 │   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay (v16: never takes a tap)
 │   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck / v16 Drink & Hint (v16.2: SpinWheel)
 │   ├── admin/AccountPanel.js         Change own username / password
@@ -581,12 +582,25 @@ Luck wheel. Pairing perks do not apply.
   `<EndWheel>` / `<StarWheel>` get the same motion and reveal without a layout rewrite.
 
 - **v16.3 deal animation + 10s cruise wheel:** posts and the third card fly in from a small shoe, flip, bounce and
-  glow (staggered when both posts appear; ranks-only faces unchanged). Every wheel (TRY MY LUCK, Get Drink & Hint,
-  and the shared Party Star wheel) starts spinning on its own as soon as it appears. It cruises at a lively pace for
-  up to **10 seconds** with a visible countdown meter and a pulsing **👆 TAP TO STOP** sign. It only begins to ease
-  down when the player taps the wheel, or when the countdown hits 0; it then lands on the already-chosen server
-  slice (the result is not shown until then). The magnified winner — and the hint text, when there is one — stays
-  on the same page until the player taps it. No 2.4s auto-dismiss.
+  glow (staggered when both posts appear; ranks-only faces unchanged). Every wheel starts spinning on its own as
+  soon as it appears, with a 10s countdown and TAP TO STOP; the result stays until tapped.
+
+- **v16.4 unveil, Pay-or-Luck, floated odds, accelerating wheel, titles, Party Animal:**
+  After the third card is dealt the table stays on phase `unveil` with a dramatic full-screen GOAL / MISSED /
+  DOUBLE (X2) / TRIPLE (X3) until the player taps. Then a loss offers **Pay** or **TRY MY LUCK** (`choice`); the
+  luck wheel is not created and does not spin until they pick TRY MY LUCK. Pay applies the loss immediately
+  (coins into the pot, or in Real bets they pay the table). Each luck / hint spin rolls fresh odds: ±10
+  percentage points around the base (hint 40/25/20/10/5, luck as in `LUCK_WEIGHTS`), clamp every slice to ≥ 5%,
+  renormalize to 100% (server-side). Percentages are not shown on any luck / hint / Party Animal wheel or
+  legend; labels are the option names only. Tight labels (`Everyone`, `Table toast`) sit **inside** the slice.
+  Chicken out requires **1 sip** (no coins). End screen titles (one headline each) include Most Accurate Shooter,
+  Worst Shooter, Best Drinker, Broke (Coins), Luckiest, Biggest Chicken. **Party Animal:** in Coins mode, most
+  coins (tie: who reached that total first, then seat order); in Real bets, an equal-slice wheel at the end
+  (same new spin feel). They start first in the next game and get the quiet blessed combat perks (reroll +
+  step-down), stacked if already blessed, persisted via `partyFrom` on the previous ticket / room — the advanced
+  used-cards view is not granted. Then the usual Party Star wheel still runs. **Spin physics:** during the 10s
+  cruise the wheel accelerates (faster and faster). The instant of a tap or the timer hitting 0, it only
+  decelerates from its current speed down to a stop on the server slice — it must never speed up after the click.
 
 
 ```mermaid

@@ -25,6 +25,14 @@ export const POST = route(async (req) => {
   const bankroll = cleanBankroll(body.bankroll); // 100–1500 step 100, else 500
   const style = cleanStyle(body.style); // v16: 'coins' (default) | 'real' (real bets on the table, no scores)
   const carry = body.keep ? await carriedShoe(body.keep) : null; // v16: keep using the current decks
+  // v16.4: previous Party Animal (from the last game's ticket or room) shoots first + quiet blessed perks.
+  let partyAnimal = carry?.partyAnimal || null;
+  if (!partyAnimal && body.partyFrom) {
+    try {
+      const meta = await carriedShoe(body.partyFrom);
+      if (meta?.partyAnimal) partyAnimal = meta.partyAnimal;
+    } catch { /* expired proof — start without a carried Party Animal */ }
+  }
   const prev = body.prev ? await loadPrev(user, body.prev, GAME) : null;
   const pool = await listPool();
   const same = prev?.animals && prev.players.length === names.length && names.every((nm) => prev.players.includes(nm) && prev.animals[nm]);
@@ -38,11 +46,11 @@ export const POST = route(async (req) => {
   let state;
   if (creator) {
     const t = await throttle(req, 'room'); await t.fail();
-    state = startState({ names, genders, decks, bankroll, star, style, carry });
+    state = startState({ names, genders, decks, bankroll, star, style, carry, partyAnimal });
     room = await createDragonGateRoom({ players: names, genders, animals: raw, creator, star, gate: dumpState(state) });
     await audit(user, 'room_create', room.code, { game: GAME, star: star ? star.player : null }, req);
   } else {
-    const begun = beginTicket({ names, genders, decks, bankroll, star, animals: raw, style, carry });
+    const begun = beginTicket({ names, genders, decks, bankroll, star, animals: raw, style, carry, partyAnimal });
     state = begun.state;
     ticket = begun.ticket;
     wheel = begun.wheelTicket;
