@@ -147,7 +147,7 @@ export default function DragonGate() {
           Each player starts with <b>{bankroll}</b> Animal coins · ante <b>{DEFAULT_ANTE}</b> each game · pot starts at <b>{DEFAULT_ANTE * n}</b> · min bet <b>{MIN_BET}</b>
         </p>
         <div className="race-rules" aria-label="How to play">
-          <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🪙 Bet up to all your coins</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span><span>🍺 First to 0 coins drinks · game over</span>
+          <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🪙 Max bet = the pot</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span><span>🍺 First to 0 coins drinks · game over</span>
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
@@ -239,6 +239,19 @@ export default function DragonGate() {
         )}
       </div>
 
+      {g.seen && (
+        <details className="dg-seen" data-seen>
+          <summary aria-label="Cards">👁 {g.seen.pile}</summary>
+          <div className="dg-seen-grid">
+            {g.seen.ranks.map((r) => (
+              <div key={r.rank} className={r.left === 0 ? 'gone' : ''} data-seen-rank={r.rank} data-dealt={r.dealt} data-left={r.left}>
+                <b>{r.rank}</b><span>{r.dealt}</span><i>{r.left}</i>
+              </div>
+            ))}
+          </div>
+          <p className="dg-seen-foot">out · <i>left</i> · pile {g.seen.pile}/{g.seen.total}{g.seen.shuffles ? ` · reshuffled ×${g.seen.shuffles}` : ''}</p>
+        </details>
+      )}
       <ul className="dg-banks" data-banks>
         {g.players.map((name) => (
           <li key={name} data-player={name} className={`${name === current ? 'on' : ''} ${(g.out || []).includes(name) ? 'out' : ''}`}>
@@ -268,9 +281,9 @@ export default function DragonGate() {
               onChange={(e) => setBet(clampBet(Number(e.target.value), g.pot, g.coins[current]))} />
             <div className="dg-bet-chips">
               <button type="button" className="small-btn" onClick={() => setBet(g.betMin)}>Min {g.betMin}</button>
-              {g.pot > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(g.pot, g.pot, g.coins[current]))}>Pot {clampBet(g.pot, g.pot, g.coins[current])}</button>}
+              {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, g.coins[current]))}>Half pot</button>}
             </div>
-            {bet > g.pot && <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-over-pot>A GOAL only takes the {g.pot} in the pot · a loss pays your full bet.</p>}
+            <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-bet-cap={g.betMax}>Max bet {g.betMax} = {g.coins[current] <= g.pot ? 'all your coins' : 'the pot'}</p>
           </div>
           <div className="section row">
             <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out</button>
@@ -282,7 +295,7 @@ export default function DragonGate() {
           <div className="section" style={{ marginTop: 10 }}>
             <button className="btn btn-dare" data-act="all-in" disabled={busy || g.betMax <= 0 || (g.mode === 'highlow' && !guess)}
               onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, ...(g.mode === 'highlow' ? { guess } : {}) }); }}>
-              🔥 All in · {g.betMax} 🪙{g.mode === 'highlow' && !guess ? ' (pick High or Low)' : ''}
+              🔥 {g.coins[current] <= g.pot ? 'All in' : 'Max'} · {g.betMax} 🪙{g.mode === 'highlow' && !guess ? ' (pick High or Low)' : ''}
             </button>
           </div>
         </div>

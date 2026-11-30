@@ -2,8 +2,10 @@ import { route, json, readJson, HttpError } from '@/lib/http';
 import { isGameEnabled } from '@/lib/games';
 import { publicAnimals } from '@/lib/animals';
 import { publicStar, publicPics } from '@/lib/partystar';
-import { playTicket, playRoom, viewOf, GAME } from '@/lib/dragon-gate/session.js';
+import { getUser } from '@/lib/auth';
+import { playTicket, playRoom, viewOf, seenFor, GAME } from '@/lib/dragon-gate/session.js';
 
+const withSeen = (user, state, room) => { const s = seenFor(user, state, room); return s ? { seen: s } : {}; };
 const ACTIONS = new Set(['chicken', 'bet', 'star-shot', 'skip-star-shot', 'luck', 'skip-luck', 'next', 'end']);
 
 // DRAGON GATE action: every deal and perk roll happens here (crypto rng). The phone never sees blessed or rerolls.
@@ -25,6 +27,7 @@ export const POST = route(async (req) => {
       star: publicStar(room.party_star),
       pics: publicPics(room.party_star),
       room: { code: room.code, token: roomIn.token },
+      ...withSeen(await getUser(req), state, room),
     }));
   }
   if (typeof body.ticket !== 'string') throw new HttpError(400, 'A game ticket or room is required');
@@ -40,5 +43,6 @@ export const POST = route(async (req) => {
     genders: played.state.genders || {},
     ticket: played.ticket,
     wheelTicket: played.wheelTicket,
+    ...withSeen(await getUser(req), played.state),
   }));
 }, { mutation: true });

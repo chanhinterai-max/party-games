@@ -59,8 +59,8 @@ party-games/
 │   │                                 v12b: useEndWheel('truth-or-dare') + <EndWheel> — the wheel after EVERY room (no login too)
 │   │                                 v13: level label “Newbies” (id 'children'); every “who” = animal emoji + name (PlayerTag)
 │   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, Starting
-│   │                                 coins SLIDER 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper up to ALL
-│   │                                 the player's coins, 🔥 All in = all coins; a GOAL takes at most the pot) (pot, two posts, third card, bet or chicken out,
+│   │                                 coins SLIDER 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper, v15.3 max bet =
+│   │                                 min(coins, pot); 🔥 Max / All in button; advanced session: discreet 👁 used-cards chip) (pot, two posts, third card, bet or chicken out,
 │   │                                 High/Low on a pair or consecutive posts) → punchy GOAL! / CHICKEN OUT! / MISSED! /
 │   │                                 X2 LOST! / X3 LOST! banners → optional ⭐ Star shot → optional 🎡 TRY MY LUCK
 │   │                                 (star wheel is visibly kinder) → v15.2: game over the moment ANY player hits 0 → big “🍺 NAME DRINKS!” screen (animal/picture) → ranking by
@@ -216,6 +216,7 @@ party-games/
 │   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/discard/blessed.
 │   ├── dragon-gate/engine.test.js    v15 node:test coverage for the rules above
 │   ├── dragon-gate/session.js        v15 SERVER: AES-GCM sealed play ticket (or rooms.state.gate) + short wheel ticket
+│   │                                 v15.3 seenFor(user, state, room): usedCards only for an advanced/admin session (room: creator)
 │   │                                 v15.2: shoe stored as 1 byte/card (base64) + deflate → ticket ≈ 1–1.5 KB (was ~17 KB
 │   │                                 = over the 16 KB action body limit → “Request too large”); action limit now 64 KB
 │   ├── partystar.js                  SERVER: settings `party_star` {label, perks, wheel}, session match, resolveRoomStar (v12: blessed + star),
@@ -512,10 +513,17 @@ flowchart LR
 English name **Dragon Gate** (射龍門). English UI, Animal coins, the app is the dealer, one phone, 2–16 players.
 Turns follow the player list (broke players are skipped). Setup picks Starting coins (100–1500 in steps of 100,
 default 500 for any table size; the server validates and falls back to 500). Everyone antes **20** at the start and on
-every refill (pot is never below 20 at the start). Bets are multiples of 20, minimum 20, up to ALL of the player's
-coins (no pot cap, v15.2); the server rounds other amounts down. 🔥 All in bets all the player's coins exactly, even
-when that is not a multiple of 20. A GOAL takes the bet from the pot, capped at what the pot holds; a loss pays the
-bet (X2/X3 capped at the player's coins) into the pot. **The game ends as soon as ANY player's balance reaches 0**
+every refill (pot is never below 20 at the start). Bets are multiples of 20, minimum 20, up to **min(player's coins,
+current pot)** (v15.3, enforced in the engine for plain and hosted games; when that cap is under 20 it is the only
+bet). The server rounds other amounts down. 🔥 Max (“All in” when coins ≤ pot) bets the cap exactly, even when that is
+not a multiple of 20. A GOAL takes the bet from the pot; a loss pays the bet (X2/X3 capped at the player's coins) into
+the pot.
+
+**Used-cards view (v15.3, advanced only):** when the request carries a signed-in advanced/admin session (in a hosted
+room: the room's creator), the start/action responses add `seen = { ranks: [{rank, dealt, left}] A..K, pile, total,
+shuffles }`, computed on the server from the private draw pile (dealt = cards not in the pile, incl. the table, since
+the last reshuffle; resets on reshuffle). It is never part of `publicView` or the sealed ticket, so anyone else sees
+nothing. The phone shows it behind a small collapsed “👁 N” chip (N = cards left in the pile). **The game ends as soon as ANY player's balance reaches 0**
 (v15.2): that player drinks (big 🍺 screen), then ranking by coins and the 🎡 Party Star wheel. Ranking games use the admin “Animal Race / ranking games”
 wheel weights. After a win that empties the pot, everyone who can still pay anted again, then the **next** player
 shoots (the player who just took the pot does not go again immediately). Players with 0 coins who cannot ante are
@@ -531,11 +539,11 @@ Luck wheel. Pairing perks do not apply.
 flowchart TB
   S["Setup: players + 2–4 decks<br/>(default 2 for 2–6, 3 for 7–16)<br/>starting coins 100–1500 (default 500) · ante 20"] -->|"POST /api/dragon-gate/start<br/>prev wheel ticket / room → ⭐ star"| T["Ante into the pot<br/>deal two face-up posts"]
   T --> B{"Pair or consecutive?"}
-  B -->|no| G["Bet in 20s up to all coins or 🔥 All in<br/>or 🐔 Chicken out (pay 0)"]
+  B -->|no| G["Bet in 20s up to min(coins, pot) or 🔥 Max<br/>or 🐔 Chicken out (pay 0)"]
   B -->|yes| H["Guess High or Low, then bet<br/>or 🐔 Chicken out"]
   G --> C["Deal third card<br/>quiet blessed: 30% reroll if losing,<br/>then 20% step X3→X2 / X2→miss"]
   H --> C
-  C -->|GOAL| W["Take bet from the pot<br/>(at most what the pot holds)"]
+  C -->|GOAL| W["Take bet from the pot"]
   C -->|MISS / X2 / X3| L{"⭐ Star shot left this ante?"}
   L -->|yes, star’s turn| SS["Optional ⭐ Star shot<br/>replacement card stands"]
   L -->|no| K
@@ -547,6 +555,7 @@ flowchart TB
   P -->|nobody at 0| N["Next player"]
   R --> T
   N --> T
+  C -.->|advanced session only| U["👁 seen: dealt / left per rank<br/>(server-side, never in public JSON)"]
   W -->|End game| E["Ranking by coins<br/>useEndWheel → 🎡 Party Star"]
   P -->|a player hits 0 coins| D["🍺 NAME DRINKS! screen"] --> E
 ```

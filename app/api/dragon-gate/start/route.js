@@ -6,7 +6,7 @@ import { assignAnimals, publicAnimals } from '@/lib/animals';
 import { getUser, audit, throttle } from '@/lib/auth';
 import { resolveRoomStar, publicStar, publicPics, loadPrev } from '@/lib/partystar';
 import { ownerOf, ownerFirst } from '@/lib/profile';
-import { beginTicket, startState, dumpState, defaultDecks, DEFAULT_ANTE, defaultBankroll, cleanBankroll, viewOf, GAME } from '@/lib/dragon-gate/session.js';
+import { beginTicket, startState, dumpState, defaultDecks, DEFAULT_ANTE, defaultBankroll, cleanBankroll, viewOf, seenFor, GAME } from '@/lib/dragon-gate/session.js';
 
 // DRAGON GATE start: validate players, deal a table (ante + first posts) with server-side perks, return a public
 // view + either a hosted room or a sealed ticket. Every later action goes through POST /api/dragon-gate/action.
@@ -14,7 +14,8 @@ export const POST = route(async (req) => {
   const body = await readJson(req, 8 * 1024);
   if (!(await isGameEnabled(GAME))) throw new HttpError(403, 'This game is currently disabled');
   const { names: entered, genders } = validatePlayers(body.players);
-  const user = body.host === true ? await getUser(req) : null;
+  const session = await getUser(req); // v15.3: also decides the advanced used-cards view
+  const user = body.host === true ? session : null;
   const owner = ownerOf(user, body.host === true, entered);
   const names = ownerFirst(entered, owner);
   const n = names.length;
@@ -50,5 +51,6 @@ export const POST = route(async (req) => {
     pics: publicPics(star),
     defaults: { decks: defaultDecks(n), bankroll: defaultBankroll(), ante: DEFAULT_ANTE },
     ...(room ? { room: { code: room.code, token: room.token } } : { ticket, wheelTicket: wheel }),
+    ...(seenFor(session, state) ? { seen: seenFor(session, state) } : {}),
   }));
 }, { mutation: true });

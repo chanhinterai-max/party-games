@@ -761,3 +761,18 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 @media (prefers-reduced-motion: reduce) {
   .dg-card.deal, .dg-flash, .dg-flash span { animation: none !important; }
 }
+
+/* v15.3: advanced-only used-cards view (discreet chip → compact rank grid) */
+.dg-seen { margin: 8px 0 0; text-align: right; }
+.dg-seen > summary { display: inline-block; list-style: none; cursor: pointer; padding: 2px 8px; border-radius: 999px;
+  font-size: .72rem; color: var(--muted); border: 1px solid var(--card-border); background: transparent; opacity: .7; }
+.dg-seen > summary::-webkit-details-marker { display: none; }
+.dg-seen[open] > summary { opacity: 1; }
+.dg-seen-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; text-align: center; }
+.dg-seen-grid div { display: flex; flex-direction: column; padding: 3px 0; border-radius: 8px; background: var(--card);
+  border: 1px solid var(--card-border); font-size: .72rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dg-seen-grid b { font-size: .85rem; }
+.dg-seen-grid span { color: var(--danger); font-weight: 800; }
+.dg-seen-grid i, .dg-seen-foot i { color: var(--lime); font-style: normal; font-weight: 800; }
+.dg-seen-grid div.gone { opacity: .45; }
+.dg-seen-foot { margin: 4px 0 0; font-size: .7rem; color: var(--muted); text-align: right; }
