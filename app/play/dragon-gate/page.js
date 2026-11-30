@@ -63,10 +63,11 @@ export default function DragonGate() {
     try { setBankroll(cleanBankroll(Number(localStorage.getItem(STORE_BANKROLL)))); setStyle(cleanStyle(localStorage.getItem(STORE_STYLE))); } catch {}
   }, []);
   useEffect(() => {
-    if (!game || game.phase === 'bet') return undefined;
+    if (!game || game.phase === 'bet' || game.phase === 'luck') return undefined;
+    if (luckSpin || drinkSpin) return undefined;
     if (game.flash) setFlash(game.flash);
     return undefined;
-  }, [game?.flash, game?.third, game?.phase, game?.luck?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game?.flash, game?.third, game?.phase, game?.luck?.id, luckSpin, drinkSpin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (game?.phase === 'bet' && game.betMin != null) setBet(game.betMin);
   }, [game?.phase, game?.current, game?.betMin, game?.posts?.[0]?.label, game?.posts?.[1]?.label]);
@@ -102,11 +103,13 @@ export default function DragonGate() {
       });
       if (action === 'hint') {
         setGame(d);
+        setFlash(null);
         setDrinkSpin({ winner: d.drink?.id, seq: d.drink?.seq });
         return d;
       }
       if (action === 'luck') {
         setGame(d);
+        setFlash(null);
         setLuckSpin({ slices: game.luckSlices, winner: d.luck?.id, kind: game.luckKind });
         return d;
       }
@@ -474,7 +477,7 @@ export default function DragonGate() {
       <div className="error" role="alert">{error}</div>
       {g.room && <p className="count" style={{ textAlign: 'center' }} data-gate-room={g.room.code}>Room {g.room.code} · saved under your login</p>}
       <StarAnnounce star={g.star} />
-      {flash && <Flash text={flash} onDone={clearFlash} />}
+      {flash && !spinning && <Flash text={flash} onDone={clearFlash} />}
     </>
   );
 }

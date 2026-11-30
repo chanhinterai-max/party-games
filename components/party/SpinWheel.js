@@ -109,6 +109,18 @@ export default function SpinWheel({
   const revealing = phase === 'reveal';
   const meterPct = Math.max(0, Math.min(100, (secs / Math.round(cruiseMs / 1000)) * 100));
 
+  // Keep the countdown / TAP TO STOP / held result on screen at phone height.
+  useEffect(() => {
+    if (phase !== 'cruise' && phase !== 'reveal') return undefined;
+    const id = requestAnimationFrame(() => {
+      const el = document.querySelector(
+        phase === 'reveal' ? '[data-wheel-reveal]' : '[data-cruise], [data-tap-stop]',
+      );
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phase]);
+
   return (
     <section
       className={`spin-wheel ${kind} ${className}`}

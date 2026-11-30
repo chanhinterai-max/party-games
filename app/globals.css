@@ -651,6 +651,8 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
   margin-top: 4px; font-size: .85rem; font-weight: 800; letter-spacing: .04em;
   color: #ffd166; opacity: .95; animation: wheel-tap-pulse 1.1s ease-in-out infinite;
 }
+.wheel-cruise-ui, .wheel-reveal { scroll-margin: 28px; }
+.spin-wheel { scroll-margin-bottom: 20px; }
 .wheel-cruise-ui { display: grid; gap: 10px; justify-items: center; margin: 10px 0 4px; }
 .wheel-meter {
   position: relative; width: min(78vw, 280px); height: 36px; border-radius: 999px; overflow: hidden;
