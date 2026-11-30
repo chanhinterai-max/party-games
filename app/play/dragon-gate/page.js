@@ -11,9 +11,9 @@ import StarBadge from '@/components/party/StarBadge';
 import EndWheel from '@/components/party/EndWheel';
 import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
-import { setPics } from '@/components/party/pics';
+import { setPics, Face } from '@/components/party/pics';
 import { STORE_PLAYERS, MAX, blank, save, loadPlayers, checkPlayers } from '@/components/party/store';
-import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_OPTIONS, cleanBankroll, DEFAULT_ANTE, MIN_BET, BET_STEP, clampBet, stepBet } from '@/lib/dragon-gate/engine.js';
+import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_MIN, BANKROLL_MAX, BANKROLL_STEP, cleanBankroll, DEFAULT_ANTE, MIN_BET, BET_STEP, clampBet, stepBet } from '@/lib/dragon-gate/engine.js';
 
 const STORE_BANKROLL = 'partygames.gate.bankroll';
 import Card from '@/components/dragon-gate/Card';
@@ -133,18 +133,21 @@ export default function DragonGate() {
               onClick={() => setDeckPick(d)}>{d} deck{d > 1 ? 's' : ''}{d === defaultDecks(n) ? ' · default' : ''}</button>
           ))}
         </div>
-        <label className="dg-coins" data-setup-coins>
-          <span className="label" style={{ margin: 0 }}>Starting coins</span>
-          <select value={bankroll} data-act="bankroll" aria-label="Starting coins per player"
-            onChange={(e) => { const v = cleanBankroll(Number(e.target.value)); setBankroll(v); try { localStorage.setItem(STORE_BANKROLL, String(v)); } catch {} }}>
-            {BANKROLL_OPTIONS.map((v) => <option key={v} value={v}>{v} 🪙{v === DEFAULT_BANKROLL ? ' · default' : ''}</option>)}
-          </select>
-        </label>
+        <div className="dg-coins" data-setup-coins>
+          <div className="row" style={{ alignItems: 'baseline' }}>
+            <span className="label" style={{ margin: 0 }}>Starting coins</span>
+            <b className="dg-coins-val" data-bankroll={bankroll}>{bankroll} 🪙{bankroll === DEFAULT_BANKROLL ? <small> default</small> : null}</b>
+          </div>
+          <input type="range" min={BANKROLL_MIN} max={BANKROLL_MAX} step={BANKROLL_STEP} value={bankroll} data-act="bankroll"
+            aria-label="Starting coins per player" aria-valuetext={`${bankroll} coins`}
+            onChange={(e) => { const v = cleanBankroll(Number(e.target.value)); setBankroll(v); try { localStorage.setItem(STORE_BANKROLL, String(v)); } catch {} }} />
+          <div className="dg-coins-scale" aria-hidden="true"><span>{BANKROLL_MIN}</span><span>{BANKROLL_MAX}</span></div>
+        </div>
         <p className="count" style={{ textAlign: 'center', marginTop: 8 }} data-setup-defaults>
           Each player starts with <b>{bankroll}</b> Animal coins · ante <b>{DEFAULT_ANTE}</b> each game · pot starts at <b>{DEFAULT_ANTE * n}</b> · min bet <b>{MIN_BET}</b>
         </p>
         <div className="race-rules" aria-label="How to play">
-          <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span>
+          <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🪙 Bet up to all your coins</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span><span>🍺 First to 0 coins drinks · game over</span>
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
@@ -162,9 +165,19 @@ export default function DragonGate() {
 
   if (isOver && !luckSpin) {
     const order = g.order || [];
+    const drinkers = g.drinkers || [];
     return (
       <>
         <Top />
+        {drinkers.length > 0 && (
+          <div className="dg-drink" data-drinkers={drinkers.join(',')} role="alert">
+            <div className="dg-drink-faces">
+              {drinkers.map((name) => <Face key={name} name={name} emoji={animals[name]?.role === 'human' ? '🧍' : animals[name]?.emoji || '🐾'} size={88} />)}
+            </div>
+            <div className="dg-drink-big">🍺 {drinkers.join(' & ')} {drinkers.length > 1 ? 'DRINK' : 'DRINKS'}!</div>
+            <p className="dg-drink-sub">Out of Animal coins — bottoms up! 🥳 Game over.</p>
+          </div>
+        )}
         <div className="champion" data-champion={order[0] || ''}>
           <div className="crown" aria-hidden="true">👑</div>
           <div className="champ-title">Dragon Gate</div>
@@ -255,8 +268,9 @@ export default function DragonGate() {
               onChange={(e) => setBet(clampBet(Number(e.target.value), g.pot, g.coins[current]))} />
             <div className="dg-bet-chips">
               <button type="button" className="small-btn" onClick={() => setBet(g.betMin)}>Min {g.betMin}</button>
-              {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, g.coins[current]))}>Half pot</button>}
+              {g.pot > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(g.pot, g.pot, g.coins[current]))}>Pot {clampBet(g.pot, g.pot, g.coins[current])}</button>}
             </div>
+            {bet > g.pot && <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-over-pot>A GOAL only takes the {g.pot} in the pot · a loss pays your full bet.</p>}
           </div>
           <div className="section row">
             <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out</button>

@@ -8,7 +8,7 @@ const ACTIONS = new Set(['chicken', 'bet', 'star-shot', 'skip-star-shot', 'luck'
 
 // DRAGON GATE action: every deal and perk roll happens here (crypto rng). The phone never sees blessed or rerolls.
 export const POST = route(async (req) => {
-  const body = await readJson(req, 16 * 1024);
+  const body = await readJson(req, 64 * 1024); // ticket is ~2–3 KB since v15.2 (compact shoe + deflate); headroom
   if (!(await isGameEnabled(GAME))) throw new HttpError(403, 'This game is currently disabled');
   const type = body.action;
   if (!ACTIONS.has(type)) throw new HttpError(400, 'Unknown action');

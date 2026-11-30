@@ -647,11 +647,23 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .race-btn .e .face-pic { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,.85); }
 
 /* ---------- v15: Dragon Gate ---------- */
-.dg-coins { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.dg-coins select {
-  min-height: 48px; min-width: 0; flex: 0 1 190px; border-radius: 14px; padding: 0 12px;
-  border: 1px solid var(--card-border); background: #1a1030; color: var(--text); font-size: 1rem; font-weight: 800;
+.dg-coins { margin-top: 14px; padding: 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border); }
+.dg-coins .row > * { flex: 0 1 auto; }
+.dg-coins .row { justify-content: space-between; }
+.dg-coins-val { font-size: 1.35rem; font-weight: 900; color: var(--amber); white-space: nowrap; }
+.dg-coins-val small { font-size: .72rem; color: var(--muted); font-weight: 700; margin-left: 4px; }
+.dg-coins input[type="range"] { width: 100%; margin: 10px 0 2px; accent-color: var(--amber); height: 28px; }
+.dg-coins-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .78rem; }
+.dg-drink {
+  margin: 10px 0 6px; padding: 18px 14px; border-radius: 24px; text-align: center;
+  background: radial-gradient(circle at 50% 0%, rgba(255,179,64,.35), rgba(255,47,179,.12) 70%); border: 2px solid var(--amber);
+  box-shadow: 0 0 30px rgba(255,179,64,.45); animation: dg-flash-pop .5s ease-out;
 }
+.dg-drink-faces { display: flex; justify-content: center; gap: 10px; font-size: 88px; line-height: 1; }
+.dg-drink-big { margin-top: 8px; font-size: clamp(2rem, 11vw, 2.8rem); font-weight: 900; line-height: 1.1; color: var(--amber);
+  text-shadow: 0 0 22px rgba(255,179,64,.8); word-break: break-word; }
+.dg-drink-sub { margin: 6px 0 0; color: var(--text); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .dg-drink { animation: none; } }
 .dg-table { margin-top: 6px; text-align: center; }
 .dg-pot {
   display: flex; flex-direction: column; align-items: center; gap: 0;

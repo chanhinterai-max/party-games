@@ -59,11 +59,12 @@ party-games/
 │   │                                 v12b: useEndWheel('truth-or-dare') + <EndWheel> — the wheel after EVERY room (no login too)
 │   │                                 v13: level label “Newbies” (id 'children'); every “who” = animal emoji + name (PlayerTag)
 │   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, Starting
-│   │                                 coins dropdown 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper,
-│   │                                 🔥 All in = min(pot, coins)) (pot, two posts, third card, bet or chicken out,
+│   │                                 coins SLIDER 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper up to ALL
+│   │                                 the player's coins, 🔥 All in = all coins; a GOAL takes at most the pot) (pot, two posts, third card, bet or chicken out,
 │   │                                 High/Low on a pair or consecutive posts) → punchy GOAL! / CHICKEN OUT! / MISSED! /
 │   │                                 X2 LOST! / X3 LOST! banners → optional ⭐ Star shot → optional 🎡 TRY MY LUCK
-│   │                                 (star wheel is visibly kinder) → results + 🎡 end wheel (useEndWheel, ranking by coins).
+│   │                                 (star wheel is visibly kinder) → v15.2: game over the moment ANY player hits 0 → big “🍺 NAME DRINKS!” screen (animal/picture) → ranking by
+│   │                                 coins + 🎡 end wheel (useEndWheel).
 │   │                                 One phone; ?host=1 creates a room. After a pot-refill ante, the NEXT player shoots.
 │   ├── play/animal-race/page.js      🏁 ANIMAL RACE: setup (shared PlayerRows) → Meet the animals (shared
 │   │                                 AnimalList + heat plan chips) → heats → final → champion; remembers players.
@@ -215,6 +216,8 @@ party-games/
 │   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/discard/blessed.
 │   ├── dragon-gate/engine.test.js    v15 node:test coverage for the rules above
 │   ├── dragon-gate/session.js        v15 SERVER: AES-GCM sealed play ticket (or rooms.state.gate) + short wheel ticket
+│   │                                 v15.2: shoe stored as 1 byte/card (base64) + deflate → ticket ≈ 1–1.5 KB (was ~17 KB
+│   │                                 = over the 16 KB action body limit → “Request too large”); action limit now 64 KB
 │   ├── partystar.js                  SERVER: settings `party_star` {label, perks, wheel}, session match, resolveRoomStar (v12: blessed + star),
 │   │                                 v12: loadPrevRoom (own room, same session, token), hasQuiet, spinWheel (crypto), publicWheel
 │   │                                 (host + advanced/admin + session match → first matching player), publicStar
@@ -509,9 +512,11 @@ flowchart LR
 English name **Dragon Gate** (射龍門). English UI, Animal coins, the app is the dealer, one phone, 2–16 players.
 Turns follow the player list (broke players are skipped). Setup picks Starting coins (100–1500 in steps of 100,
 default 500 for any table size; the server validates and falls back to 500). Everyone antes **20** at the start and on
-every refill (pot is never below 20 at the start). Bets are multiples of 20, minimum 20 (or the whole pot / all
-remaining coins when that is smaller); the server rounds other amounts down. 🔥 All in bets min(pot, coins) exactly,
-even when that is not a multiple of 20. Ranking games use the admin “Animal Race / ranking games”
+every refill (pot is never below 20 at the start). Bets are multiples of 20, minimum 20, up to ALL of the player's
+coins (no pot cap, v15.2); the server rounds other amounts down. 🔥 All in bets all the player's coins exactly, even
+when that is not a multiple of 20. A GOAL takes the bet from the pot, capped at what the pot holds; a loss pays the
+bet (X2/X3 capped at the player's coins) into the pot. **The game ends as soon as ANY player's balance reaches 0**
+(v15.2): that player drinks (big 🍺 screen), then ranking by coins and the 🎡 Party Star wheel. Ranking games use the admin “Animal Race / ranking games”
 wheel weights. After a win that empties the pot, everyone who can still pay anted again, then the **next** player
 shoots (the player who just took the pot does not go again immediately). Players with 0 coins who cannot ante are
 out for the rest of the game.
@@ -526,24 +531,24 @@ Luck wheel. Pairing perks do not apply.
 flowchart TB
   S["Setup: players + 2–4 decks<br/>(default 2 for 2–6, 3 for 7–16)<br/>starting coins 100–1500 (default 500) · ante 20"] -->|"POST /api/dragon-gate/start<br/>prev wheel ticket / room → ⭐ star"| T["Ante into the pot<br/>deal two face-up posts"]
   T --> B{"Pair or consecutive?"}
-  B -->|no| G["Bet in 20s (capped at pot and coins) or 🔥 All in<br/>or 🐔 Chicken out (pay 0)"]
+  B -->|no| G["Bet in 20s up to all coins or 🔥 All in<br/>or 🐔 Chicken out (pay 0)"]
   B -->|yes| H["Guess High or Low, then bet<br/>or 🐔 Chicken out"]
   G --> C["Deal third card<br/>quiet blessed: 30% reroll if losing,<br/>then 20% step X3→X2 / X2→miss"]
   H --> C
-  C -->|GOAL| W["Take bet from the pot"]
+  C -->|GOAL| W["Take bet from the pot<br/>(at most what the pot holds)"]
   C -->|MISS / X2 / X3| L{"⭐ Star shot left this ante?"}
   L -->|yes, star’s turn| SS["Optional ⭐ Star shot<br/>replacement card stands"]
   L -->|no| K
   SS -->|GOAL| W
   SS -->|still a loss| K["Optional 🎡 TRY MY LUCK<br/>⭐ Star Luck is visibly kinder"]
   K --> P["Pay coins (all-in if short), or sips / toast / all-clear"]
-  W -->|pot hits 0, 2+ players still have coins| R["Everyone antes again<br/>Star shot resets<br/>NEXT player shoots"]
+  W -->|pot hits 0| R["Everyone antes again<br/>Star shot resets<br/>NEXT player shoots"]
   W -->|pot left| N
-  P --> N["Next player"]
+  P -->|nobody at 0| N["Next player"]
   R --> T
   N --> T
-  W -->|only one player has coins, or End| E["Ranking by coins<br/>useEndWheel → 🎡 Party Star"]
-  P -->|only one player has coins| E
+  W -->|End game| E["Ranking by coins<br/>useEndWheel → 🎡 Party Star"]
+  P -->|a player hits 0 coins| D["🍺 NAME DRINKS! screen"] --> E
 ```
 
 ### Adding a game: the 🎡 wheel comes for free
