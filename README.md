@@ -16,7 +16,7 @@ Next.js on Vercel with Postgres (Neon). See [ARCHITECTURE.md](./ARCHITECTURE.md)
 - **Advanced player** (login): open a room by code, watch live, drag-and-drop edit the upcoming questions.
 - **Admin** (login): everything above + manage advanced users (create, rename, disable), enable/disable games, list live rooms, audit log.
 - v14 **My profile** (`/me`, advanced): game name, favourite animal, recovery email and a small picture. In rooms they create, they join as player 1 with that name/animal/picture. Forgot password → code by email (needs `RESEND_API_KEY` + `RESET_FROM`).
-- v15 **Dragon Gate**: shoot the gate with Animal coins on one phone; server-side dealing and quiet blessed perks; 🎡 Party Star wheel at the end.
+- v15 **Dragon Gate**: shoot the gate with Animal coins on one phone (starting coins 100–1500, default 500; ante 20; bets in 20s or 🔥 All in); server-side dealing and quiet blessed perks; 🎡 Party Star wheel at the end.
 
 ## Run locally
 ```bash

@@ -647,6 +647,11 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .race-btn .e .face-pic { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,.85); }
 
 /* ---------- v15: Dragon Gate ---------- */
+.dg-coins { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.dg-coins select {
+  min-height: 48px; min-width: 0; flex: 0 1 190px; border-radius: 14px; padding: 0 12px;
+  border: 1px solid var(--card-border); background: #1a1030; color: var(--text); font-size: 1rem; font-weight: 800;
+}
 .dg-table { margin-top: 6px; text-align: center; }
 .dg-pot {
   display: flex; flex-direction: column; align-items: center; gap: 0;

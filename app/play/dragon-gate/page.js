@@ -13,7 +13,9 @@ import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
 import { STORE_PLAYERS, MAX, blank, save, loadPlayers, checkPlayers } from '@/components/party/store';
-import { defaultDecks, defaultBankroll, DEFAULT_ANTE, MIN_BET } from '@/lib/dragon-gate/engine.js';
+import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_OPTIONS, cleanBankroll, DEFAULT_ANTE, MIN_BET, BET_STEP, clampBet, stepBet } from '@/lib/dragon-gate/engine.js';
+
+const STORE_BANKROLL = 'partygames.gate.bankroll';
 import Card from '@/components/dragon-gate/Card';
 import Flash from '@/components/dragon-gate/Flash';
 import LuckWheel from '@/components/dragon-gate/LuckWheel';
@@ -48,13 +50,14 @@ export default function DragonGate() {
 
   const n = Math.max(2, filledCount(players));
   const decks = deckPick ?? defaultDecks(n);
-  const bankroll = defaultBankroll(n);
+  const [bankroll, setBankroll] = useState(DEFAULT_BANKROLL);
 
   useEffect(() => { setPics(game?.pics); }, [game?.pics]);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('host') === '1') setHost(true);
     const p = loadPlayers();
     if (p) setPlayers(p);
+    try { setBankroll(cleanBankroll(Number(localStorage.getItem(STORE_BANKROLL)))); } catch {}
   }, []);
   useEffect(() => {
     if (!game || game.phase === 'bet') return undefined;
@@ -80,7 +83,7 @@ export default function DragonGate() {
     setBusy(true);
     try {
       const prev = end.prev();
-      const d = await api('/api/dragon-gate/start', { method: 'POST', body: { players: c.filled, decks, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
+      const d = await api('/api/dragon-gate/start', { method: 'POST', body: { players: c.filled, decks, bankroll, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
       end.clear(); save(STORE_PLAYERS, c.filled); setPlayers(c.filled);
       setGame(d); setBet(d.betMin || MIN_BET); setGuess(null); window.scrollTo(0, 0);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -130,8 +133,15 @@ export default function DragonGate() {
               onClick={() => setDeckPick(d)}>{d} deck{d > 1 ? 's' : ''}{d === defaultDecks(n) ? ' · default' : ''}</button>
           ))}
         </div>
+        <label className="dg-coins" data-setup-coins>
+          <span className="label" style={{ margin: 0 }}>Starting coins</span>
+          <select value={bankroll} data-act="bankroll" aria-label="Starting coins per player"
+            onChange={(e) => { const v = cleanBankroll(Number(e.target.value)); setBankroll(v); try { localStorage.setItem(STORE_BANKROLL, String(v)); } catch {} }}>
+            {BANKROLL_OPTIONS.map((v) => <option key={v} value={v}>{v} 🪙{v === DEFAULT_BANKROLL ? ' · default' : ''}</option>)}
+          </select>
+        </label>
         <p className="count" style={{ textAlign: 'center', marginTop: 8 }} data-setup-defaults>
-          Each player starts with <b>{bankroll}</b> Animal coins · ante <b>{DEFAULT_ANTE}</b> · pot starts at <b>{DEFAULT_ANTE * n}</b>
+          Each player starts with <b>{bankroll}</b> Animal coins · ante <b>{DEFAULT_ANTE}</b> each game · pot starts at <b>{DEFAULT_ANTE * n}</b> · min bet <b>{MIN_BET}</b>
         </p>
         <div className="race-rules" aria-label="How to play">
           <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span>
@@ -236,17 +246,16 @@ export default function DragonGate() {
           )}
           <div className="dg-bet" data-bet-min={g.betMin} data-bet-max={g.betMax}>
             <div className="row" style={{ alignItems: 'center' }}>
-              <button type="button" className="icon-btn" data-act="bet-minus" disabled={bet <= g.betMin} onClick={() => setBet((x) => Math.max(g.betMin, x - 10))}>−</button>
+              <button type="button" className="icon-btn" data-act="bet-minus" disabled={bet <= g.betMin} onClick={() => setBet((x) => stepBet(x, -1, g.pot, g.coins[current]))}>−20</button>
               <div className="dg-bet-amt" data-bet={bet}>{bet} 🪙</div>
-              <button type="button" className="icon-btn" data-act="bet-plus" disabled={bet >= g.betMax} onClick={() => setBet((x) => Math.min(g.betMax, x + 10))}>＋</button>
+              <button type="button" className="icon-btn" data-act="bet-plus" disabled={bet >= g.betMax} onClick={() => setBet((x) => stepBet(x, +1, g.pot, g.coins[current]))}>+20</button>
             </div>
-            <input type="range" min={g.betMin} max={g.betMax} step="1" value={Math.min(g.betMax, Math.max(g.betMin, bet))}
-              aria-label="Bet amount" disabled={g.betMax <= 0}
-              onChange={(e) => setBet(Number(e.target.value))} />
+            <input type="range" min={g.betMin} max={g.betMax} step={BET_STEP} value={Math.min(g.betMax, Math.max(g.betMin, bet))}
+              aria-label="Bet amount" disabled={g.betMax <= g.betMin}
+              onChange={(e) => setBet(clampBet(Number(e.target.value), g.pot, g.coins[current]))} />
             <div className="dg-bet-chips">
               <button type="button" className="small-btn" onClick={() => setBet(g.betMin)}>Min {g.betMin}</button>
-              {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(Math.min(g.betMax, Math.max(g.betMin, Math.floor(g.pot / 2))))}>Half pot</button>}
-              <button type="button" className="small-btn" onClick={() => setBet(g.betMax)}>Pot {g.betMax}</button>
+              {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, g.coins[current]))}>Half pot</button>}
             </div>
           </div>
           <div className="section row">
@@ -254,6 +263,12 @@ export default function DragonGate() {
             <button className="btn btn-primary" data-act="bet" disabled={busy || g.betMax <= 0 || (g.mode === 'highlow' && !guess)}
               onClick={() => send('bet', { amount: bet, ...(g.mode === 'highlow' ? { guess } : {}) })}>
               {g.mode === 'highlow' ? `Guess ${guess || '…'} · ${bet}` : `Shoot ${bet} 🪙`}
+            </button>
+          </div>
+          <div className="section" style={{ marginTop: 10 }}>
+            <button className="btn btn-dare" data-act="all-in" disabled={busy || g.betMax <= 0 || (g.mode === 'highlow' && !guess)}
+              onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, ...(g.mode === 'highlow' ? { guess } : {}) }); }}>
+              🔥 All in · {g.betMax} 🪙{g.mode === 'highlow' && !guess ? ' (pick High or Low)' : ''}
             </button>
           </div>
         </div>

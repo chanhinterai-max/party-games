@@ -58,8 +58,9 @@ party-games/
 │   │                                 🎡 StarWheel on the results; Play again sends prev {code, token} → wheel winner = star
 │   │                                 v12b: useEndWheel('truth-or-dare') + <EndWheel> — the wheel after EVERY room (no login too)
 │   │                                 v13: level label “Newbies” (id 'children'); every “who” = animal emoji + name (PlayerTag)
-│   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, shown
-│   │                                 bankroll/ante defaults) → play (pot, two posts, third card, bet or chicken out,
+│   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, Starting
+│   │                                 coins dropdown 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper,
+│   │                                 🔥 All in = min(pot, coins)) (pot, two posts, third card, bet or chicken out,
 │   │                                 High/Low on a pair or consecutive posts) → punchy GOAL! / CHICKEN OUT! / MISSED! /
 │   │                                 X2 LOST! / X3 LOST! banners → optional ⭐ Star shot → optional 🎡 TRY MY LUCK
 │   │                                 (star wheel is visibly kinder) → results + 🎡 end wheel (useEndWheel, ranking by coins).
@@ -92,7 +93,8 @@ party-games/
 │       ├── admin/party-star/route.js v11 ADMIN: GET/PUT ⭐ role label + default perks ({reset:true} → built-in defaults)
 │       ├── me/party-star/route.js    v11 ADVANCED: GET/PUT this login session's Party Star match + perks (sessions.party_star)
 │       ├── race/start/route.js       ANIMAL RACE START (POST; stateless unless v11 host=true + login → race room + creator tag + ⭐ star, never Human): game enabled? players valid? → animals
-│       ├── dragon-gate/start/route.js  v15 DRAGON GATE START (POST): game enabled? players valid? decks 2–4 → animals,
+│       ├── dragon-gate/start/route.js  v15 DRAGON GATE START (POST): game enabled? players valid? decks 2–4, bankroll
+│       │                             100–1500 step 100 (else 500) → animals,
 │       │                             ⭐ star, ante + first posts. Host room or sealed play ticket + short wheel ticket.
 │       ├── dragon-gate/action/route.js v15 POST chicken | bet | star-shot | skip-star-shot | luck | skip-luck | next | end
 │       │                             Server deals and applies quiet blessed perks (no reroll flag in the JSON).
@@ -208,6 +210,7 @@ party-games/
 │   ├── party/compressAvatar.js       v14 canvas centre-crop 128/96 px, WebP→JPEG, q 0.7→0.4, target ≤ 15 KB
 ├── lib/                              ── server-side logic
 │   ├── dragon-gate/engine.js         v15 SHARED rules (client-safe, unit-tested): ranks A=1…K=13, posts, High/Low,
+│   │                                 cleanBankroll, ante 20, bets in 20s (rounded down; All in may be the exact max),
 │   │                                 X2/X3, ante, all-in, pot refill (next player shoots), sip conversion, luck slices,
 │   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/discard/blessed.
 │   ├── dragon-gate/engine.test.js    v15 node:test coverage for the rules above
@@ -504,7 +507,11 @@ flowchart LR
 ### Dragon Gate (v15)
 
 English name **Dragon Gate** (射龍門). English UI, Animal coins, the app is the dealer, one phone, 2–16 players.
-Turns follow the player list (broke players are skipped). Ranking games use the admin “Animal Race / ranking games”
+Turns follow the player list (broke players are skipped). Setup picks Starting coins (100–1500 in steps of 100,
+default 500 for any table size; the server validates and falls back to 500). Everyone antes **20** at the start and on
+every refill (pot is never below 20 at the start). Bets are multiples of 20, minimum 20 (or the whole pot / all
+remaining coins when that is smaller); the server rounds other amounts down. 🔥 All in bets min(pot, coins) exactly,
+even when that is not a multiple of 20. Ranking games use the admin “Animal Race / ranking games”
 wheel weights. After a win that empties the pot, everyone who can still pay anted again, then the **next** player
 shoots (the player who just took the pot does not go again immediately). Players with 0 coins who cannot ante are
 out for the rest of the game.
@@ -517,9 +524,9 @@ Luck wheel. Pairing perks do not apply.
 
 ```mermaid
 flowchart TB
-  S["Setup: players + 2–4 decks<br/>(default 2 for 2–6, 3 for 7–16)<br/>bankroll 500/1000/1500 · ante 50"] -->|"POST /api/dragon-gate/start<br/>prev wheel ticket / room → ⭐ star"| T["Ante into the pot<br/>deal two face-up posts"]
+  S["Setup: players + 2–4 decks<br/>(default 2 for 2–6, 3 for 7–16)<br/>starting coins 100–1500 (default 500) · ante 20"] -->|"POST /api/dragon-gate/start<br/>prev wheel ticket / room → ⭐ star"| T["Ante into the pot<br/>deal two face-up posts"]
   T --> B{"Pair or consecutive?"}
-  B -->|no| G["Bet (capped at pot and coins, min 20 if possible)<br/>or 🐔 Chicken out (pay 0)"]
+  B -->|no| G["Bet in 20s (capped at pot and coins) or 🔥 All in<br/>or 🐔 Chicken out (pay 0)"]
   B -->|yes| H["Guess High or Low, then bet<br/>or 🐔 Chicken out"]
   G --> C["Deal third card<br/>quiet blessed: 30% reroll if losing,<br/>then 20% step X3→X2 / X2→miss"]
   H --> C
