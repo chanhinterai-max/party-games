@@ -29,6 +29,13 @@ export default function SpinWheel({
     return () => clearTimeout(t);
   }, [win, autoStart]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Always finish the spin on a timer: transitionend is missing in some browsers (and headless Chrome).
+  useEffect(() => {
+    if (phase !== 'spin') return undefined;
+    const t = setTimeout(() => setPhase('reveal'), (reduced.current ? REDUCE_SPIN_MS : SPIN_MS) + 80);
+    return () => clearTimeout(t);
+  }, [phase]);
+
   useEffect(() => {
     if (phase !== 'reveal' || called.current) return undefined;
     const hold = reduced.current ? REDUCE_REVEAL_MS : REVEAL_MS;
