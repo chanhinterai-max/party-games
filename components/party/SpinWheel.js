@@ -21,6 +21,8 @@ export default function SpinWheel({
   const reduced = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const target = useRef(0);
   const called = useRef(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
   if (win && target.current === 0) target.current = landingAngle(win, SPIN_TURNS, Math.random());
 
   useEffect(() => {
@@ -43,10 +45,10 @@ export default function SpinWheel({
       if (called.current) return;
       called.current = true;
       setDone(true);
-      onDone?.(winnerId);
+      onDoneRef.current?.(winnerId);
     }, hold);
     return () => clearTimeout(t);
-  }, [phase, onDone, winnerId]);
+  }, [phase, winnerId]); // onDone is read from a ref so a new inline callback cannot reset the hold
 
   const onSpinEnd = (e) => {
     if (e.propertyName && e.propertyName !== 'transform') return;
