@@ -682,9 +682,9 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
   display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
 }
 .dg-card.small { width: 62px; height: 88px; }
-.dg-card.red { color: #d21f3c; }
-.dg-card.black { color: #1a1220; }
-.dg-card .dg-suit { font-size: 2.2rem; line-height: 1; }
+/* v16.1: ranks only, one neutral ink colour for every card face */
+.dg-card { color: #2a1a4a; }
+.dg-card .dg-rank { font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
 .dg-card .dg-corner { position: absolute; font-size: 0.72rem; font-weight: 800; line-height: 1.05; display: flex; flex-direction: column; align-items: center; }
 .dg-card .dg-corner.tl { top: 5px; left: 6px; }
 .dg-card .dg-corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
@@ -755,7 +755,7 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .dg-decks .mode-btn, .dg-guess .mode-btn { font-size: 0.92rem; max-width: none; padding: 8px 6px; }
 @media (max-width: 400px) {
   .dg-card { width: 76px; height: 106px; }
-  .dg-card .dg-suit { font-size: 1.9rem; }
+  .dg-card .dg-rank { font-size: 2.2rem; }
   .dg-banks { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

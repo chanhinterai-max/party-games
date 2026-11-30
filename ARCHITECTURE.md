@@ -199,7 +199,7 @@ party-games/
 │   │                                 Virus, Group vote (1-2-3), Whisper (peek), Chooser
 │   ├── play/Chooser.js               Dare Chooser: multi-touch finger pick + tap-to-join fallback
 │   │                                 v13: names = animal emoji + name
-│   ├── dragon-gate/Card.js           v15 playing-card face (rank + suit glyph; ranks only matter)
+│   ├── dragon-gate/Card.js           v15 playing-card face; v16.1 RANK ONLY (no suit, one neutral colour)
 │   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay (v16: never takes a tap)
 │   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck wheel (server already picked the slice); v16 also the Drink & Hint wheel
 │   ├── admin/AccountPanel.js         Change own username / password
@@ -566,7 +566,10 @@ Luck wheel. Pairing perks do not apply.
   the bet draws) · how many cards left are > 7 · how many are ≤ 7 · how many ♠/♥/♦/♣ are left (one suit at random). All
   true for the private pile at that moment; the phone only gets the text (`hints[]` for this turn, `drink` = last spin).
   A colour hint sets private `hintColor`: a quiet reroll replacement must be the first card of that colour in the pile,
-  else the reroll is skipped for that card. Card faces are unchanged.
+  else the reroll is skipped for that card.
+- **v16.1 ranks only:** card faces show the rank only (A, 2..10, J, Q, K) in one neutral ink colour — no suit symbols
+  or red/black anywhere in Dragon Gate. `publicCard()` sends `{ rank, value, label: rank }`; suits stay in the private
+  pile and reach the table only through a Get Drink & Hint text.
 
 ```mermaid
 flowchart LR
