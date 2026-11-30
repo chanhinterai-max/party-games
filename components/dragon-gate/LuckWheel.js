@@ -9,9 +9,15 @@ const COLORS = {
   'double-sips': '#ff8a3d',
   'double-pay': '#ff6b6b',
   toast: '#c77dff',
+  // v16 Get Drink & Hint
+  'shot-hint': '#3ad1ff',
+  shot: '#ffb340',
+  'two-hint': '#7ee081',
+  'three-hint': '#ff8a3d',
+  all: '#ff6b6b',
 };
 
-export default function LuckWheel({ slices, winner, kind, onDone }) {
+export default function LuckWheel({ slices, winner, kind, onDone, title }) {
   const [spun, setSpun] = useState(false);
   const [done, setDone] = useState(false);
   const list = slices || [];
@@ -32,8 +38,8 @@ export default function LuckWheel({ slices, winner, kind, onDone }) {
   const R = 100;
   const pt = (a, r = R) => [R + r * Math.sin((a * Math.PI) / 180), R - r * Math.cos((a * Math.PI) / 180)];
   return (
-    <section className={`dg-luck ${kind === 'star' ? 'star' : ''}`} data-luck-wheel data-kind={kind || 'normal'} data-winner={winner || ''} data-done={done ? '1' : '0'}>
-      <h3>{kind === 'star' ? '⭐ Star Luck' : '🎡 TRY MY LUCK'}</h3>
+    <section className={`dg-luck ${kind === 'star' ? 'star' : ''} ${kind === 'drink' ? 'drink' : ''}`} data-luck-wheel data-kind={kind || 'normal'} data-winner={winner || ''} data-done={done ? '1' : '0'}>
+      <h3>{title || (kind === 'star' ? '⭐ Star Luck' : '🎡 TRY MY LUCK')}</h3>
       {kind === 'star' && <p className="count">A kinder wheel for the ⭐ Party Star</p>}
       <div className="wheel-box">
         <div className="wheel-pointer" aria-hidden="true">▼</div>

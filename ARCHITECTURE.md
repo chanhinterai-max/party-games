@@ -58,7 +58,9 @@ party-games/
 │   │                                 🎡 StarWheel on the results; Play again sends prev {code, token} → wheel winner = star
 │   │                                 v12b: useEndWheel('truth-or-dare') + <EndWheel> — the wheel after EVERY room (no login too)
 │   │                                 v13: level label “Newbies” (id 'children'); every “who” = animal emoji + name (PlayerTag)
-│   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, Starting
+│   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門). v16: Coins / Real bets mode picker, one-tap ⬇ Low / ⬆ High,
+│   │                                 🍺 Get Drink & Hint wheel + hint list, out-of-cards prompt (Add new decks / End), next
+│   │                                 game: new decks or keep the current decks. Setup (shared PlayerRows, 2–4 decks, Starting
 │   │                                 coins SLIDER 100–1500 step 100 (default 500), ante 20) → play (bets ±20 stepper, v15.3 max bet =
 │   │                                 min(coins, pot); 🔥 Max / All in button; advanced session: discreet 👁 used-cards chip) (pot, two posts, third card, bet or chicken out,
 │   │                                 High/Low on a pair or consecutive posts) → punchy GOAL! / CHICKEN OUT! / MISSED! /
@@ -98,8 +100,10 @@ party-games/
 │       │                             100–1500 step 100 (else 500) → animals,
 │       │                             ⭐ star, ante + first posts. Host room or sealed play ticket + short wheel ticket.
 │       ├── dragon-gate/action/route.js v15 POST chicken | bet | star-shot | skip-star-shot | luck | skip-luck | next | end
+│       │                             v16: + hint (Get Drink & Hint) | add-decks; start also takes style + keep
 │       │                             Server deals and applies quiet blessed perks (no reroll flag in the JSON).
 │       ├── wheel/route.js            v12b 🎡 STATELESS end-of-game wheel: POST {game, order, ticket?|players?} → {wheel, ticket}
+│       │                             v16: a signed ticket with u:1 (Dragon Gate Real bets) spins unranked (order ignored)
 │       │                             (ranking games with no room; HMAC-signed ticket = next start's prev; no DB writes)
 │       │                             (1:1 predator/prey + Human) with speed_pct (v9: no wild list)
 │       ├── rooms/route.js            POST create room (players with gender) → code + host token + public animals
@@ -196,8 +200,8 @@ party-games/
 │   ├── play/Chooser.js               Dare Chooser: multi-touch finger pick + tap-to-join fallback
 │   │                                 v13: names = animal emoji + name
 │   ├── dragon-gate/Card.js           v15 playing-card face (rank + suit glyph; ranks only matter)
-│   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay
-│   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck wheel (server already picked the slice)
+│   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay (v16: never takes a tap)
+│   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck wheel (server already picked the slice); v16 also the Drink & Hint wheel
 │   ├── admin/AccountPanel.js         Change own username / password
 │   ├── admin/BankPanel.js            Manage WHO / WHAT (+ heat 1-3, timer seconds) / WHERE (+ heat) bank
 │   ├── admin/SurpriseRatePanel.js    Surprise cards as a share of total questions (admin only)
@@ -213,10 +217,13 @@ party-games/
 │   ├── dragon-gate/engine.js         v15 SHARED rules (client-safe, unit-tested): ranks A=1…K=13, posts, High/Low,
 │   │                                 cleanBankroll, ante 20, bets in 20s (rounded down; All in may be the exact max),
 │   │                                 X2/X3, ante, all-in, pot refill (next player shoots), sip conversion, luck slices,
-│   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/discard/blessed.
+│   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/blessed/hintColor.
+│   │                                 v16: no reshuffle (TURN_CARDS, phase decks, addDecks, sets), style coins|real,
+│   │                                 HINT_SLICES + makeHint, applyLuckReal, colour-consistent quiet reroll.
 │   ├── dragon-gate/engine.test.js    v15 node:test coverage for the rules above
 │   ├── dragon-gate/session.js        v15 SERVER: AES-GCM sealed play ticket (or rooms.state.gate) + short wheel ticket
 │   │                                 v15.3 seenFor(user, state, room): usedCards only for an advanced/admin session (room: creator)
+│   │                                 v16 carriedShoe(keep): remaining pile from the old ticket / room (token checked); u:1 wheel ticket
 │   │                                 v15.2: shoe stored as 1 byte/card (base64) + deflate → ticket ≈ 1–1.5 KB (was ~17 KB
 │   │                                 = over the 16 KB action body limit → “Request too large”); action limit now 64 KB
 │   ├── partystar.js                  SERVER: settings `party_star` {label, perks, wheel}, session match, resolveRoomStar (v12: blessed + star),
@@ -521,8 +528,8 @@ the pot.
 
 **Used-cards view (v15.3, advanced only):** when the request carries a signed-in advanced/admin session (in a hosted
 room: the room's creator), the start/action responses add `seen = { ranks: [{rank, dealt, left}] A..K, pile, total,
-shuffles }`, computed on the server from the private draw pile (dealt = cards not in the pile, incl. the table, since
-the last reshuffle; resets on reshuffle). It is never part of `publicView` or the sealed ticket, so anyone else sees
+sets }`, computed on the server from the private draw pile (v16: dealt = every card ever brought into this shoe —
+decks × sets, carried over when the decks are kept — that is not in the pile, incl. the table; no reshuffle counter). It is never part of `publicView` or the sealed ticket, so anyone else sees
 nothing. The phone shows it behind a small collapsed “👁 N” chip (N = cards left in the pile). **The game ends as soon as ANY player's balance reaches 0**
 (v15.2): that player drinks (big 🍺 screen), then ranking by coins and the 🎡 Party Star wheel. Ranking games use the admin “Animal Race / ranking games”
 wheel weights. After a win that empties the pot, everyone who can still pay anted again, then the **next** player
@@ -534,6 +541,46 @@ the visible star via `hasQuiet`) are applied only on the server: 30% chance to r
 20% chance to step X3→X2 or X2→1× miss. The public JSON never includes a reroll/step flag. The visible ⭐ Party Star
 gets one Star shot per ante round (after a losing third card, before pay / Try My Luck) and a visibly kinder Try My
 Luck wheel. Pairing perks do not apply.
+
+**v16 changes**
+
+- **Guess fix:** High/Low used to only *select* a guess (`aria-pressed`); the deal happened on a separate “Guess high ·
+  N” button further down the screen (off-screen on a phone, below the bet panel), and the full-screen result banner
+  (`.dg-flash`, `pointer-events: auto`, 1.1 s timer re-armed by every parent render) could swallow the first tap. Now
+  ⬇ Low / ⬆ High **are** the action (one tap deals the third card; 🔥 Max ⬇ / Max ⬆ in Coins mode), the controls sit
+  right under the cards (bank list below), and the banner never takes a tap.
+- **No reuse of cards in a game:** `take()` never reshuffles. `dealPosts` needs `TURN_CARDS = 5` (2 posts + third +
+  quiet reroll + Star shot); below that the phase is **`decks`**: “➕ Add new decks” (`add-decks`: a fresh shuffled set
+  of the same number of decks goes *under* the leftover cards, `sets += 1`) or “🏁 End game”. End of game:
+  “🆕 Play again with new decks” or “♻️ Keep using the current decks” → `start { keep: {ticket} | {room} }`;
+  `carriedShoe()` reads the old pile (sealed ticket, or the room row after a token check) so the next game continues from
+  the remaining pile. Discards are no longer stored.
+- **Mode picker:** 🪙 Coins (unchanged) or 💵 Real bets (`style: 'real'`): no coins/ante/pot/bet amounts/rankings, no
+  drink-on-zero; only the draws, banners, ⭐ Star shot, quiet blessed reroll + step-down, and TRY MY LUCK with no-coin
+  labels (All clear · Pay half · Sips instead (2 sips × loss multiple) · Double sips · Pay double · Table toast, same
+  odds). The result says how many times their bet the player pays. Runs until End → 🎡 Party Star wheel; the wheel
+  is **unranked** (equal base slices; blessed bonus still applies): the wheel ticket carries `u:1`, and a hosted room
+  reads `state.gate.style`.
+- **🍺 Get Drink & Hint** (all modes, phase `bet`, unlimited): server wheel 1 shot + hint 40% · 1 shot 25% · 2 shots +
+  hint 20% · 3 shots + hint 10% · everyone 1 shot 5% (no hint). Hint (uniform): next card RED/BLACK (pile[0] = the card
+  the bet draws) · how many cards left are > 7 · how many are ≤ 7 · how many ♠/♥/♦/♣ are left (one suit at random). All
+  true for the private pile at that moment; the phone only gets the text (`hints[]` for this turn, `drink` = last spin).
+  A colour hint sets private `hintColor`: a quiet reroll replacement must be the first card of that colour in the pile,
+  else the reroll is skipped for that card. Card faces are unchanged.
+
+```mermaid
+flowchart LR
+  B["bet phase"] -->|"🍺 hint (any number)"| HW["server: HINT_SLICES 40/25/20/10/5<br/>makeHint() true for the pile<br/>colour → private hintColor"]
+  HW --> B
+  B -->|"⬇ Low / ⬆ High (one tap) · Shoot"| C["third = pile[0]<br/>quiet reroll keeps hintColor"]
+  C --> R["result → Next"]
+  R --> D{"pile ≥ 5?"}
+  D -->|yes| B
+  D -->|no| O["phase decks: ➕ Add new decks / 🏁 End"]
+  O -->|add-decks| B
+  O -->|end| E["over → 🎡 wheel (unranked in Real bets)<br/>🆕 new decks / ♻️ keep decks (keep → carriedShoe)"]
+  E -->|"start {keep}"| B
+```
 
 ```mermaid
 flowchart TB

@@ -23,8 +23,10 @@ export const POST = route(async (req) => {
   const tk = body.ticket ? verifyTicket(body.ticket, game) : null;
   if (body.ticket && !tk) throw new HttpError(400, 'Invalid or expired game ticket');
   const players = tk ? tk.p : cleanNames(body.players);
-  const order = Array.isArray(body.order) ? body.order.filter((n) => players.includes(n)) : [];
-  if (!order.length || new Set(order).size !== order.length) throw new HttpError(400, 'order must list the finishers');
+  // v16: a signed unranked ticket (Dragon Gate Real bets, u:1) → equal base slices, no place bonus.
+  const unranked = !!tk?.u;
+  const order = unranked ? [] : Array.isArray(body.order) ? body.order.filter((n) => players.includes(n)) : [];
+  if (!unranked && (!order.length || new Set(order).size !== order.length)) throw new HttpError(400, 'order must list the finishers');
   const w = await spinWheel(null, game, players, order);
   const ticket = signTicket({ g: game, p: players, ...(tk?.a ? { a: tk.a } : {}), w: w.winner, r: tk?.r || 0 });
   return json({ wheel: publicWheel(w), ticket });

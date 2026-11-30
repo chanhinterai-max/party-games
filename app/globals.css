@@ -727,7 +727,7 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .dg-refill { background: rgba(155, 92, 255, 0.14); border: 1.5px solid rgba(155, 92, 255, 0.6); }
 .dg-flash {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-  background: rgba(11, 6, 20, 0.55); pointer-events: auto; padding: 16px;
+  background: rgba(11, 6, 20, 0.55); pointer-events: none; padding: 16px; /* v16: never eats a tap */
   animation: dg-flash-in .18s ease-out;
 }
 .dg-flash span {
@@ -776,3 +776,19 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .dg-seen-grid i, .dg-seen-foot i { color: var(--lime); font-style: normal; font-weight: 800; }
 .dg-seen-grid div.gone { opacity: .45; }
 .dg-seen-foot { margin: 4px 0 0; font-size: .7rem; color: var(--muted); text-align: right; }
+
+/* v16 Dragon Gate: mode picker, one-tap High/Low, Get Drink & Hint, out-of-cards prompt, next-game deck choice */
+.dg-style .mode-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; max-width: none; padding: 8px 6px; font-size: .98rem; }
+.dg-style .mode-btn small { font-size: .7rem; font-weight: 700; opacity: .8; line-height: 1.15; }
+.dg-guess-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.dg-guess-go .btn { min-height: 56px; font-size: 1.08rem; padding: 0 6px; white-space: nowrap; }
+.dg-hint-btn { border-color: rgba(58, 209, 255, .6) !important; color: var(--cyan) !important; }
+.dg-hints { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.dg-hints li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: rgba(58, 209, 255, .08); border: 1px solid rgba(58, 209, 255, .45); font-size: .9rem; }
+.dg-hints li b { color: var(--cyan); font-size: 1rem; }
+.dg-hints li i { color: var(--muted); font-style: normal; font-size: .8rem; }
+.dg-luck.drink { padding: 8px 8px 0; border-radius: 16px; border: 1px solid rgba(58, 209, 255, .45); background: rgba(58, 209, 255, .06); }
+.dg-out { padding: 14px 12px; border-radius: 18px; border: 2px solid var(--amber); background: rgba(255, 179, 64, .1); text-align: center; }
+.dg-out-big { font-size: 1.8rem; font-weight: 900; color: var(--amber); }
+.dg-again { display: grid; gap: 10px; margin-top: 16px; }
+.dg-realtag { display: inline-block; margin: 2px auto 0; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(182, 255, 59, .6); color: var(--lime); font-weight: 800; font-size: .85rem; }
