@@ -25,11 +25,12 @@ export default function SpinWheel({
   onDoneRef.current = onDone;
   if (win && target.current === 0) target.current = landingAngle(win, SPIN_TURNS, Math.random());
 
+  const started = useRef(false);
   useEffect(() => {
-    if (!win || !autoStart) return undefined;
-    const t = setTimeout(() => setPhase('spin'), reduced.current ? 40 : 280);
+    if (!winnerId || !autoStart || started.current) return undefined;
+    const t = setTimeout(() => { started.current = true; setPhase('spin'); }, reduced.current ? 40 : 280);
     return () => clearTimeout(t);
-  }, [win, autoStart]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [winnerId, autoStart]);
 
   // Always finish the spin on a timer: transitionend is missing in some browsers (and headless Chrome).
   useEffect(() => {
