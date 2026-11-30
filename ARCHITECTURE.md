@@ -19,8 +19,9 @@ flowchart LR
     R2["/api/rooms/[code]/queue · /api/me/categories<br/>/api/drinks · /api/surprises · /api/me/party-star (v11)"]
     R3["/api/auth/* · /api/setup"]
     R5["/api/race/start (stateless)<br/>validate players, game enabled?, assign animals + speed_pct<br/>+ admin race tunables (v10) — no room, no DB writes<br/>v11: host=true + login → race room row (creator tag) + ⭐ star<br/>v12: prev room → same animals + wheel winner as star; per-racer boost (star + blessed)<br/>v12b: plain race → signed ticket {players, animals}; prev {ticket} works like a room"]
+    RG["/api/dragon-gate/start + /action (v15)<br/>server-authoritative deal + blessed/star perks<br/>plain game: sealed play ticket + short wheel ticket<br/>host=true + login → dragon-gate room (state.gate is private)"]
     R4["/api/admin/*<br/>account, users, bank, chicken-odds + pet duration,<br/>surprise-rate, race-settings (v10), party-star (v11), games, rooms, audit"]
-    L["lib/: animals (shared roles) · race/* (config, tunables, heats, geometry, engine — also bundled to the phone) ·<br/>partystar (v11, + partystar-shared for the phone) · game · results · bank · surprises · settings · categories · auth · db<br/>(seed.js, seed-v5.js, seed-v6.js are server-only)"]
+    L["lib/: animals (shared roles) · race/* (config, tunables, heats, geometry, engine — also bundled to the phone) ·<br/>dragon-gate/* (v15 engine + sealed session) · partystar (v11, + partystar-shared for the phone) · game · results · bank · surprises · settings · categories · auth · db<br/>(seed.js, seed-v5.js, seed-v6.js are server-only)"]
   end
   DB[("🐘 Neon Postgres<br/>users · sessions (+ party_star v11) · rooms (+ creator_id, creator_session, party_star v11) · games · audit_log · login_throttle<br/>bank_who · bank_what (heat, seconds) · bank_where (heat)<br/>surprise_items · animal_pool (predator/prey, speed_pct) · human_items<br/>user_categories · settings (drinks, odds, pet, surprise, race, party_star, seed_v5, seed_v6)")]
   P -- "JSON + x-room-token" --> R1
@@ -29,8 +30,10 @@ flowchart LR
   RC -- "1 call before the race, none during it" --> R5
   RC -- "1 call after the champion (v12b 🎡)" --> RW
   RC -- "postMessage {w,h,n,mode} → map" --> WK
+  DG -- "start + every deal/action (v15)" --> RG
+  DG -- "end 🎡 ranking by coins" --> RW
   P & A & D --> R3
-  R1 & R2 & R3 & R4 & R5 & RW --> L
+  R1 & R2 & R3 & R4 & R5 & RG & RW --> L
   L -- "parameterized SQL over TLS (DATABASE_URL)" --> DB
 ```
 
@@ -55,6 +58,12 @@ party-games/
 │   │                                 🎡 StarWheel on the results; Play again sends prev {code, token} → wheel winner = star
 │   │                                 v12b: useEndWheel('truth-or-dare') + <EndWheel> — the wheel after EVERY room (no login too)
 │   │                                 v13: level label “Newbies” (id 'children'); every “who” = animal emoji + name (PlayerTag)
+│   ├── play/dragon-gate/page.js      🃏 DRAGON GATE (v15, 射龍門): setup (shared PlayerRows, 2–4 decks, shown
+│   │                                 bankroll/ante defaults) → play (pot, two posts, third card, bet or chicken out,
+│   │                                 High/Low on a pair or consecutive posts) → punchy GOAL! / CHICKEN OUT! / MISSED! /
+│   │                                 X2 LOST! / X3 LOST! banners → optional ⭐ Star shot → optional 🎡 TRY MY LUCK
+│   │                                 (star wheel is visibly kinder) → results + 🎡 end wheel (useEndWheel, ranking by coins).
+│   │                                 One phone; ?host=1 creates a room. After a pot-refill ante, the NEXT player shoots.
 │   ├── play/animal-race/page.js      🏁 ANIMAL RACE: setup (shared PlayerRows) → Meet the animals (shared
 │   │                                 AnimalList + heat plan chips) → heats → final → champion; remembers players.
 │   │                                 v9: RaceBoard / RaceResults / Confetti via next/dynamic, prefetched on "Race!";
@@ -71,6 +80,7 @@ party-games/
 │   │                                 global surprise/pool editor (lazy, signed-in advanced/admin only)
 │   │                                 v11: ➕ CREATE ROOM tiles (Truth or Dare / Animal Race via ?host=1) next to the
 │   │                                 room-code form; ⭐ Party Star status line + PartyStarPopup (once per login session)
+│   │                                 v15: ➕ New Dragon Gate room (?host=1)
 │   ├── room/[code]/page.js           ADVANCED: live view + queue editor (components/QueueEditor.js; its Category /
 │   │                                 Drinks / Surprise editors load lazily)
 │   ├── admin/page.js                 ADMIN PAGE: my account, users (create/enable/reset/delete), question
@@ -82,6 +92,10 @@ party-games/
 │       ├── admin/party-star/route.js v11 ADMIN: GET/PUT ⭐ role label + default perks ({reset:true} → built-in defaults)
 │       ├── me/party-star/route.js    v11 ADVANCED: GET/PUT this login session's Party Star match + perks (sessions.party_star)
 │       ├── race/start/route.js       ANIMAL RACE START (POST; stateless unless v11 host=true + login → race room + creator tag + ⭐ star, never Human): game enabled? players valid? → animals
+│       ├── dragon-gate/start/route.js  v15 DRAGON GATE START (POST): game enabled? players valid? decks 2–4 → animals,
+│       │                             ⭐ star, ante + first posts. Host room or sealed play ticket + short wheel ticket.
+│       ├── dragon-gate/action/route.js v15 POST chicken | bet | star-shot | skip-star-shot | luck | skip-luck | next | end
+│       │                             Server deals and applies quiet blessed perks (no reroll flag in the JSON).
 │       ├── wheel/route.js            v12b 🎡 STATELESS end-of-game wheel: POST {game, order, ticket?|players?} → {wheel, ticket}
 │       │                             (ranking games with no room; HMAC-signed ticket = next start's prev; no DB writes)
 │       │                             (1:1 predator/prey + Human) with speed_pct (v9: no wild list)
@@ -139,9 +153,9 @@ party-games/
 │   │                                 dare) + predator/prey animal pool
 │   │                                 (advanced room view + admin page; loads only when opened);
 │   │                                 pool chips: tap → edit name/emoji + ⚡ race speed 80–120% (⚡N% tag)
-│   ├── party/store.js                SHARED setup: remembered players (localStorage key shared by both games),
+│   ├── party/store.js                SHARED setup: remembered players (localStorage key shared by every game),
 │   │                                 min/max, blank row, checkPlayers
-│   ├── party/PlayerRows.js           SHARED name + Male/Female rows + add/remove (Truth or Dare + Animal Race)
+│   ├── party/PlayerRows.js           SHARED name + Male/Female rows + add/remove (ToD + Race + Dragon Gate)
 │   │                                 v13: picked gender = filled + glow ring + ✓ (aria-pressed) also in the error state; red
 │   │                                 only on rows still missing one; onFixed() clears the error; input min-width 0 (no overflow)
 │   ├── party/useNoSelect.js          NO SELECTABLE TEXT in both games (every phase): html.no-select class
@@ -178,6 +192,9 @@ party-games/
 │   │                                 Virus, Group vote (1-2-3), Whisper (peek), Chooser
 │   ├── play/Chooser.js               Dare Chooser: multi-touch finger pick + tap-to-join fallback
 │   │                                 v13: names = animal emoji + name
+│   ├── dragon-gate/Card.js           v15 playing-card face (rank + suit glyph; ranks only matter)
+│   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay
+│   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck wheel (server already picked the slice)
 │   ├── admin/AccountPanel.js         Change own username / password
 │   ├── admin/BankPanel.js            Manage WHO / WHAT (+ heat 1-3, timer seconds) / WHERE (+ heat) bank
 │   ├── admin/SurpriseRatePanel.js    Surprise cards as a share of total questions (admin only)
@@ -190,11 +207,16 @@ party-games/
 │   ├── party/useOwnPlayer.js         v14 host room → my game name as the FIRST, locked PlayerRows row
 │   ├── party/compressAvatar.js       v14 canvas centre-crop 128/96 px, WebP→JPEG, q 0.7→0.4, target ≤ 15 KB
 ├── lib/                              ── server-side logic
+│   ├── dragon-gate/engine.js         v15 SHARED rules (client-safe, unit-tested): ranks A=1…K=13, posts, High/Low,
+│   │                                 X2/X3, ante, all-in, pot refill (next player shoots), sip conversion, luck slices,
+│   │                                 quiet blessed 30% reroll + 20% step-down. publicView strips pile/discard/blessed.
+│   ├── dragon-gate/engine.test.js    v15 node:test coverage for the rules above
+│   ├── dragon-gate/session.js        v15 SERVER: AES-GCM sealed play ticket (or rooms.state.gate) + short wheel ticket
 │   ├── partystar.js                  SERVER: settings `party_star` {label, perks, wheel}, session match, resolveRoomStar (v12: blessed + star),
 │   │                                 v12: loadPrevRoom (own room, same session, token), hasQuiet, spinWheel (crypto), publicWheel
 │   │                                 (host + advanced/admin + session match → first matching player), publicStar
 │   ├── partystar-shared.js           SHARED (server + phone; v12 PAIR_PERKS, WHEEL_DEFAULTS/FIELDS, cleanWheel, wheelSlices, pickSlice): defaults, field ranges, cleanPerks/cleanLabel/cleanMatch,
-│   │                                 matchStar (contains, first match), perkList (plain text announced to everyone)
+│   │                                 matchStar (contains, first match), perkList (plain text announced to everyone; v15 Dragon Gate: Star shot + kinder Try My Luck, no pairing perks)
 │   ├── content.js                    CLIENT-SAFE constants only (levels, private-part blocklist, running
 │   │                                 v13: LEVELS children → label “Newbies” (id/db value unchanged)
 │   │                                 animals, pet-duration limits, drink categories, default drinks/odds)
@@ -218,7 +240,7 @@ party-games/
 │   │                                 end, surprise schedule fixed at Start + 3-turn virus, 1:1 predator/prey
 │   │                                 assignment (+ Human on odd counts), Human Truth/Dare draws (1 in 3),
 │   │                                 idle close (inside the action transaction), per-turn stats
-│   │                                 v11: createRaceRoom, creator tag, ⭐ star partner cards (opposite sex, ≥ partnerMinSec,
+│   │                                 v11: createRaceRoom, creator tag, ⭐ star partner cards; v15: createDragonGateRoom (opposite sex, ≥ partnerMinSec,
 │   │                                 {who}/{partner}), star drink odds + luck re-roll, surprise partner pick, all labelled
 │   │                                 v12: quiet drinks/luck for star OR blessed; pairing only for the star; endRoom spins the
 │   │                                 ToD wheel (daresDone / chicken); race_end action (podium → wheel); publicRoom.wheel
@@ -476,6 +498,45 @@ flowchart LR
   OW --> PICS["room.pics {name: url}"] --> FACE["Face: tag · animals · lanes · sprite · results · wheel"]
   IMP["same name elsewhere"] -.->|no link| NONE["no perks, no picture"]
   FG["/forgot"] --> RS["lib/reset.js: hashed code 15 min"] -->|Resend| MAIL["recovery email"]
+```
+
+
+### Dragon Gate (v15)
+
+English name **Dragon Gate** (射龍門). English UI, Animal coins, the app is the dealer, one phone, 2–16 players.
+Turns follow the player list (broke players are skipped). Ranking games use the admin “Animal Race / ranking games”
+wheel weights. After a win that empties the pot, everyone who can still pay anted again, then the **next** player
+shoots (the player who just took the pot does not go again immediately). Players with 0 coins who cannot ante are
+out for the rest of the game.
+
+Quiet blessed perks (same identity rules as other games: session name-match, plus the host’s own linked player; also
+the visible star via `hasQuiet`) are applied only on the server: 30% chance to redraw a losing third card once, then
+20% chance to step X3→X2 or X2→1× miss. The public JSON never includes a reroll/step flag. The visible ⭐ Party Star
+gets one Star shot per ante round (after a losing third card, before pay / Try My Luck) and a visibly kinder Try My
+Luck wheel. Pairing perks do not apply.
+
+```mermaid
+flowchart TB
+  S["Setup: players + 2–4 decks<br/>(default 2 for 2–6, 3 for 7–16)<br/>bankroll 500/1000/1500 · ante 50"] -->|"POST /api/dragon-gate/start<br/>prev wheel ticket / room → ⭐ star"| T["Ante into the pot<br/>deal two face-up posts"]
+  T --> B{"Pair or consecutive?"}
+  B -->|no| G["Bet (capped at pot and coins, min 20 if possible)<br/>or 🐔 Chicken out (pay 0)"]
+  B -->|yes| H["Guess High or Low, then bet<br/>or 🐔 Chicken out"]
+  G --> C["Deal third card<br/>quiet blessed: 30% reroll if losing,<br/>then 20% step X3→X2 / X2→miss"]
+  H --> C
+  C -->|GOAL| W["Take bet from the pot"]
+  C -->|MISS / X2 / X3| L{"⭐ Star shot left this ante?"}
+  L -->|yes, star’s turn| SS["Optional ⭐ Star shot<br/>replacement card stands"]
+  L -->|no| K
+  SS -->|GOAL| W
+  SS -->|still a loss| K["Optional 🎡 TRY MY LUCK<br/>⭐ Star Luck is visibly kinder"]
+  K --> P["Pay coins (all-in if short), or sips / toast / all-clear"]
+  W -->|pot hits 0, 2+ players still have coins| R["Everyone antes again<br/>Star shot resets<br/>NEXT player shoots"]
+  W -->|pot left| N
+  P --> N["Next player"]
+  R --> T
+  N --> T
+  W -->|only one player has coins, or End| E["Ranking by coins<br/>useEndWheel → 🎡 Party Star"]
+  P -->|only one player has coins| E
 ```
 
 ### Adding a game: the 🎡 wheel comes for free

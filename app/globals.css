@@ -645,3 +645,102 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .own-tag { font-size: .7rem; color: var(--amber); font-weight: 800; }
 .face-pic.wf { margin-right: 4px; }
 .race-btn .e .face-pic { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,.85); }
+
+/* ---------- v15: Dragon Gate ---------- */
+.dg-table { margin-top: 6px; text-align: center; }
+.dg-pot {
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  margin: 0 auto 8px; padding: 10px 18px; max-width: 240px;
+  border-radius: 20px; background: rgba(255, 179, 64, 0.12); border: 1.5px solid rgba(255, 179, 64, 0.55);
+}
+.dg-pot strong { font-size: clamp(2rem, 10vw, 2.6rem); font-weight: 900; color: var(--amber); line-height: 1.05; letter-spacing: 0.02em; }
+.dg-hint { color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; font-weight: 700; }
+.dg-gate { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 6px; }
+.dg-gap { font-size: 1.8rem; width: 36px; flex: 0 0 36px; text-shadow: 0 0 16px rgba(255, 179, 64, 0.7); }
+.dg-third { display: flex; justify-content: center; min-height: 108px; margin: 4px 0 6px; }
+.dg-card {
+  position: relative; width: 86px; height: 120px; border-radius: 10px;
+  background: #f7f2ea; color: #1a1220; border: 1px solid #d9d0c3;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+.dg-card.small { width: 62px; height: 88px; }
+.dg-card.red { color: #d21f3c; }
+.dg-card.black { color: #1a1220; }
+.dg-card .dg-suit { font-size: 2.2rem; line-height: 1; }
+.dg-card .dg-corner { position: absolute; font-size: 0.72rem; font-weight: 800; line-height: 1.05; display: flex; flex-direction: column; align-items: center; }
+.dg-card .dg-corner.tl { top: 5px; left: 6px; }
+.dg-card .dg-corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+.dg-card.dg-back {
+  background: repeating-linear-gradient(45deg, #5b2d8a 0 8px, #3c1c62 8px 16px);
+  border-color: #7a4bb8;
+}
+.dg-card.dg-empty, .dg-card.ghost {
+  background: transparent; border: 2px dashed rgba(255, 255, 255, 0.22); box-shadow: none;
+}
+.dg-card.deal { animation: dg-deal .28s ease-out; }
+@keyframes dg-deal { from { transform: translateY(-16px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.dg-outcome { font-weight: 900; letter-spacing: 0.08em; margin: 4px 0 0; font-size: 1.15rem; }
+.dg-outcome.goal { color: var(--lime); }
+.dg-outcome.chicken { color: var(--amber); }
+.dg-outcome.missed { color: var(--cyan); }
+.dg-outcome.x2, .dg-outcome.x3 { color: var(--danger); }
+.dg-banks {
+  list-style: none; margin: 10px 0 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+}
+.dg-banks li {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 6px 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--card-border);
+  font-size: 0.9rem;
+}
+.dg-banks li.on { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(255, 179, 64, 0.45); }
+.dg-banks li.out { opacity: 0.45; }
+.dg-banks .ptag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-coin-n { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--amber); white-space: nowrap; }
+.dg-controls { margin-top: 12px; }
+.dg-bet { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border); }
+.dg-bet-amt { text-align: center; font-size: 1.6rem; font-weight: 900; color: var(--amber); }
+.dg-bet input[type="range"] { width: 100%; margin: 8px 0 6px; accent-color: var(--pink); }
+.dg-bet-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dg-sips, .dg-refill {
+  margin: 8px 0; padding: 12px 14px; border-radius: 16px; text-align: center; font-weight: 700; font-size: 1.05rem; line-height: 1.35;
+}
+.dg-sips { background: rgba(255, 179, 64, 0.14); border: 1.5px solid rgba(255, 179, 64, 0.7); color: var(--amber); }
+.dg-refill { background: rgba(155, 92, 255, 0.14); border: 1.5px solid rgba(155, 92, 255, 0.6); }
+.dg-flash {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  background: rgba(11, 6, 20, 0.55); pointer-events: auto; padding: 16px;
+  animation: dg-flash-in .18s ease-out;
+}
+.dg-flash span {
+  font-size: clamp(2.4rem, 14vw, 3.6rem); font-weight: 900; letter-spacing: 0.04em; text-align: center;
+  line-height: 1.05; text-shadow: 0 0 24px currentColor, 0 4px 0 #0008;
+  animation: dg-flash-pop .45s ease-out;
+}
+.dg-flash.goal span { color: var(--lime); }
+.dg-flash.chicken span { color: var(--amber); }
+.dg-flash.miss span { color: var(--cyan); }
+.dg-flash.x2 span, .dg-flash.x3 span { color: var(--danger); }
+@keyframes dg-flash-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dg-flash-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.dg-luck { text-align: center; margin: 8px 0 12px; }
+.dg-luck.star { padding: 8px 8px 0; border-radius: 16px; border: 1px solid #ffd16666; background: #ffd16612; }
+.dg-luck h3 { margin: 0 0 4px; }
+.dg-luck .wheel-name { font-size: 7px; fill: #0b0614; font-weight: 800; }
+.dg-rank-list { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; }
+.dg-rank-list li {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 6px;
+  border-radius: 14px; background: var(--card); border: 1px solid var(--card-border);
+}
+.dg-rank-list li.first { border-color: var(--amber); box-shadow: 0 0 16px rgba(255, 179, 64, 0.35); }
+.dg-place { width: 28px; text-align: center; font-weight: 800; }
+.dg-decks .mode-btn, .dg-guess .mode-btn { font-size: 0.92rem; max-width: none; padding: 8px 6px; }
+@media (max-width: 400px) {
+  .dg-card { width: 76px; height: 106px; }
+  .dg-card .dg-suit { font-size: 1.9rem; }
+  .dg-banks { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-card.deal, .dg-flash, .dg-flash span { animation: none !important; }
+}

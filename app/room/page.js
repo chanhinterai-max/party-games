@@ -36,6 +36,7 @@ export default function RoomEntry() {
         <div className="create-grid">
           <Link className="btn btn-primary" href="/play/truth-or-dare?host=1" data-act="create-tod">🎭 New Truth or Dare room</Link>
           <Link className="btn btn-primary" href="/play/animal-race?host=1" data-act="create-race">🏁 New Animal Race room</Link>
+          <Link className="btn btn-primary" href="/play/dragon-gate?host=1" data-act="create-gate">🃏 New Dragon Gate room</Link>
         </div>
         {star && (
           <p className="count star-sess" data-star-session>
