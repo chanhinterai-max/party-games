@@ -172,7 +172,9 @@ party-games/
 │   ├── party/AnimalList.js           SHARED "Meet the animals" list (name, gender dot, emoji, Predator/Prey/Human)
 │   ├── party/StarBadge.js            v11 "⭐ <label>" badge (animal lists, race lane/results, champion)
 │   ├── party/StarAnnounce.js         v12 COLLAPSED <details> dropdown "⭐ <label>: <name> ▸" → plain perk list (start/play/race screens)
-│   ├── party/StarWheel.js            v12 🎡 next-star wheel: one SVG + one CSS transform (server already picked the winner)
+│   ├── party/SpinWheel.js            v16.2 SHARED 🎡 spinner: fitted labels (wrap / smaller / outside the rim), 5.8s ease-down
+│   │                                 spin that settles on the server result, then a magnified flashing winner (held ~2.4s)
+│   ├── party/StarWheel.js            v12 🎡 next-star wheel (v16.2: uses SpinWheel; layouts of other games unchanged)
 │   ├── party/useEndWheel.js          v12b SHARED END-OF-GAME STEP hook: prev() / clear() for the next start, finish({order, room?, ticket?})
 │   │                                 for ranking games, show(room.wheel, proof) for room-scored games; stores the proof per game
 │   ├── party/EndWheel.js             v12b the wheel slot every game page renders (<EndWheel end={end} />)
@@ -201,7 +203,7 @@ party-games/
 │   │                                 v13: names = animal emoji + name
 │   ├── dragon-gate/Card.js           v15 playing-card face; v16.1 RANK ONLY (no suit, one neutral colour)
 │   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay (v16: never takes a tap)
-│   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck wheel (server already picked the slice); v16 also the Drink & Hint wheel
+│   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck / v16 Drink & Hint (v16.2: SpinWheel)
 │   ├── admin/AccountPanel.js         Change own username / password
 │   ├── admin/BankPanel.js            Manage WHO / WHAT (+ heat 1-3, timer seconds) / WHERE (+ heat) bank
 │   ├── admin/SurpriseRatePanel.js    Surprise cards as a share of total questions (admin only)
@@ -570,6 +572,13 @@ Luck wheel. Pairing perks do not apply.
 - **v16.1 ranks only:** card faces show the rank only (A, 2..10, J, Q, K) in one neutral ink colour — no suit symbols
   or red/black anywhere in Dragon Gate. `publicCard()` sends `{ rank, value, label: rank }`; suits stay in the private
   pile and reach the table only through a Get Drink & Hint text.
+
+- **v16.2 wheel GUI (all Dragon Gate wheels + the shared Party Star wheel):** slice labels no longer overlap
+  (wrap, smaller type, or just outside the rim — verified for coins/real/star luck, the hint wheel, and a 2- or
+  16-player Party Star wheel). After Spin the wheel starts fast and eases down over **5.8s**
+  (`cubic-bezier(0.08, 0.82, 0.05, 1)`, 6 turns) onto the already-chosen server slice, then the winning words
+  magnify on the same page with a 3-beat flash (~2.4s) before result actions appear. Other games that render
+  `<EndWheel>` / `<StarWheel>` get the same motion and reveal without a layout rewrite.
 
 ```mermaid
 flowchart LR

@@ -17,7 +17,7 @@ Next.js on Vercel with Postgres (Neon). See [ARCHITECTURE.md](./ARCHITECTURE.md)
 - **Admin** (login): everything above + manage advanced users (create, rename, disable), enable/disable games, list live rooms, audit log.
 - v14 **My profile** (`/me`, advanced): game name, favourite animal, recovery email and a small picture. In rooms they create, they join as player 1 with that name/animal/picture. Forgot password → code by email (needs `RESEND_API_KEY` + `RESET_FROM`).
 - v15 **Dragon Gate**: shoot the gate with Animal coins on one phone (starting-coins slider 100–1500, default 500; ante 20; bet in 20s up to min(your coins, the pot) or 🔥 Max; advanced players get a discreet 👁 used-cards view; the first player to hit 0 coins drinks and the game ends); server-side dealing and quiet blessed perks; 🎡 Party Star wheel at the end.
-- v16 **Dragon Gate**: pick 🪙 Coins or 💵 Real bets (real bets on the table — cards, banners and TRY MY LUCK only, play until End); one-tap ⬇ Low / ⬆ High; 🍺 Get Drink & Hint wheel (true hints from the server); no card is reused in a game — when the pile runs out: Add new decks or End; next game: new decks or keep the current ones. v16.1: card faces show ranks only (no suits).
+- v16 **Dragon Gate**: pick 🪙 Coins or 💵 Real bets (real bets on the table — cards, banners and TRY MY LUCK only, play until End); one-tap ⬇ Low / ⬆ High; 🍺 Get Drink & Hint wheel (true hints from the server); no card is reused in a game — when the pile runs out: Add new decks or End; next game: new decks or keep the current ones. v16.1: card faces show ranks only (no suits). v16.2: wheels ease down onto the server result and magnify the winner; slice labels no longer overlap.
 
 ## Run locally
 ```bash

@@ -607,7 +607,7 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .gs-tabs { grid-template-columns: repeat(3, 1fr); }
 .gs-tabs button { font-size: .85rem; padding: 0 6px; }
 .race-star-pick { margin-top: 6px; font-size: 13px; font-weight: 800; color: #1a0f2e; background: #ffd166; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-/* ---------- v12 Party Star dropdown + 🎡 wheel ---------- */
+/* ---------- v12 Party Star dropdown + 🎡 wheel (v16.2: ease-down spin + fitted labels + magnified reveal) ---------- */
 .star-drop { margin: 14px 0 6px; border: 1px solid #ffd16655; border-radius: 14px; background: #ffd1660d; padding: 0 12px; font-size: 14px; }
 .star-drop > summary { cursor: pointer; padding: 10px 0; color: #ffd166; font-weight: 700; list-style: none; }
 .star-drop > summary::-webkit-details-marker { display: none; }
@@ -615,17 +615,41 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .star-drop[open] > summary::after { content: ' ▾'; }
 .star-drop > summary small { color: var(--muted, #b9a8d9); font-weight: 500; }
 .star-drop ul { margin: 0 0 10px; padding-left: 18px; line-height: 1.45; }
-.star-wheel { text-align: center; margin: 10px 0 18px; padding: 14px 12px; border-radius: 18px; background: #ffffff08; border: 1px solid #ffd16644; }
-.star-wheel h3 { margin: 0 0 8px; }
-.wheel-box { position: relative; width: min(72vw, 280px); aspect-ratio: 1; margin: 0 auto; }
-.wheel-pointer { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font-size: 26px; color: #ffd166; z-index: 1; text-shadow: 0 2px 6px #000; }
-.wheel-svg { width: 100%; height: 100%; transition: transform 4.2s cubic-bezier(.12,.72,.12,1); will-change: transform; filter: drop-shadow(0 6px 18px #0009); }
-.wheel-name { font-size: 11px; font-weight: 800; fill: #1a0f2e; }
+.star-wheel, .spin-wheel { text-align: center; margin: 10px 0 18px; padding: 14px 12px; border-radius: 18px; background: #ffffff08; border: 1px solid #ffd16644; }
+.star-wheel h3, .spin-wheel h3 { margin: 0 0 8px; }
+.wheel-box { position: relative; width: min(78vw, 300px); aspect-ratio: 1; margin: 10px auto 0; }
+.wheel-pointer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); z-index: 2; filter: drop-shadow(0 2px 8px #000c) drop-shadow(0 0 10px #ffd166cc); pointer-events: none; }
+.wheel-svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 22px #000a); }
+.wheel-svg.is-spinning { transition: transform var(--spin-ms, 5.8s) var(--spin-ease, cubic-bezier(0.08, 0.82, 0.05, 1)); will-change: transform; }
+.wheel-name { font-weight: 800; fill: #1a0f2e; paint-order: stroke fill; stroke: #fff8; stroke-width: 0.6px; }
+.wheel-hub { font-size: 13px; }
 .wheel-legend { list-style: none; padding: 0; margin: 10px 0 4px; display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; font-size: 13px; }
 .wheel-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+.wheel-legend li.win { font-weight: inherit; color: inherit; }
+.spin-wheel[data-phase="reveal"] .wheel-legend li.win,
+.spin-wheel[data-done="1"] .wheel-legend li.win { font-weight: 900; color: #ffd166; }
 .wheel-result { font-size: 18px; font-weight: 800; min-height: 26px; margin: 8px 0 2px; color: #ffd166; }
 .wheel-result.show { animation: race-pop .35s ease-out; }
-@media (prefers-reduced-motion: reduce) { .wheel-svg { transition-duration: .6s; } }
+.spin-wheel .slice-dim { opacity: 0.58; }
+.spin-wheel .slice-win { opacity: 1; }
+.wheel-reveal {
+  margin: 12px 8px 4px; padding: 8px 12px; border-radius: 16px;
+  font-size: clamp(1.55rem, 7.4vw, 2.25rem); font-weight: 900; line-height: 1.15; letter-spacing: 0.02em;
+  color: #fff; background: linear-gradient(180deg, #ffd16633, #ff2fb322); border: 1.5px solid #ffd166cc;
+  text-shadow: 0 0 16px #ffd166, 0 0 36px #ff2fb388; animation: wheel-flash .75s ease-in-out 0s 3, wheel-glow 1.6s ease-in-out 2.25s infinite;
+}
+@keyframes wheel-flash {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  45% { transform: scale(1.12); filter: brightness(1.35); }
+}
+@keyframes wheel-glow {
+  0%, 100% { box-shadow: 0 0 12px #ffd16655; }
+  50% { box-shadow: 0 0 28px #ffd166aa, 0 0 48px #ff2fb355; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-svg.is-spinning { transition-duration: .7s; }
+  .wheel-reveal { animation: none; }
+}
 
 /* v12: the map layer; scaled down (transform only, GPU) if the visible box shrinks mid-race */
 .race-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -744,7 +768,6 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
 .dg-luck { text-align: center; margin: 8px 0 12px; }
 .dg-luck.star { padding: 8px 8px 0; border-radius: 16px; border: 1px solid #ffd16666; background: #ffd16612; }
 .dg-luck h3 { margin: 0 0 4px; }
-.dg-luck .wheel-name { font-size: 7px; fill: #0b0614; font-weight: 800; }
 .dg-rank-list { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; }
 .dg-rank-list li {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 6px;

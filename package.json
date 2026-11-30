@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/dragon-gate/*.test.js"
+    "test": "node --test lib/dragon-gate/*.test.js lib/spin-wheel.test.js"
   },
   "engines": {
     "node": ">=22"
