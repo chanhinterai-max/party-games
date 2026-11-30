@@ -172,8 +172,8 @@ party-games/
 │   ├── party/AnimalList.js           SHARED "Meet the animals" list (name, gender dot, emoji, Predator/Prey/Human)
 │   ├── party/StarBadge.js            v11 "⭐ <label>" badge (animal lists, race lane/results, champion)
 │   ├── party/StarAnnounce.js         v12 COLLAPSED <details> dropdown "⭐ <label>: <name> ▸" → plain perk list (start/play/race screens)
-│   ├── party/SpinWheel.js            v16.2 SHARED 🎡 spinner: fitted labels (wrap / smaller / outside the rim), 5.8s ease-down
-│   │                                 spin that settles on the server result, then a magnified flashing winner (held ~2.4s)
+│   ├── party/SpinWheel.js            v16.3 SHARED 🎡 spinner: auto-cruise 10s with countdown + TAP TO STOP, then 5.8s ease-down
+│   │                                 onto the server result; magnified winner (and hint) stays until the player taps it
 │   ├── party/StarWheel.js            v12 🎡 next-star wheel (v16.2: uses SpinWheel; layouts of other games unchanged)
 │   ├── party/useEndWheel.js          v12b SHARED END-OF-GAME STEP hook: prev() / clear() for the next start, finish({order, room?, ticket?})
 │   │                                 for ranking games, show(room.wheel, proof) for room-scored games; stores the proof per game
@@ -201,7 +201,7 @@ party-games/
 │   │                                 Virus, Group vote (1-2-3), Whisper (peek), Chooser
 │   ├── play/Chooser.js               Dare Chooser: multi-touch finger pick + tap-to-join fallback
 │   │                                 v13: names = animal emoji + name
-│   ├── dragon-gate/Card.js           v15 playing-card face; v16.1 RANK ONLY (no suit, one neutral colour)
+│   ├── dragon-gate/Card.js           v15 playing-card face; v16.1 RANK ONLY; v16.3 deal fly/flip/bounce from the shoe
 │   ├── dragon-gate/Flash.js          v15 punchy GOAL! / CHICKEN OUT! / MISSED! / X2 LOST! / X3 LOST! overlay (v16: never takes a tap)
 │   ├── dragon-gate/LuckWheel.js      v15 TRY MY LUCK / ⭐ Star Luck / v16 Drink & Hint (v16.2: SpinWheel)
 │   ├── admin/AccountPanel.js         Change own username / password
@@ -579,6 +579,15 @@ Luck wheel. Pairing perks do not apply.
   (`cubic-bezier(0.08, 0.82, 0.05, 1)`, 6 turns) onto the already-chosen server slice, then the winning words
   magnify on the same page with a 3-beat flash (~2.4s) before result actions appear. Other games that render
   `<EndWheel>` / `<StarWheel>` get the same motion and reveal without a layout rewrite.
+
+- **v16.3 deal animation + 10s cruise wheel:** posts and the third card fly in from a small shoe, flip, bounce and
+  glow (staggered when both posts appear; ranks-only faces unchanged). Every wheel (TRY MY LUCK, Get Drink & Hint,
+  and the shared Party Star wheel) starts spinning on its own as soon as it appears. It cruises at a lively pace for
+  up to **10 seconds** with a visible countdown meter and a pulsing **👆 TAP TO STOP** sign. It only begins to ease
+  down when the player taps the wheel, or when the countdown hits 0; it then lands on the already-chosen server
+  slice (the result is not shown until then). The magnified winner — and the hint text, when there is one — stays
+  on the same page until the player taps it. No 2.4s auto-dismiss.
+
 
 ```mermaid
 flowchart LR

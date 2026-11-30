@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api } from '@/components/api';
@@ -108,7 +108,6 @@ export default function DragonGate() {
       if (action === 'luck') {
         setGame(d);
         setLuckSpin({ slices: game.luckSlices, winner: d.luck?.id, kind: game.luckKind });
-        if (d.flash) setFlash(d.flash);
         return d;
       }
       apply(d);
@@ -117,6 +116,16 @@ export default function DragonGate() {
   }
 
   const clearFlash = useCallback(() => setFlash(null), []);
+
+  // v16.3: TRY MY LUCK starts cruising as soon as the luck phase appears — no Spin button.
+  const luckAuto = useRef(false);
+  useEffect(() => {
+    if (!game || game.phase !== 'luck') { luckAuto.current = false; return undefined; }
+    if (luckSpin || luckAuto.current || busy) return undefined;
+    luckAuto.current = true;
+    send('luck');
+    return undefined;
+  }, [game?.phase, luckSpin, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onLuckDone() {
     if (!game) return;
@@ -272,13 +281,14 @@ export default function DragonGate() {
           <p className="dg-hint" data-mode={g.mode}>{hint}</p>
         </div>
         {g.phase !== 'decks' && (<>
+          <div className="dg-shoe" data-shoe aria-hidden="true"><i /><i /><i /></div>
           <div className="dg-gate" data-posts={(posts.map((c) => c.label).join(',')) || ''}>
-            <Card card={posts[0]} deal />
+            <Card key={`p0-${current}-${posts[0]?.rank}-${posts[0]?.label}`} card={posts[0]} deal delay={0} from="left" />
             <div className="dg-gap" aria-hidden="true">{highlow ? '⬆⬇' : '⛩'}</div>
-            <Card card={posts[1]} deal />
+            <Card key={`p1-${current}-${posts[1]?.rank}-${posts[1]?.label}`} card={posts[1]} deal delay={110} from="right" />
           </div>
           <div className="dg-third">
-            {g.third ? <Card card={g.third} deal /> : <Card ghost />}
+            {g.third ? <Card key={`t-${current}-${g.third.rank}-${g.outcome}`} card={g.third} deal delay={40} from="deck" /> : <Card ghost />}
           </div>
         </>)}
         {g.outcome && g.phase !== 'bet' && g.phase !== 'decks' && (
@@ -314,7 +324,13 @@ export default function DragonGate() {
       {drinkSpin && (
         <div className="dg-controls" data-controls="drink-spin">
           <LuckWheel key={drinkSpin.seq} slices={hintSlices()} winner={drinkSpin.winner} kind="drink"
-            title="🍺 Get Drink & Hint" onDone={() => setDrinkSpin(null)} />
+            title="🍺 Get Drink & Hint" onDone={() => setDrinkSpin(null)}
+            revealExtra={<>
+              {g.drink?.all ? <span data-hint-drink>🥃 Everyone drinks 1 shot together</span>
+                : g.drink ? <span data-hint-drink>🥃 {g.drink.player} drinks {g.drink.shots} shot{g.drink.shots > 1 ? 's' : ''}</span>
+                : null}
+              {g.drink?.hint ? <b data-hint-text>💡 {g.drink.hint}</b> : g.drink ? <i>no hint</i> : null}
+            </>} />
         </div>
       )}
 
@@ -403,17 +419,7 @@ export default function DragonGate() {
 
       {g.phase === 'luck' && !spinning && (
         <div className="dg-controls" data-controls="luck">
-          <p className="count" style={{ textAlign: 'center' }}>
-            {real
-              ? <>{g.current} owes <b>{timesBet(g.owed)}</b> on the table.</>
-              : <>{g.current} owes <b>{g.owed}</b> coins{g.owed < (g.bet || 0) * (g.outcome === 'x3' ? 3 : g.outcome === 'x2' ? 2 : 1) ? ' (all in)' : ''}.</>}
-          </p>
-          {g.luckKind === 'star' && <p className="count" style={{ textAlign: 'center' }}>⭐ Star Luck is a kinder wheel.</p>}
-          <LuckWheel slices={g.luckSlices} kind={g.luckKind} />
-          <div className="section row">
-            <button className="btn btn-ghost" data-act="skip-luck" disabled={busy} onClick={() => send('skip-luck')}>{real ? `Pay ${g.owed > 1 ? `×${g.owed}` : 'up'}` : `Pay ${g.owed} 🪙`}</button>
-            <button className="btn btn-primary" data-act="luck" disabled={busy} onClick={() => send('luck')}>🎡 TRY MY LUCK</button>
-          </div>
+          <p className="count" style={{ textAlign: 'center' }}>🎡 The luck wheel is coming up…</p>
         </div>
       )}
 

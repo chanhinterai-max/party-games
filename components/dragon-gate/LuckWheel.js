@@ -17,7 +17,7 @@ const COLORS = {
   all: '#ff6b6b',
 };
 
-export default function LuckWheel({ slices, winner, kind, onDone, title }) {
+export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra }) {
   const list = (slices || []).map((s) => ({ id: s.id, label: s.label, pct: s.pct, color: COLORS[s.id] || '#9b5cff' }));
   return (
     <SpinWheel
@@ -28,6 +28,7 @@ export default function LuckWheel({ slices, winner, kind, onDone, title }) {
       subtitle={kind === 'star' ? <p className="count">A kinder wheel for the ⭐ Party Star</p> : null}
       kind={kind === 'drink' ? 'drink' : kind === 'star' ? 'star' : 'luck'}
       className={`dg-luck ${kind === 'star' ? 'star' : ''} ${kind === 'drink' ? 'drink' : ''}`}
+      revealExtra={revealExtra}
       attrs={{ 'data-luck-wheel': true, 'data-kind': kind || 'normal' }}
     >
       <ul className="wheel-legend">
