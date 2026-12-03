@@ -213,7 +213,7 @@ export default function DragonGate() {
             <div className="dg-drink-faces">
               {drinkers.map((name) => <Face key={name} name={name} emoji={animals[name]?.role === 'human' ? '🧍' : animals[name]?.emoji || '🐾'} size={88} />)}
             </div>
-            <div className="dg-drink-big">🍺 {drinkers.join(' & ')} {drinkers.length > 1 ? 'DRINK' : 'DRINKS'}!</div>
+            <div className="dg-drink-big">🍺 {drinkers.length > 1 ? t('gate.namesDrinkMany', { names: drinkers.join(' & ') }) : t('gate.namesDrink', { names: drinkers[0] })}</div>
             <p className="dg-drink-sub">{t('gate.brokeOver')}</p>
           </div>
         )}
@@ -369,7 +369,7 @@ export default function DragonGate() {
           <div className="dg-out-big">🃏 {t('gate.outOfCards')}</div>
           <p className="count" style={{ textAlign: 'center' }}>{t('gate.outOfCardsBody')}</p>
           <div className="section">
-            <button className="btn btn-primary" data-act="add-decks" disabled={busy} onClick={() => send('add-decks')}>➕ Add new decks ({g.decks} deck{g.decks > 1 ? 's' : ''})</button>
+            <button className="btn btn-primary" data-act="add-decks" disabled={busy} onClick={() => send('add-decks')}>➕ {t('gate.addDecks', { n: g.decks })}</button>
           </div>
           <div className="section" style={{ marginTop: 10 }}>
             <button className="btn btn-ghost" data-act="decks-end" disabled={busy} onClick={() => send('end')}>🏁 {t('gate.endGame')}</button>
