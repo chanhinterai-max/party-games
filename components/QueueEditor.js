@@ -20,6 +20,7 @@ const shortWhat = (t) => t.replaceAll('{who}', 'WHO').replaceAll('{where}', 'WHE
 
 export default function QueueEditor({ code }) {
   const { t, tx, err, cardText } = useI18n();
+  const whereX = (name) => tx(name, palette?.whereI18n?.[name]);
   const [view, setView] = useState(null);
   const [queues, setQueues] = useState(null);
   const [tab, setTab] = useState('dare');
@@ -208,9 +209,9 @@ export default function QueueEditor({ code }) {
     commit({ ...queues, [tab]: [{ id: hexId(), who: { kind: who.kind, value: who.value }, what: { id: w.id, text: w.text }, where: null }, ...queues[tab]] }, 'add');
   }
   const preview = (it) => {
-    let text = tx(it.what.text);
+    let text = tx(it.what.text, it.what);
     const who = tx(whoLabel(it.who));
-    const where = it.where ? tx(it.where) : '…';
+    const where = it.where ? whereX(it.where) : '…';
     if (!it.what.text.includes('{who}')) {
       return t('tod.cardTell', { who, q: text }).replaceAll('{where}', where);
     }
@@ -275,14 +276,14 @@ export default function QueueEditor({ code }) {
           </div>
         )}
         <details open><summary>{t('room.whoDrag')}{cat ? ` (${pWho.length})` : ''}</summary>
-          <div className="chips" data-palette="who">{pWho.length === 0 && <span className="count">{t('room.noMatch')}</span>}{pWho.map((w) => <span key={w.kind + w.value}>{chip('who', { kind: w.kind, value: w.value }, tx(w.label))}</span>)}</div>
+          <div className="chips" data-palette="who">{pWho.length === 0 && <span className="count">{t('room.noMatch')}</span>}{pWho.map((w) => <span key={w.kind + w.value}>{chip('who', { kind: w.kind, value: w.value }, tx(w.label, w))}</span>)}</div>
         </details>
         <details open={!!cat}><summary>{t('room.whatBank', { tab, n: pWhat.length })}</summary>
-          <div className="chips" data-palette="what">{pWhat.map((w) => <span key={w.id}>{chip('what', { id: w.id, text: w.text }, shortWhat(tx(w.text)))}</span>)}</div>
+          <div className="chips" data-palette="what">{pWhat.map((w) => <span key={w.id}>{chip('what', { id: w.id, text: w.text }, shortWhat(tx(w.text, w)))}</span>)}</div>
         </details>
         {tab === 'dare' && room.level === 'adult' && (
           <details open={!!cat}><summary>{t('room.whereTouch', { n: pWhere.length })}</summary>
-            <div className="chips" data-palette="where">{pWhere.map((w) => <span key={w}>{chip('where', w, tx(w))}</span>)}</div>
+            <div className="chips" data-palette="where">{pWhere.map((w) => <span key={w}>{chip('where', w, whereX(w))}</span>)}</div>
           </details>
         )}
         <div className="status" aria-live="polite">{status}</div>
@@ -309,10 +310,10 @@ export default function QueueEditor({ code }) {
                 <span className="slot-label">WHO</span>
                 <span className={`slot ${hov('slot', idx, 'who') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="who">{chip('who', it.who, tx(whoLabel(it.who)), idx)}</span>
                 <span className="slot-label">WHAT</span>
-                <span className={`slot ${hov('slot', idx, 'what') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="what">{chip('what', it.what, shortWhat(tx(it.what.text)), idx)}</span>
+                <span className={`slot ${hov('slot', idx, 'what') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="what">{chip('what', it.what, shortWhat(tx(it.what.text, it.what)), idx)}</span>
                 {touch && <>
                   <span className="slot-label">WHERE</span>
-                  <span className={`slot ${hov('slot', idx, 'where') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="where">{it.where ? chip('where', it.where, tx(it.where), idx) : <span className="chip where empty">{t('room.dropWhere')}</span>}</span>
+                  <span className={`slot ${hov('slot', idx, 'where') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="where">{it.where ? chip('where', it.where, whereX(it.where), idx) : <span className="chip where empty">{t('room.dropWhere')}</span>}</span>
                 </>}
               </div>
               <div className="preview" data-preview>{preview(it)}</div>
