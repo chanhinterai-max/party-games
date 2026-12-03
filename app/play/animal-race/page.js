@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { api } from '@/components/api';
 import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 import AnimalList from '@/components/party/AnimalList';
 import StarAnnounce from '@/components/party/StarAnnounce';
 import StarBadge from '@/components/party/StarBadge';
@@ -28,16 +29,20 @@ const loadMaps = () => import('@/lib/race/layoutClient');
 // ANIMAL RACE page: setup → meet the animals → heats → final → champion. One server call (start), then the
 // whole game runs on this phone.
 const MODE_KEY = 'partygames.race.mode';
-const Top = ({ right }) => (
+function Top({ right }) {
+  const { t } = useI18n();
+  return (
   <div className="topbar" style={{ marginTop: 8 }}>
-    <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-    <h2>🏁 Animal Race</h2>
+    <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+    <h2>🏁 {t('game.race')}</h2>
     {right || <span style={{ width: 44 }} />}
   </div>
-);
+  );
+}
 
 export default function AnimalRace() {
   useNoSelect();
+  const { t, err } = useI18n();
   const [players, setPlayers] = useState([blank(), blank()]);
   const [missing, setMissing] = useState([]);
   const [error, setError] = useState('');
@@ -59,7 +64,7 @@ export default function AnimalRace() {
   async function start() {
     setError(''); setMissing([]); end.reset();
     const c = checkPlayers(players);
-    if (c.error) { setError(c.error); setMissing(c.missing || []); return; }
+    if (c.error) { setError(err(c.error)); setMissing(c.missing || []); return; }
     setBusy(true);
     loadBoard(); loadResults(); loadConfetti(); loadMaps(); // fetch the race code while the server deals the animals
     try {
@@ -67,7 +72,7 @@ export default function AnimalRace() {
       const d = await api('/api/race/start', { method: 'POST', body: { players: c.filled, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
       end.clear(); save(STORE_PLAYERS, c.filled); setPlayers(c.filled);
       setGame(d); newPlan(d); setPhase('meet'); window.scrollTo(0, 0);
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
+    } catch (e) { setError(err(e.message)); } finally { setBusy(false); }
   }
   function newPlan(d) {
     const heats = makeHeats(d.players, d.animals, 4);
@@ -93,7 +98,7 @@ export default function AnimalRace() {
   // the races: each heat, then (if more than one heat) the final with the heat winners
   const races = plan ? [...plan.heats, ...(plan.hasFinal ? [plan.results.length >= plan.heats.length ? plan.results.slice(0, plan.heats.length).map((r) => r.winner) : null] : [])] : [];
   const isFinal = (i) => plan && (plan.hasFinal ? i === plan.heats.length : true);
-  const labelOf = (i) => (isFinal(i) ? '👑 Final' : `Heat ${i + 1} / ${plan.heats.length}`);
+  const labelOf = (i) => (isFinal(i) ? `👑 ${t('race.final')}` : t('race.heatOf', { n: i + 1, total: plan.heats.length }));
 
   function onDone(result) {
     setPlan((p) => ({ ...p, results: [...p.results, result] }));
@@ -134,23 +139,23 @@ export default function AnimalRace() {
         <Top />
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
-            <div className="label" style={{ margin: 0 }}>Who’s racing?</div>
+            <div className="label" style={{ margin: 0 }}>{t('setup.whosRacing')}</div>
             <div className="count" style={{ textAlign: 'right' }}>{players.length} / {MAX}</div>
           </div>
           <PlayerRows players={players} setPlayers={setPlayers} missing={missing} onFixed={() => { setMissing([]); setError(''); }} />
         </div>
-        {host && <p className="host-note" data-host-note>🎛️ New race room under your login (from your Rooms page). Your session’s ⭐ player is shown to everyone with a badge and a perk list.</p>}
-        <div className="mode-pick" role="group" aria-label="Mode">
-          <button type="button" className={`mode-btn ${mode === 'normal' ? 'on' : ''}`} data-mode-pick="normal" aria-pressed={mode === 'normal'} onClick={() => pickMode('normal')}>🌞 Normal</button>
-          <button type="button" className={`mode-btn ${mode === 'adult' ? 'on' : ''}`} data-mode-pick="adult" aria-pressed={mode === 'adult'} onClick={() => pickMode('adult')}>🌙⛈️ Adult</button>
+        {host && <p className="host-note" data-host-note>{t('setup.hostRace')}</p>}
+        <div className="mode-pick" role="group" aria-label={t('race.mode')}>
+          <button type="button" className={`mode-btn ${mode === 'normal' ? 'on' : ''}`} data-mode-pick="normal" aria-pressed={mode === 'normal'} onClick={() => pickMode('normal')}>🌞 {t('race.normal')}</button>
+          <button type="button" className={`mode-btn ${mode === 'adult' ? 'on' : ''}`} data-mode-pick="adult" aria-pressed={mode === 'adult'} onClick={() => pickMode('adult')}>🌙⛈️ {t('race.adult')}</button>
         </div>
-        <div className="race-rules" aria-label="How to play">
-          <span>👆 Tap = run</span><span>✋ Stop = 🌿 hide</span><span>🤠🔫 shoots movers</span><span>❤️ 2-3 shots</span><span>💥 🐯×🐑</span><span>💕 = 🐣 shield</span><span>🍺 Last drinks</span>
-          {mode === 'adult' && <><span>🌙 🌧️ 💨</span><span>⚡ = ✋</span><span>💫 Too fast</span></>}
+        <div className="race-rules" aria-label={t('race.howTo')}>
+          <span>👆 {t('race.ruleTap')}</span><span>✋ {t('race.ruleHide')}</span><span>🤠🔫 {t('race.ruleShoot')}</span><span>❤️ {t('race.ruleHearts')}</span><span>💥 🐯×🐑</span><span>💕 = 🐣 {t('race.ruleShield')}</span><span>🍺 {t('race.ruleLast')}</span>
+          {mode === 'adult' && <><span>🌙 🌧️ 💨</span><span>⚡ = ✋</span><span>💫 {t('race.ruleFast')}</span></>}
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
-          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={() => start()}>{busy ? 'Starting…' : 'Race! 🏁'}</button>
+          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={() => start()}>{busy ? t('setup.starting') : t('setup.raceStart')}</button>
         </div>
       </>
     );
@@ -164,19 +169,19 @@ export default function AnimalRace() {
       <>
         <Top />
         <div className="reveal-stage" data-reveal-stage>
-          <h2 className="reveal-title">🐾 Meet the party animals!</h2>
-          <p className="count" style={{ textAlign: 'center' }}>{cnt('predator')} predators · {cnt('prey')} prey{cnt('human') ? ' · 1 Human' : ''}</p>
+          <h2 className="reveal-title">🐾 {t('meet.title')}</h2>
+          <p className="count" style={{ textAlign: 'center' }}>{cnt('human') ? t('meet.countHuman', { predators: cnt('predator'), prey: cnt('prey') }) : t('meet.count', { predators: cnt('predator'), prey: cnt('prey') })}</p>
           <AnimalList players={game.players} animals={game.animals} genders={game.genders} star={game.star} />
-          {game.room && <p className="count" style={{ textAlign: 'center' }} data-race-room={game.room.code}>Room {game.room.code} · saved under your login</p>}
+          {game.room && <p className="count" style={{ textAlign: 'center' }} data-race-room={game.room.code}>{t('race.roomSaved', { code: game.room.code })}</p>}
           <div className="heat-plan" data-heat-plan={plan.heats.map((h) => h.length).join('+')}>
             {plan.heats.map((h, i) => (
               <div key={i} className="heat-chip" data-heat={i} data-heat-names={h.join(",")}>
-                <b>{plan.hasFinal ? `Heat ${i + 1}` : '👑 Final'}</b> {h.map((n) => (game.animals[n]?.role === 'human' ? '🧍' : game.animals[n]?.emoji)).join(' ')}
+                <b>{plan.hasFinal ? t('race.heat', { n: i + 1 }) : `👑 ${t('race.final')}`}</b> {h.map((n) => (game.animals[n]?.role === 'human' ? '🧍' : game.animals[n]?.emoji)).join(' ')}
               </div>
             ))}
-            {plan.hasFinal && <div className="heat-chip"><b>👑 Final</b> 🥇 × {plan.heats.length}</div>}
+            {plan.hasFinal && <div className="heat-chip"><b>👑 {t('race.final')}</b> 🥇 × {plan.heats.length}</div>}
           </div>
-          <button className="btn btn-primary" data-act="begin" onClick={() => setPhase('race')}>Let’s race 🏁</button>
+          <button className="btn btn-primary" data-act="begin" onClick={() => setPhase('race')}>{t('race.letsRace')}</button>
           <StarAnnounce star={game.star} />
         </div>
       </>
@@ -196,7 +201,7 @@ export default function AnimalRace() {
         <RaceResults result={res} animals={game.animals} genders={game.genders} title={labelOf(cur)} star={game.star} />
         <div className="section">
           <button className="btn btn-primary" data-act="next-race" onClick={next}>
-            {isFinal(cur) ? '👑 Champion' : isFinal(cur + 1) ? '👑 Final ▶' : `Heat ${cur + 2} ▶`}</button>
+            {isFinal(cur) ? `👑 ${t('race.champion')}` : isFinal(cur + 1) ? t('race.finalGo') : t('race.heatGo', { n: cur + 2 })}</button>
         </div>
         <StarAnnounce star={game.star} />
       </>
@@ -212,19 +217,19 @@ export default function AnimalRace() {
         <div className="crown" aria-hidden="true">👑</div>
         <div className="champ-animal"><Face name={champ} emoji={a?.role === 'human' ? '🧍' : a?.emoji} size={96} /></div>
         <div className="champ-name">{champ}{game.star?.player === champ && <StarBadge label={game.star.label} />}</div>
-        <div className="champ-title">Party Animal</div>
+        <div className="champ-title">{t('race.partyAnimal')}</div>
       </div>
       <div className="drink-call small" data-drink={res.drinkers.join(',')}>
         <div className="drink-icon" aria-hidden="true">🍺</div>
         <div className="drink-names">{res.drinkers.map((n) => <b key={n}>{n}</b>)}</div>
-        <div className="drink-word">Drink!</div>
+        <div className="drink-word">{t('race.drink')}</div>
       </div>
       <EndWheel end={end} label={game.star?.label} />
       <Confetti />
       <div className="section row">
         <button className="btn btn-primary" data-act="rematch" disabled={busy}
-          onClick={() => { if (game.room || end.wheel) start(); else { newPlan(game); setPhase('meet'); } }}>Again 🔁</button>
-        <button className="btn btn-ghost" data-act="new-players" onClick={() => { setGame(null); setPlan(null); setPhase('setup'); }}>Players</button>
+          onClick={() => { if (game.room || end.wheel) start(); else { newPlan(game); setPhase('meet'); } }}>{t('race.again')}</button>
+        <button className="btn btn-ghost" data-act="new-players" onClick={() => { setGame(null); setPlan(null); setPhase('setup'); }}>{t('race.players')}</button>
       </div>
     </>
   );

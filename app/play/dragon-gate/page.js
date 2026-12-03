@@ -6,6 +6,7 @@ import { api } from '@/components/api';
 import PlayerRows from '@/components/party/PlayerRows';
 import PlayerTag from '@/components/party/PlayerTag';
 import useNoSelect from '@/components/party/useNoSelect';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 import StarAnnounce from '@/components/party/StarAnnounce';
 import StarBadge from '@/components/party/StarBadge';
 import EndWheel from '@/components/party/EndWheel';
@@ -17,7 +18,7 @@ import { defaultDecks, DEFAULT_BANKROLL, BANKROLL_MIN, BANKROLL_MAX, BANKROLL_ST
 
 const STORE_BANKROLL = 'partygames.gate.bankroll';
 const STORE_STYLE = 'partygames.gate.style'; // v16: 'coins' | 'real'
-const timesBet = (x) => (x === 0.5 ? 'half their bet' : x === 1 ? 'their bet' : `${x}× their bet`);
+const timesBet = (x, t) => (x === 0.5 ? t('gate.halfTheirBet') : x === 1 ? t('gate.theirBet') : t('gate.timesBet', { n: x }));
 import Card from '@/components/dragon-gate/Card';
 import Flash from '@/components/dragon-gate/Flash';
 import LuckWheel from '@/components/dragon-gate/LuckWheel';
@@ -26,18 +27,22 @@ import SpinWheel from '@/components/party/SpinWheel';
 
 const Confetti = dynamic(() => import('@/components/play/Confetti'), { ssr: false });
 
-const Top = ({ right }) => (
+function Top({ right }) {
+  const { t } = useI18n();
+  return (
   <div className="topbar" style={{ marginTop: 8 }}>
-    <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-    <h2>🃏 Dragon Gate</h2>
+    <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+    <h2>🃏 {t('game.gate')}</h2>
     {right || <span style={{ width: 44 }} />}
   </div>
-);
+  );
+}
 
 const filledCount = (players) => players.filter((p) => p.name.trim()).length;
 
 export default function DragonGate() {
   useNoSelect();
+  const { t, err, hint: fmtHint } = useI18n();
   const [players, setPlayers] = useState([blank(), blank()]);
   const [missing, setMissing] = useState([]);
   const [error, setError] = useState('');
@@ -88,7 +93,7 @@ export default function DragonGate() {
   async function start(keep = null) {
     setError(''); setMissing([]); end.reset(); setFlash(null); setLuckSpin(null); setDrinkSpin(null); setAnimalDone(false);
     const c = checkPlayers(players);
-    if (c.error) { setError(c.error); setMissing(c.missing || []); return; }
+    if (c.error) { setError(err(c.error)); setMissing(c.missing || []); return; }
     setBusy(true);
     try {
       const prev = end.prev();
@@ -96,7 +101,7 @@ export default function DragonGate() {
       const d = await api('/api/dragon-gate/start', { method: 'POST', body: { players: c.filled, decks, bankroll, style, ...(keep ? { keep } : {}), ...(partyFrom ? { partyFrom } : {}), ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
       end.clear(); save(STORE_PLAYERS, c.filled); setPlayers(c.filled);
       setGame(d); setBet(d.betMin || MIN_BET); window.scrollTo(0, 0);
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
+    } catch (e) { setError(err(e.message)); } finally { setBusy(false); }
   }
 
   async function send(action, extra = {}) {
@@ -121,7 +126,7 @@ export default function DragonGate() {
       }
       apply(d);
       return d;
-    } catch (e) { setError(e.message); return null; } finally { setBusy(false); }
+    } catch (e) { setError(err(e.message)); return null; } finally { setBusy(false); }
   }
 
   const clearFlash = useCallback(() => setFlash(null), []);
@@ -138,52 +143,52 @@ export default function DragonGate() {
         <Top />
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
-            <div className="label" style={{ margin: 0 }}>Who’s shooting?</div>
+            <div className="label" style={{ margin: 0 }}>{t('setup.whosShooting')}</div>
             <div className="count" style={{ textAlign: 'right' }}>{players.length} / {MAX}</div>
           </div>
           <PlayerRows players={players} setPlayers={setPlayers} missing={missing} onFixed={() => { setMissing([]); setError(''); }} />
         </div>
-        {host && <p className="host-note" data-host-note>🎛️ New Dragon Gate room under your login (from your Rooms page). Your session’s ⭐ player is shown to everyone with a badge and a perk list.</p>}
-        <div className="label" style={{ marginTop: 16 }}>Mode</div>
+        {host && <p className="host-note" data-host-note>{t('setup.hostGate')}</p>}
+        <div className="label" style={{ marginTop: 16 }}>{t('gate.mode')}</div>
         <div className="mode-pick dg-style" role="group" aria-label="Game mode" data-style={style}>
-          {[['coins', '🪙 Coins', 'Animal coins, pot & rankings'], ['real', '💵 Real bets', 'Bets on the table · cards + luck only']].map(([id, t, sub]) => (
+          {[['coins', '🪙 '+t('gate.modeCoins'), t('gate.ante')], ['real', '💵 '+t('gate.modeReal'), t('gate.realBets')]].map(([id, label, sub]) => (
             <button key={id} type="button" className={`mode-btn ${style === id ? 'on' : ''}`} data-act={`style-${id}`} aria-pressed={style === id}
-              onClick={() => { setStyle(id); try { localStorage.setItem(STORE_STYLE, id); } catch {} }}>{t}<small>{sub}</small></button>
+              onClick={() => { setStyle(id); try { localStorage.setItem(STORE_STYLE, id); } catch {} }}>{label}<small>{sub}</small></button>
           ))}
         </div>
-        <div className="label" style={{ marginTop: 16 }}>Decks</div>
+        <div className="label" style={{ marginTop: 16 }}>{t('gate.decks')}</div>
         <div className="mode-pick dg-decks" role="group" aria-label="Number of decks">
           {[2, 3, 4].map((d) => (
             <button key={d} type="button" className={`mode-btn ${decks === d ? 'on' : ''}`} data-act={`decks-${d}`} aria-pressed={decks === d}
-              onClick={() => setDeckPick(d)}>{d} deck{d > 1 ? 's' : ''}{d === defaultDecks(n) ? ' · default' : ''}</button>
+              onClick={() => setDeckPick(d)}>{d}{d === defaultDecks(n) ? ` · ${t('gate.default')}` : ''}</button>
           ))}
         </div>
         {style === 'coins' ? (<>
         <div className="dg-coins" data-setup-coins>
           <div className="row" style={{ alignItems: 'baseline' }}>
-            <span className="label" style={{ margin: 0 }}>Starting coins</span>
-            <b className="dg-coins-val" data-bankroll={bankroll}>{bankroll} 🪙{bankroll === DEFAULT_BANKROLL ? <small> default</small> : null}</b>
+            <span className="label" style={{ margin: 0 }}>{t('gate.coins')}</span>
+            <b className="dg-coins-val" data-bankroll={bankroll}>{bankroll} 🪙{bankroll === DEFAULT_BANKROLL ? <small> {t('gate.default')}</small> : null}</b>
           </div>
           <input type="range" min={BANKROLL_MIN} max={BANKROLL_MAX} step={BANKROLL_STEP} value={bankroll} data-act="bankroll"
-            aria-label="Starting coins per player" aria-valuetext={`${bankroll} coins`}
+            aria-label="{t('gate.coins')} per player" aria-valuetext={`${bankroll} coins`}
             onChange={(e) => { const v = cleanBankroll(Number(e.target.value)); setBankroll(v); try { localStorage.setItem(STORE_BANKROLL, String(v)); } catch {} }} />
           <div className="dg-coins-scale" aria-hidden="true"><span>{BANKROLL_MIN}</span><span>{BANKROLL_MAX}</span></div>
         </div>
         <p className="count" style={{ textAlign: 'center', marginTop: 8 }} data-setup-defaults>
-          Each player starts with <b>{bankroll}</b> Animal coins · ante <b>{DEFAULT_ANTE}</b> each game · pot starts at <b>{DEFAULT_ANTE * n}</b> · min bet <b>{MIN_BET}</b>
+          {t('gate.eachStarts')} <b>{bankroll}</b> {t('gate.ante')} <b>{DEFAULT_ANTE}</b> {t('gate.eachGame')} <b>{DEFAULT_ANTE * n}</b> · {t('gate.minBet')} <b>{MIN_BET}</b>
         </p>
-        <div className="race-rules" aria-label="How to play">
-          <span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🪙 Max bet = the pot</span><span>🐔 Chicken out = 0</span><span>💥 Hit a post = ×2</span><span>🎴 Pair / next-door = High or Low, match = ×3</span><span>🎡 Try My Luck</span><span>🍺 Get Drink &amp; Hint</span><span>🍺 First to 0 coins drinks · game over</span>
+        <div className="race-rules" aria-label={t('setup.howToPlay')}>
+          <span>🃏 {t('gate.coinsRules1')}</span><span>🎯 {t('gate.coinsRules2')}</span><span>🪙 {t('gate.coinsRules3')}</span><span>🐔 {t('gate.coinsRules4')}</span><span>💥 {t('gate.coinsRules5')}</span><span>🎴 {t('gate.coinsRules6')}</span><span>🎡 {t('gate.coinsRules7')}</span><span>🍺 {t('gate.getDrinkHint')}</span><span>🍺 {t('gate.coinsRules9')}</span>
         </div>
         </>) : (
-          <div className="race-rules" aria-label="How to play" data-real-rules>
-            <span>💵 Put your real bet on the table</span><span>🃏 Two posts</span><span>🎯 Shoot between</span><span>🐔 Chicken out = no bet</span><span>💥 Hit a post = pay ×2</span><span>🎴 Pair / next-door = High or Low, match = pay ×3</span><span>🎡 Try My Luck</span><span>🍺 Get Drink &amp; Hint</span><span>🏁 Play until End</span>
+          <div className="race-rules" aria-label={t('setup.howToPlay')} data-real-rules>
+            <span>💵 {t('gate.realRules0')}</span><span>🃏 {t('gate.coinsRules1')}</span><span>🎯 {t('gate.coinsRules2')}</span><span>🐔 {t('gate.realRules3')}</span><span>💥 {t('gate.realRules4')}</span><span>🎴 {t('gate.realRules5')}</span><span>🎡 {t('gate.coinsRules7')}</span><span>🍺 {t('gate.getDrinkHint')}</span><span>🏁 {t('gate.realRules8')}</span>
           </div>
         )}
-        <p className="count" style={{ textAlign: 'center', marginTop: 8 }}>No card is reused in a game — when the pile runs out you choose: add new decks or end.</p>
+        <p className="count" style={{ textAlign: 'center', marginTop: 8 }}>{t('gate.reuseNote')}</p>
         <div className="error" role="alert">{error}</div>
         <div className="section">
-          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={() => start()}>{busy ? 'Dealing…' : 'Open the gate 🃏'}</button>
+          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={() => start()}>{busy ? t('gate.dealing') : t('gate.openGate')}</button>
         </div>
       </>
     );
@@ -209,7 +214,7 @@ export default function DragonGate() {
               {drinkers.map((name) => <Face key={name} name={name} emoji={animals[name]?.role === 'human' ? '🧍' : animals[name]?.emoji || '🐾'} size={88} />)}
             </div>
             <div className="dg-drink-big">🍺 {drinkers.join(' & ')} {drinkers.length > 1 ? 'DRINK' : 'DRINKS'}!</div>
-            <p className="dg-drink-sub">Out of Animal coins — bottoms up! 🥳 Game over.</p>
+            <p className="dg-drink-sub">{t('gate.brokeOver')}</p>
           </div>
         )}
         {real && g.animalWheel && !animalDone ? (
@@ -217,9 +222,9 @@ export default function DragonGate() {
             <SpinWheel
               slices={(g.animalWheel.slices || []).map((s, i) => ({ ...s, color: ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#ff6b6b'][i % 6] }))}
               winnerId={g.animalWheel.winner}
-              title="🦁 Who’s the Party Animal?"
+              title={`🦁 ${t('wheel.partyAnimal')}`}
               kind="animal"
-              revealPrefix="🦁 Party Animal: "
+              revealPrefix={`🦁 ${t('title.party-animal')}: `}
               onDone={() => { setAnimalDone(true); end.finish({ order, room: g.room || null, ticket: g.wheelTicket || null }); }}
               attrs={{ 'data-animal-wheel': true }}
             />
@@ -229,13 +234,13 @@ export default function DragonGate() {
             {real ? (
               <div className="champion" data-real-over>
                 <div className="crown" aria-hidden="true">🏁</div>
-                <div className="champ-title">Dragon Gate · Real bets</div>
-                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.05rem' }}>🦁 Party Animal: {g.partyAnimal}</p>}
+                <div className="champ-title">{t('gate.realTitle')}</div>
+                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.05rem' }}>🦁 {t('title.party-animal')}: {g.partyAnimal}</p>}
                 <ol className="dg-rank-list" data-titles>
                   {g.players.map((name) => (
                     <li key={name} className={name === g.partyAnimal ? 'animal' : ''}>
                       <PlayerTag name={name} animals={animals} genders={genders} bold={name === g.partyAnimal} />
-                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{g.titles[name].label}</span>}
+                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{String(g.titles[name].label).split(' ')[0]} {t(`title.${g.titles[name].id}`)}</span>}
                     </li>
                   ))}
                 </ol>
@@ -243,15 +248,15 @@ export default function DragonGate() {
             ) : (
               <div className="champion" data-champion={g.partyAnimal || order[0] || ''}>
                 <div className="crown" aria-hidden="true">🦁</div>
-                <div className="champ-title">Dragon Gate</div>
-                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.1rem' }}>🦁 Party Animal: {g.partyAnimal}</p>}
+                <div className="champ-title">{t('game.gate')}</div>
+                {g.partyAnimal && <p className="dg-title" data-party-animal={g.partyAnimal} style={{ textAlign: 'center', fontSize: '1.1rem' }}>🦁 {t('title.party-animal')}: {g.partyAnimal}</p>}
                 <ol className="dg-rank-list" data-final-order={order.join(',')} data-titles>
                   {order.map((name, i) => (
                     <li key={name} data-place={i + 1} className={`${i === 0 ? 'first' : ''} ${name === g.partyAnimal ? 'animal' : ''}`}>
                       <span className="dg-place">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
                       <PlayerTag name={name} animals={animals} genders={genders} bold={i === 0} />
                       {g.star?.player === name && <StarBadge label={g.star.label} />}
-                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{g.titles[name].label}</span>}
+                      {g.titles?.[name] && <span className="dg-title" data-title={g.titles[name].id}>{String(g.titles[name].label).split(' ')[0]} {t(`title.${g.titles[name].id}`)}</span>}
                       <span className="dg-coin-n">{g.coins?.[name] ?? 0} 🪙</span>
                     </li>
                   ))}
@@ -263,10 +268,10 @@ export default function DragonGate() {
         )}
         <Confetti />
         <div className="dg-again" data-deck-choice>
-          <div className="label" style={{ margin: '0 0 6px' }}>Next game</div>
-          <button className="btn btn-primary" data-act="rematch-new" disabled={busy} onClick={() => start()}>🆕 Play again with new decks</button>
-          <button className="btn btn-ghost" data-act="rematch-keep" disabled={busy || !keepProof} onClick={() => start(keepProof)}>♻️ Keep using the current decks</button>
-          <button className="btn btn-ghost" data-act="new-players" onClick={() => { setGame(null); end.reset(); }}>Players</button>
+          <div className="label" style={{ margin: '0 0 6px' }}>{t('gate.nextGame')}</div>
+          <button className="btn btn-primary" data-act="rematch-new" disabled={busy} onClick={() => start()}>🆕 {t('gate.playNew')}</button>
+          <button className="btn btn-ghost" data-act="rematch-keep" disabled={busy || !keepProof} onClick={() => start(keepProof)}>♻️ {t('gate.playKeep')}</button>
+          <button className="btn btn-ghost" data-act="new-players" onClick={() => { setGame(null); end.reset(); }}>{t('gate.players')}</button>
         </div>
       </>
     );
@@ -276,9 +281,9 @@ export default function DragonGate() {
   const lo = posts[0] && posts[1] ? Math.min(posts[0].value, posts[1].value) : 0;
   const hi = posts[0] && posts[1] ? Math.max(posts[0].value, posts[1].value) : 0;
   const highlow = g.mode === 'highlow';
-  const hint = g.phase === 'decks' ? 'Out of cards' : !posts[0] ? '' : highlow
-    ? (posts[0].value === posts[1].value ? `Pair of ${posts[0].rank}s — tap High or Low` : `${posts[0].rank} and ${posts[1].rank} are next door — tap High or Low`)
-    : `Shoot between ${lo === posts[0].value ? posts[0].rank : posts[1].rank} and ${hi === posts[0].value ? posts[0].rank : posts[1].rank}`;
+  const hint = g.phase === 'decks' ? t('gate.outOfCardsShort') : !posts[0] ? '' : highlow
+    ? (posts[0].value === posts[1].value ? t('gate.pairHL', { rank: posts[0].rank }) : t('gate.nextDoorHL', { a: posts[0].rank, b: posts[1].rank }))
+    : t('gate.shootBetween', { a: lo === posts[0].value ? posts[0].rank : posts[1].rank, b: hi === posts[0].value ? posts[0].rank : posts[1].rank });
   const coinsNow = real ? 0 : (g.coins?.[current] ?? 0);
   const amt = real ? {} : { amount: bet };
   const hints = g.hints || [];
@@ -287,18 +292,18 @@ export default function DragonGate() {
 
   return (
     <>
-      <Top right={<button type="button" className="icon-btn" data-act="end-game" disabled={busy} onClick={() => send('end')} title="End game">End</button>} />
+      <Top right={<button type="button" className="icon-btn" data-act="end-game" disabled={busy} onClick={() => send('end')} title={t('gate.endGameTitle')}>{t('gate.end')}</button>} />
       <div className="dg-table" data-phase={g.phase} data-current={current || ''} data-style={g.style}>
         {!real && (
           <div className="dg-pot" data-pot={g.pot}>
-            <span className="label" style={{ margin: 0 }}>Pot</span>
+            <span className="label" style={{ margin: 0 }}>{t('gate.pot')}</span>
             <strong>{g.pot}</strong>
-            <span className="count">Animal coins</span>
+            <span className="count">{t('gate.animalCoins')}</span>
           </div>
         )}
-        {real && <div className="dg-realtag" data-real>💵 Real bets on the table</div>}
+        {real && <div className="dg-realtag" data-real>💵 {t('gate.realBets')}</div>}
         <div className="turn" style={{ margin: '8px 0 6px' }}>
-          <div className="pass">Pass the phone to</div>
+          <div className="pass">{t('gate.passTo')}</div>
           <div className="who" data-turn-name={current}>
             <PlayerTag name={current} animals={animals} genders={genders} bold />
             {g.star?.player === current && <StarBadge label={g.star.label} />}
@@ -317,7 +322,7 @@ export default function DragonGate() {
           </div>
         </>)}
         {g.outcome && g.phase !== 'bet' && g.phase !== 'decks' && (
-          <p className={`dg-outcome ${g.outcome}`} data-outcome={g.outcome}>{g.flash}</p>
+          <p className={`dg-outcome ${g.outcome}`} data-outcome={g.outcome}>{({ goal: 'gate.flashGoal', missed: 'gate.flashMissed', x2: 'gate.flashX2', x3: 'gate.flashX3', chicken: 'gate.flashChicken' }[g.outcome] ? t({ goal: 'gate.flashGoal', missed: 'gate.flashMissed', x2: 'gate.flashX2', x3: 'gate.flashX3', chicken: 'gate.flashChicken' }[g.outcome]) : g.flash)}</p>
         )}
       </div>
 
@@ -325,8 +330,8 @@ export default function DragonGate() {
         <ul className="dg-hints" data-hints={shownHints.length}>
           {shownHints.map((h) => (
             <li key={h.seq} data-hint-id={h.id}>
-              <span>🥃 {h.all ? 'Everyone drinks 1 shot together' : `${h.player} drinks ${h.shots} shot${h.shots > 1 ? 's' : ''}`}</span>
-              {h.hint ? <b data-hint-text>💡 {h.hint}</b> : <i>no hint</i>}
+              <span>🥃 {h.all ? t('gate.everyoneShot') : (h.shots > 1 ? t('gate.drinksShots', { name: h.player, n: h.shots }) : t('gate.drinksShot', { name: h.player, n: h.shots }))}</span>
+              {h.hint ? <b data-hint-text>💡 {fmtHint(h.hintKind ? h : { text: h.hint, type: h.kind, color: h.color, n: h.n, suit: h.suit, glyph: h.glyph })}</b> : <i>{t('gate.noHint')}</i>}
             </li>
           ))}
         </ul>
@@ -342,32 +347,32 @@ export default function DragonGate() {
               </div>
             ))}
           </div>
-          <p className="dg-seen-foot">out · <i>left</i> · pile {g.seen.pile}/{g.seen.total}{g.seen.sets > 1 ? ` · ${g.seen.sets} sets of decks` : ''}</p>
+          <p className="dg-seen-foot">{t('gate.outOf')} <i>{t('gate.left')}</i> · pile {g.seen.pile}/{g.seen.total}{g.seen.sets > 1 ? ` · ${t('gate.setsOfDecks', { n: g.seen.sets })}` : ''}</p>
         </details>
       )}
 
       {drinkSpin && (
         <div className="dg-controls" data-controls="drink-spin">
           <LuckWheel key={drinkSpin.seq} slices={drinkSpin.slices || g.drink?.slices} winner={drinkSpin.winner} kind="drink"
-            title="🍺 Get Drink & Hint" onDone={() => setDrinkSpin(null)}
+            title="🍺 {t('gate.getDrinkHint')}" onDone={() => setDrinkSpin(null)}
             revealExtra={<>
-              {g.drink?.all ? <span data-hint-drink>🥃 Everyone drinks 1 shot together</span>
-                : g.drink ? <span data-hint-drink>🥃 {g.drink.player} drinks {g.drink.shots} shot{g.drink.shots > 1 ? 's' : ''}</span>
+              {g.drink?.all ? <span data-hint-drink>🥃 {t('gate.everyoneShot')}</span>
+                : g.drink ? <span data-hint-drink>🥃 {g.drink.shots > 1 ? t('gate.drinksShots', { name: g.drink.player, n: g.drink.shots }) : t('gate.drinksShot', { name: g.drink.player, n: g.drink.shots })}</span>
                 : null}
-              {g.drink?.hint ? <b data-hint-text>💡 {g.drink.hint}</b> : g.drink ? <i>no hint</i> : null}
+              {g.drink?.hint ? <b data-hint-text>💡 {fmtHint({ text: g.drink.hint, type: g.drink.kind, color: g.drink.color, n: g.drink.n, suit: g.drink.suit, glyph: g.drink.glyph })}</b> : g.drink ? <i>{t('gate.noHint')}</i> : null}
             </>} />
         </div>
       )}
 
       {g.phase === 'decks' && !spinning && (
         <div className="dg-controls dg-out" data-controls="decks" role="alert">
-          <div className="dg-out-big">🃏 Out of cards!</div>
-          <p className="count" style={{ textAlign: 'center' }}>Not enough cards left for a full turn. Dealt cards are never reused in this game.</p>
+          <div className="dg-out-big">🃏 {t('gate.outOfCards')}</div>
+          <p className="count" style={{ textAlign: 'center' }}>{t('gate.outOfCardsBody')}</p>
           <div className="section">
             <button className="btn btn-primary" data-act="add-decks" disabled={busy} onClick={() => send('add-decks')}>➕ Add new decks ({g.decks} deck{g.decks > 1 ? 's' : ''})</button>
           </div>
           <div className="section" style={{ marginTop: 10 }}>
-            <button className="btn btn-ghost" data-act="decks-end" disabled={busy} onClick={() => send('end')}>🏁 End game</button>
+            <button className="btn btn-ghost" data-act="decks-end" disabled={busy} onClick={() => send('end')}>🏁 {t('gate.endGame')}</button>
           </div>
         </div>
       )}
@@ -386,58 +391,58 @@ export default function DragonGate() {
                 onChange={(e) => setBet(clampBet(Number(e.target.value), g.pot, coinsNow))} />
               <div className="dg-bet-chips">
                 <button type="button" className="small-btn" onClick={() => setBet(g.betMin)}>Min {g.betMin}</button>
-                {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, coinsNow))}>Half pot</button>}
+                {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, coinsNow))}>{t('gate.halfPot')}</button>}
               </div>
-              <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-bet-cap={g.betMax}>Max bet {g.betMax} = {coinsNow <= g.pot ? 'all your coins' : 'the pot'}</p>
+              <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-bet-cap={g.betMax}>{t('gate.maxBetIs', { n: g.betMax, what: coinsNow <= g.pot ? t('gate.allYourCoins') : t('gate.thePot') })}</p>
             </div>
           )}
           {highlow ? (
             <>
               {/* v16 guess fix: High / Low ARE the action (one tap deals the third card) — no separate confirm button. */}
-              <div className="dg-guess-go" role="group" aria-label="Guess High or Low">
-                <button type="button" className="btn btn-primary" data-act="guess-low" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', { ...amt, guess: 'low' })}>⬇ Low{real ? '' : ` · ${bet}`}</button>
-                <button type="button" className="btn btn-primary" data-act="guess-high" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', { ...amt, guess: 'high' })}>⬆ High{real ? '' : ` · ${bet}`}</button>
+              <div className="dg-guess-go" role="group" aria-label={t('gate.guessHL')}>
+                <button type="button" className="btn btn-primary" data-act="guess-low" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', { ...amt, guess: 'low' })}>⬇ {t('gate.low')}{real ? '' : ` · ${bet}`}</button>
+                <button type="button" className="btn btn-primary" data-act="guess-high" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', { ...amt, guess: 'high' })}>⬆ {t('gate.high')}{real ? '' : ` · ${bet}`}</button>
               </div>
               {!real && (
                 <div className="dg-guess-go" style={{ marginTop: 8 }}>
-                  <button type="button" className="btn btn-dare" data-act="all-in-low" disabled={busy || g.betMax <= 0} onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, guess: 'low' }); }}>🔥 {coinsNow <= g.pot ? 'All in' : 'Max'} ⬇ · {g.betMax}</button>
-                  <button type="button" className="btn btn-dare" data-act="all-in-high" disabled={busy || g.betMax <= 0} onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, guess: 'high' }); }}>🔥 {coinsNow <= g.pot ? 'All in' : 'Max'} ⬆ · {g.betMax}</button>
+                  <button type="button" className="btn btn-dare" data-act="all-in-low" disabled={busy || g.betMax <= 0} onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, guess: 'low' }); }}>🔥 {coinsNow <= g.pot ? t('gate.allIn') : t('gate.max')} ⬇ · {g.betMax}</button>
+                  <button type="button" className="btn btn-dare" data-act="all-in-high" disabled={busy || g.betMax <= 0} onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax, guess: 'high' }); }}>🔥 {coinsNow <= g.pot ? t('gate.allIn') : t('gate.max')} ⬆ · {g.betMax}</button>
                 </div>
               )}
               <div className="section" style={{ marginTop: 10 }}>
-                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out · 1 sip</button>
+                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 {t('gate.chickenSip')}</button>
               </div>
             </>
           ) : (
             <>
               <div className="section row">
-                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 Chicken out · 1 sip</button>
+                <button className="btn btn-chicken" data-act="chicken" disabled={busy} onClick={() => send('chicken')}>🐔 {t('gate.chickenSip')}</button>
                 <button className="btn btn-primary" data-act="bet" disabled={busy || (!real && g.betMax <= 0)} onClick={() => send('bet', amt)}>
-                  {real ? '🎯 Shoot!' : `Shoot ${bet} 🪙`}
+                  {real ? `🎯 ${t('gate.shootBang')}` : `${t('gate.shootCoins', { n: bet })} 🪙`}
                 </button>
               </div>
               {!real && (
                 <div className="section" style={{ marginTop: 10 }}>
                   <button className="btn btn-dare" data-act="all-in" disabled={busy || g.betMax <= 0}
                     onClick={() => { setBet(g.betMax); send('bet', { amount: g.betMax }); }}>
-                    🔥 {coinsNow <= g.pot ? 'All in' : 'Max'} · {g.betMax} 🪙
+                    🔥 {coinsNow <= g.pot ? t('gate.allIn') : t('gate.max')} · {g.betMax} 🪙
                   </button>
                 </div>
               )}
             </>
           )}
           <div className="section" style={{ marginTop: 10 }}>
-            <button className="btn btn-ghost dg-hint-btn" data-act="hint" disabled={busy} onClick={() => send('hint')}>🍺 Get Drink &amp; Hint</button>
+            <button className="btn btn-ghost dg-hint-btn" data-act="hint" disabled={busy} onClick={() => send('hint')}>🍺 {t('gate.getDrinkHint')}</button>
           </div>
         </div>
       )}
 
       {g.phase === 'star-shot' && !spinning && (
         <div className="dg-controls" data-controls="star-shot">
-          <p className="count" style={{ textAlign: 'center' }}>⭐ Star shot — flip one extra card. That result stands.</p>
+          <p className="count" style={{ textAlign: 'center' }}>⭐ {t('gate.starShotHelp')}</p>
           <div className="section row">
-            <button className="btn btn-ghost" data-act="skip-star-shot" disabled={busy} onClick={() => send('skip-star-shot')}>Skip</button>
-            <button className="btn btn-primary" data-act="star-shot" disabled={busy} onClick={() => send('star-shot')}>⭐ Star shot</button>
+            <button className="btn btn-ghost" data-act="skip-star-shot" disabled={busy} onClick={() => send('skip-star-shot')}>{t('gate.skip')}</button>
+            <button className="btn btn-primary" data-act="star-shot" disabled={busy} onClick={() => send('star-shot')}>⭐ {t('gate.starShot')}</button>
           </div>
         </div>
       )}
@@ -448,10 +453,10 @@ export default function DragonGate() {
 
       {g.phase === 'choice' && !spinning && (
         <div className="dg-controls dg-choice" data-controls="choice">
-          <p className="count" style={{ textAlign: 'center' }}>Pay the table, or try the luck wheel?</p>
+          <p className="count" style={{ textAlign: 'center' }}>{t('gate.choiceHelp')}</p>
           <div className="dg-choice-btns">
-            <button className="btn btn-ghost" data-act="pay" disabled={busy} onClick={() => send('pay')}>💸 Pay{real ? (g.owed ? ` · ${g.owed === 1 ? 'the bet' : `${g.owed}× the bet`}` : '') : (g.owed ? ` · ${g.owed} 🪙` : '')}</button>
-            <button className="btn btn-primary" data-act="luck" disabled={busy} onClick={() => send('luck')}>🎡 TRY MY LUCK</button>
+            <button className="btn btn-ghost" data-act="pay" disabled={busy} onClick={() => send('pay')}>{`💸 ${t('gate.pay')}`}{real ? (g.owed ? ` · ${g.owed === 1 ? t('gate.theBet') : t('gate.timesTheBet', { n: g.owed })}` : '') : (g.owed ? ` · ${g.owed} 🪙` : '')}</button>
+            <button className="btn btn-primary" data-act="luck" disabled={busy} onClick={() => send('luck')}>🎡 {t('gate.tryLuck')}</button>
           </div>
         </div>
       )}
@@ -464,30 +469,30 @@ export default function DragonGate() {
 
       {g.phase === 'result' && !spinning && (
         <div className="dg-controls" data-controls="result">
-          {g.sips?.all && <div className="dg-sips" data-sips="all" role="status">🍻 Table toast — everyone takes <b>1 sip</b>. {g.current} pays {real ? 'nothing' : '0 coins'}.</div>}
-          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> takes <b>{g.sips.count} sip{g.sips.count === 1 ? '' : 's'}</b> and pays {real ? 'nothing' : '0 coins'}.</div>}
+          {g.sips?.all && <div className="dg-sips" data-sips="all" role="status">🍻 {t('gate.tableToast')}. {real ? t('gate.paysNothing', { name: g.current }) : t('gate.paysNCoins', { name: g.current, n: 0 })}</div>}
+          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> {t('gate.takesSipsPays', { n: g.sips.count, what: real ? t('gate.paysNothingShort') : t('gate.zeroCoins') })}.</div>}
           {real ? (
             <p className="count" style={{ textAlign: 'center' }} data-pay-x={g.payX ?? ''}>
               {g.luck && !g.sips ? `${g.luck.label}: ` : ''}
-              {g.outcome === 'goal' ? `${g.current} wins their bet from the table! 🎉`
-                : g.outcome === 'chicken' ? '🐔 Chicken out — take 1 sip. No bet this turn.'
-                : g.payX > 0 ? <>{g.current} pays <b>{timesBet(g.payX)}</b> to the table.</>
-                : !g.sips ? `${g.current} pays nothing.` : null}
+              {g.outcome === 'goal' ? t('gate.winsTable', { name: g.current })
+                : g.outcome === 'chicken' ? `🐔 ${t('gate.chickenSip')}`
+                : g.payX > 0 ? t('gate.paysToTable', { name: g.current, amount: timesBet(g.payX, t) })
+                : !g.sips ? t('gate.paysNothing', { name: g.current }) : null}
             </p>
           ) : (<>
             {g.luck && !g.sips && (
               <p className="count" style={{ textAlign: 'center' }} data-luck-id={g.luck.id}>
-                {g.luck.label}: {g.luck.id === 'all-clear' ? 'pays 0' : g.luck.id === 'half-off' ? `pays ${g.paid} coins` : g.luck.id === 'double-pay' ? `pays ${g.paid} coins` : ''}
-                {g.allIn ? ' · all in' : ''}
+                {t(`wheel.${g.luck.id}`) || g.luck.label}: {g.luck.id === 'all-clear' ? t('gate.paysZero') : (g.luck.id === 'half-off' || g.luck.id === 'double-pay') ? t('gate.paysPaid', { n: g.paid }) : ''}
+                {g.allIn ? ` · ${t('gate.allIn')}` : ''}
               </p>
             )}
-            {g.paid > 0 && !g.sips && !g.luck && <p className="count" style={{ textAlign: 'center' }}>{g.current} pays <b>{g.paid}</b> coins{g.allIn ? ' · all in' : ''}.</p>}
-            {g.paid < 0 && <p className="count" style={{ textAlign: 'center' }}>{g.current} takes <b>{-g.paid}</b> coins from the pot.</p>}
-            {g.outcome === 'chicken' && <div className="dg-sip" data-chicken-sip role="status">🐔 Chicken out — take <b>1 sip</b>. No coins move this turn.</div>}
-            {g.refill && <div className="dg-refill" data-refill={g.refill.pot} role="status">Pot emptied — everyone antes {g.refill.ante}. New pot: <b>{g.refill.pot}</b> 🪙</div>}
+            {g.paid > 0 && !g.sips && !g.luck && <p className="count" style={{ textAlign: 'center' }}>{t('gate.paysNCoins', { name: g.current, n: g.paid })}{g.allIn ? ` · ${t('gate.allIn')}` : ''}.</p>}
+            {g.paid < 0 && <p className="count" style={{ textAlign: 'center' }}>{t('gate.takesFromPot', { name: g.current, n: -g.paid })}</p>}
+            {g.outcome === 'chicken' && <div className="dg-sip" data-chicken-sip role="status">🐔 {t('gate.chickenTake', { n: 1 })}. {t('gate.noCoinsMove')}</div>}
+            {g.refill && <div className="dg-refill" data-refill={g.refill.pot} role="status">{t('gate.refill', { n: g.refill.ante })} <b>{g.refill.pot}</b> 🪙</div>}
           </>)}
           <div className="section">
-            <button className="btn btn-primary" data-act="next" disabled={busy} onClick={() => send('next')}>Next ➜</button>
+            <button className="btn btn-primary" data-act="next" disabled={busy} onClick={() => send('next')}>{t('gate.next')}</button>
           </div>
         </div>
       )}
@@ -505,9 +510,9 @@ export default function DragonGate() {
       )}
 
       <div className="error" role="alert">{error}</div>
-      {g.room && <p className="count" style={{ textAlign: 'center' }} data-gate-room={g.room.code}>Room {g.room.code} · saved under your login</p>}
+      {g.room && <p className="count" style={{ textAlign: 'center' }} data-gate-room={g.room.code}>{t('gate.roomSaved', { code: g.room.code })}</p>}
       <StarAnnounce star={g.star} />
-      {flash && !spinning && g.phase !== 'unveil' && g.phase !== 'choice' && <Flash text={flash} onDone={clearFlash} />}
+      {flash && !spinning && g.phase !== 'unveil' && g.phase !== 'choice' && <Flash text={flash} outcome={g.outcome} onDone={clearFlash} />}
     </>
   );
 }

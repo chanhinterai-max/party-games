@@ -42,8 +42,9 @@ flowchart LR
 ```
 party-games/
 ├── app/                              ── UI pages (browser) + API routes (server)
-│   ├── layout.js                     Site shell + "Party Animal" title/metadata/brand; Login button (AuthButton.js)
-│   ├── page.js                       Home ("Party Animal"): game tiles, hides games disabled by the admin
+│   ├── layout.js                     Site shell + LanguageProvider + SiteHeader (brand, EN/中/ไทย chips, AuthButton);
+│   │                                 Noto Sans TC + Noto Sans Thai fonts; html lang follows the first chip
+│   ├── page.js                       Home: game tiles + Drink Responsibly blurb (default translated; custom as typed)
 │   ├── globals.css                   Neon/dark mobile-first styles (+ gender dots, chicken modal, animals)
 │   ├── play/truth-or-dare/page.js    PLAYER SCREEN (v9: Results / Timer / Confetti / SurpriseBody lazy, prefetched at game start): names + Male/Female, level, room code, OPEN animal list after
 │   │                                 Start (name, gender dot, emoji, animal, Predator/Prey/Human) + collapsible
@@ -87,8 +88,8 @@ party-games/
 │   │                                 v15: ➕ New Dragon Gate room (?host=1)
 │   ├── room/[code]/page.js           ADVANCED: live view + queue editor (components/QueueEditor.js; its Category /
 │   │                                 Drinks / Surprise editors load lazily)
-│   ├── admin/page.js                 ADMIN PAGE: my account, users (create/enable/reset/delete), question
-│   │                                 bank, chicken odds + hidden rule, drinks, games, live rooms, audit
+│   ├── admin/page.js                 ADMIN PAGE: my account, Drink Responsibly blurb (en + optional zh/th),
+│   │                                 users, question bank, chicken odds, drinks, games, live rooms, audit
 │   │                                 (v9: Bank / Odds / Drinks / Surprise / Surprise-rate panels lazy-loaded)
 │   └── api/
 │       ├── games/route.js            GET enabled games (public)
@@ -114,7 +115,8 @@ party-games/
 │       │                                 (host token; response = new state, no history → no refetch)
 │       ├── rooms/[code]/queue/route.js   GET/PUT hidden question queues (advanced/admin)
 │       ├── me/categories/…           QUICK CATEGORIES: GET/POST, PATCH/DELETE [id] (own only)
-│       ├── config/route.js           GET public UI config (petted duration seconds)
+│       ├── config/route.js           GET public UI config (petted duration + homeBlurb)
+│       ├── admin/home/route.js       v17 ADMIN: GET/PUT Drink Responsibly blurb ({reset:true} → default)
 │       ├── drinks/route.js           DRINK OPTIONS: GET/PUT global chicken-out drinks (advanced/admin)
 │       ├── surprises/route.js        SURPRISE CONTENT + ANIMAL POOL + HUMAN ITEMS: GET all / POST surprise,
 │       │                             {kind:'animal', role} or {kind:'human', humanKind} (advanced/admin, GLOBAL)
@@ -142,7 +144,11 @@ party-games/
 │   ├── api/auth/forgot, api/auth/reset  v14 request code (generic answer) · confirm code + new password
 │   ├── api/admin/users/[id] PATCH    v14 admin renames an ADVANCED user's username (409 if taken)
 ├── components/
-│   ├── AuthButton.js                 Login / user menu (top-right)
+│   ├── AuthButton.js                 Login / user menu (top-right; labels via t())
+│   ├── i18n/LanguageProvider.js      langs in localStorage (partygames.lang.v1); t/tx/err/cardText/hint/sliceLabel
+│   ├── i18n/LanguageChips.js         EN / 中 / ไทย chips: add 2nd, replace 2nd, never leave zero
+│   ├── party/SiteHeader.js           Brand + chips + auth, compact so game UI is not pushed down at 390px
+│   ├── admin/HomeBlurbPanel.js       Admin: Drink Responsibly default + optional zh/th custom fields
 │   ├── QueueEditor.js                Drag-and-drop WHO/WHAT/WHERE editor + category filter
 │   │                                 v13: live view / history / WHO chips = animal emoji + name (PlayerTag)
 │   ├── CategoryManager.js            Add/edit/delete own quick categories
@@ -247,6 +253,8 @@ party-games/
 │   ├── bank.js                       QUESTION BANK (DB): load (10 s per-instance cache, invalidated on writes;
 │   │                                 also carries enabled Human truth/dare items)
 │   │                                 + validated CRUD for bank_who/what/where incl. heat + seconds; {partner}
+│   ├── i18n/                         v17 lightweight i18n: en.js / zh.js / th.js UI dicts, phrases.js (ToD/drinks),
+│   │                                 index.js t()/toggleLang, content.js tx/card/hint/blurb, home-blurb.js caps
 │   ├── settings.js                   SETTINGS: drink options, odds + pet-rule target (ruleHit), petted duration,
 │   │                                 surprise share (settings table); server-side drink pick + petted-window check
 │   ├── surprises.js                  SURPRISE CONTENT + ANIMAL POOL + HUMAN ITEMS (surprise_items, animal_pool,
@@ -694,3 +702,33 @@ flowchart TB
 - Admin account changes (username/password) require the current password; a password change signs out other sessions.
 - v14: profile pictures are type-sniffed (WebP/JPEG only) and size-limited on the server, served with nosniff + `default-src 'none'`; reset codes are hashed, single-use, 15 min, limited per IP/account; reset responses never reveal whether an account exists; admins cannot be reset by email.
 - First admin only via `ADMIN_SETUP_SECRET`, and only while no admin exists.
+
+## v17 languages + Drink Responsibly
+
+Player-facing UI is English, Traditional Chinese (zh-Hant, Hong Kong–friendly wording) and Thai. A compact chip
+row (`EN` / `中` / `ไทย`) sits in the site header on every page. Tapping a chip selects that language; tapping a
+second one shows both, in tap order, joined with ` / ` (example: `GOAL! / 入門！`). A third tap replaces the second
+language. Tapping an active chip removes it, but one language always stays. The choice is stored in
+`localStorage` key `partygames.lang.v1` (default `['en']`). There is no heavy i18n library.
+
+Server payloads stay mostly English (and small). The client renders them: UI keys through `t()`, bank/drink/surprise
+phrases through `tx()` / `cardText()`, hint and wheel-slice ids through structured fields (`hint()`, `sliceLabel()`).
+Player names are never translated. Custom admin wording (home blurb, Party Star label, custom drinks) is shown as
+typed unless optional per-language fields are filled. Dragon Gate stays **射龍門** in Chinese; GOAL is **入門！**.
+
+Fonts: Noto Sans TC + Noto Sans Thai, with PingFang TC / Thonburi / system fallbacks. Bilingual mode slightly
+shrinks buttons; wheel labels stack the ` / ` parts inside the slice and never sit outside the rim.
+
+The home “House Rule” heading is now **Drink Responsibly**. Default text: *Drink and play to become the party
+animal star!* Admin can edit it (`settings.home_blurb`, max 200 characters, no `<` `>`), with optional Chinese and
+Thai fields. If only English is custom, every language shows that English; if zh/th are set, those languages use them.
+
+```mermaid
+flowchart TD
+  Chips["LanguageChips: EN / 中 / ไทย"] -->|"tap"| Toggle["toggleLang: add 2nd, replace 2nd, remove if not last"]
+  Toggle --> Store["localStorage partygames.lang.v1"]
+  Store --> Render["t() / tx() / cardText() / hint() / sliceLabel()"]
+  Render --> Screens["Home, login, rooms, ToD, Animal Race, Dragon Gate, wheels, banners"]
+  Admin["Admin Drink Responsibly: en + optional zh/th"] --> Setting["settings.home_blurb"]
+  Setting --> Home["Home: default is translated; custom shown as typed"]
+```

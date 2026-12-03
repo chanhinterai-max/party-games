@@ -25,6 +25,7 @@ import EndWheel from '@/components/party/EndWheel';
 import useEndWheel from '@/components/party/useEndWheel';
 import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
 
 const STORE_LEVEL = 'partygames.tod.level';
@@ -33,6 +34,7 @@ const Shimmer = ({ w = '80%', h = 22 }) => <span className="shimmer" style={{ wi
 
 export default function TruthOrDare() {
   useNoSelect();
+  const { t, err, cardText, surpriseText, tx } = useI18n();
   const end = useEndWheel('truth-or-dare'); // v12b 🎡 shared end-of-game step (lib/gameSlots.js wheel flag)
   const [players, setPlayers] = useState([blank(), blank()]);
   const [level, setLevel] = useState('children');
@@ -85,14 +87,14 @@ export default function TruthOrDare() {
     setError('');
     setMissing([]);
     const filled = players.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name);
-    if (filled.length < MIN) return setError(`Add at least ${MIN} player names.`);
+    if (filled.length < MIN) return setError(t('err.minPlayers', { n: MIN }));
     const seen = new Set();
     for (const p of filled) {
-      if (seen.has(p.name.toLowerCase())) return setError(`"${p.name}" is entered twice. Make each name unique.`);
+      if (seen.has(p.name.toLowerCase())) return setError(t('err.duplicateName', { name: p.name }));
       seen.add(p.name.toLowerCase());
     }
     const noGender = players.map((p, i) => (p.name.trim() && !p.gender ? i : -1)).filter((i) => i >= 0);
-    if (noGender.length) { setMissing(noGender); return setError('Pick Male or Female for every player.'); }
+    if (noGender.length) { setMissing(noGender); return setError(t('err.needGender')); }
     setBusy(true);
     try {
       const prev = end.prev(); // v12/v12b: same group again (any room) → the last wheel winner is the new Party Star
@@ -107,7 +109,7 @@ export default function TruthOrDare() {
       setRevealing(true);
       window.scrollTo(0, 0);
     } catch (e) {
-      setError(e.message);
+      setError(err(e.message));
     } finally {
       setBusy(false);
     }
@@ -125,7 +127,7 @@ export default function TruthOrDare() {
       setRoom(d.room);
       return d.room;
     } catch (e) {
-      flash(e.message);
+      flash(err(e.message));
       if (e.status === 409) api(`/api/rooms/${room.code}`).then((d) => setRoom(d.room)).catch(() => {});
       return null;
     } finally {
@@ -156,7 +158,7 @@ export default function TruthOrDare() {
   }
 
   async function endByHost() {
-    if (!confirm('End the game now and show the results?')) return;
+    if (!confirm(t('tod.endConfirm'))) return;
     await act({ action: 'end' }, 'end');
     window.scrollTo(0, 0);
   }
@@ -183,34 +185,34 @@ export default function TruthOrDare() {
       <>
         {animals}
         <div className="topbar" style={{ marginTop: 8 }}>
-          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-          <h2>🍸 Truth or Dare</h2>
+          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+          <h2>🍸 {t('game.tod')}</h2>
           <span style={{ width: 44 }} />
         </div>
-        {host && <p className="host-note" data-host-note>🎛️ New room under your login (from your Rooms page). Your session’s ⭐ player is shown to everyone with a badge and a perk list.</p>}
+        {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostTod')}</p>}
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
-            <div className="label" style={{ margin: 0 }}>Who’s playing?</div>
+            <div className="label" style={{ margin: 0 }}>{t('setup.whosPlaying')}</div>
             <div className="count" style={{ textAlign: 'right' }}>{players.length} / {MAX}</div>
           </div>
           <PlayerRows players={players} setPlayers={setPlayers} missing={missing} onFixed={() => { setMissing([]); setError(''); }} />
         </div>
         <div className="section">
-          <div className="label">Level</div>
+          <div className="label">{t('level.label')}</div>
           <div className="levels">
             {LEVELS.map((l) => (
               <button key={l.id} className={`level ${l.id}`} data-level={l.id} aria-pressed={level === l.id} onClick={() => setLevel(l.id)}>
-                <span className="e">{l.emoji}</span><span className="t">{l.name}</span>
+                <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
               </button>
             ))}
           </div>
-          <p className="level-hint">{lvl.hint}</p>
+          <p className="level-hint">{t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}Hint`)}</p>
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
-          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>{busy ? 'Starting…' : "Let's play 🔥"}</button>
+          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>{busy ? t('setup.starting') : t('setup.start')}</button>
         </div>
-        <aside className="note">Too scared for a card? Hit <strong>Chicken out 🐔</strong> and fate picks your drink. Water counts.</aside>
+        <aside className="note">{t('setup.todNote')}</aside>
       </>
     );
   }
@@ -222,17 +224,17 @@ export default function TruthOrDare() {
     return (
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
-          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-          <span className={`badge ${lvl.id}`}>{lvl.emoji} {lvl.name}</span>
-          <button className="icon-btn" data-act="end" onClick={endGame}>New game</button>
+          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+          <button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button>
         </div>
-        <p className="room-code">Room code<b data-room-code>{room.code}</b></p>
-        {reveal && lc && <div className="closed-banner">🐔 {reveal.player}: {lc.emoji} {reveal.text}</div>}
+        <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
+        {reveal && lc && <div className="closed-banner">🐔 {reveal.player}: {lc.emoji} {tx(reveal.text)}</div>}
         <EndWheel end={end} label={room.star?.label} />
         <Results room={room} />
         <Confetti />
-        <div className="section"><button className="btn btn-primary" data-act="new-game" onClick={endGame}>Play again 🔁</button></div>
-        <p className="footer">Drink responsibly. Water always counts. 💜</p>
+        <div className="section"><button className="btn btn-primary" data-act="new-game" onClick={endGame}>{t('tod.playAgain')}</button></div>
+        <p className="footer">{t('home.footer')}</p>
       </>
     );
   }
@@ -244,16 +246,16 @@ export default function TruthOrDare() {
     return (
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
-          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-          <span className={`badge ${lvl.id}`}>{lvl.emoji} {lvl.name}</span>
+          <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
           <span style={{ width: 44 }} />
         </div>
         <div className="reveal-stage" data-reveal-stage>
-          <h2 className="reveal-title">🐾 Meet the party animals!</h2>
-          <p className="count" style={{ textAlign: 'center' }}>{has('predator')} predators · {has('prey')} prey{has('human') ? ' · 1 Human' : ''}</p>
+          <h2 className="reveal-title">🐾 {t('meet.title')}</h2>
+          <p className="count" style={{ textAlign: 'center' }}>{has('human') ? t('meet.countHuman', { predators: has('predator'), prey: has('prey') }) : t('meet.count', { predators: has('predator'), prey: has('prey') })}</p>
           <AnimalList players={room.players} animals={room.animals} genders={room.genders} star={room.star} />
-          <p className="count" style={{ textAlign: 'center' }}>When your animal is called in a surprise, it’s your moment! Check again anytime in 🐾 Animals.</p>
-          <button className="btn btn-primary" data-act="begin" onClick={finishReveal}>Let the party begin 🔥</button>
+          <p className="count" style={{ textAlign: 'center' }}>{t('meet.hint')}</p>
+          <button className="btn btn-primary" data-act="begin" onClick={finishReveal}>{t('meet.begin')}</button>
           <StarAnnounce star={room.star} />
         </div>
       </>
@@ -271,48 +273,48 @@ export default function TruthOrDare() {
     <>
       {animals}
       <div className="topbar" style={{ marginTop: 8 }}>
-        <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Games</Link>
-        <span className={`badge ${lvl.id}`}>{lvl.emoji} {lvl.name}</span>
-        <button className="icon-btn" data-act="end" onClick={endGame}>New game</button>
+        <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
+        <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+        <button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button>
       </div>
-      <p className="room-code">Room code<b data-room-code>{room.code}</b></p>
+      <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
       <div className="heat" data-heat={Math.round(heat * 100)} aria-label={`Heat: ${room.drawn || 0} of ${room.total} turns played`}>
-        <span className="heat-label">🔥 Heat</span>
+        <span className="heat-label">🔥 {t('tod.heat')}</span>
         <span className="heat-bar"><span className="heat-fill" style={{ transform: `scaleX(${heat})` }} /></span>
         <span className="heat-count" data-questions-left={room.questionsLeft}>{room.drawn || 0}/{room.total}</span>
       </div>
       {room.virus && (
-        <div className="virus-banner" data-virus={room.virus.turnsLeft}>🦠 {room.virus.text} <b>· {room.virus.turnsLeft} turn{room.virus.turnsLeft === 1 ? '' : 's'} left</b></div>
+        <div className="virus-banner" data-virus={room.virus.turnsLeft}>🦠 {tx(room.virus.src || room.virus.text)} <b>· {room.virus.turnsLeft === 1 ? t('tod.virusLeftOne') : t('tod.virusLeft', { n: room.virus.turnsLeft })}</b></div>
       )}
       <div className="turn">
         {sp && !leaving && !drawing ? (
-          <><div className="pass">Everyone!</div><div className="who">✨ Surprise card</div></>
+          <><div className="pass">{t('tod.everyone')}</div><div className="who">✨ {t('tod.surpriseCard')}</div></>
         ) : leaving ? (
-          <><div className="pass">Pass the phone to</div><div className="who"><Shimmer w="55%" h={34} /></div></>
+          <><div className="pass">{t('tod.passTo')}</div><div className="who"><Shimmer w="55%" h={34} /></div></>
         ) : (
           <>
-            <div className="pass">{flipped ? 'Your card' : 'Pass the phone to'}</div>
-            <div className="who"><PlayerTag name={room.current} animals={room.animals} genders={g} />{flipped ? '' : '’s turn'}</div>
+            <div className="pass">{flipped ? t('tod.yourCard') : t('tod.passTo')}</div>
+            <div className="who"><PlayerTag name={room.current} animals={room.animals} genders={g} />{flipped ? '' : t('tod.turn')}</div>
           </>
         )}
       </div>
       <div className={`flip-card ${flipped ? 'flipped' : ''} ${reduced ? 'reduced' : ''}`} data-flipped={flipped ? '1' : '0'}>
         <div className="flip-inner">
           <div className="face face-a" aria-hidden={flipped}>
-            <div className="deck-mark">🤫 <span>or</span> 🔥</div>
-            <div className="count">Truth or Dare?</div>
+            <div className="deck-mark">🤫 <span>{t('tod.or')}</span> 🔥</div>
+            <div className="count">{t('tod.prompt')}</div>
           </div>
           <div className={`face face-b ${faceType}`} aria-hidden={!flipped} data-face={faceType}>
             {drawing || (!card && !sp) ? (
               <>
-                <div className="kind">{faceType === 'truth' ? '🤫 Truth' : '🔥 Dare'}</div>
+                <div className="kind">{faceType === 'truth' ? `🤫 ${t('tod.truth')}` : `🔥 ${t('tod.dare')}`}</div>
                 <div className="text"><Shimmer w="90%" /><Shimmer w="70%" /><Shimmer w="50%" /></div>
               </>
             ) : card ? (
               <>
-                <div className="kind" data-human-card={card.human ? '1' : undefined}>{card.type === 'truth' ? '🤫 Truth' : '🔥 Dare'}{card.human ? ' · 🧍 Human card' : ''}</div>
+                <div className="kind" data-human-card={card.human ? '1' : undefined}>{card.type === 'truth' ? `🤫 ${t('tod.truth')}` : `🔥 ${t('tod.dare')}`}{card.human ? ` · 🧍 ${t('tod.humanCard')}` : ''}</div>
                 <div className="text card-in" data-card-text key={card.itemId}>
-                  <WithTag text={card.text} name={card.whoIsPlayer || card.whoRef?.kind === 'player' ? card.who : null} animals={room.animals} genders={g} />
+                  <WithTag text={cardText(card)} name={card.whoIsPlayer || card.whoRef?.kind === 'player' ? card.who : null} animals={room.animals} genders={g} />
                 </div>
                 {card.seconds ? <Timer key={`timer-${card.itemId}`} seconds={card.seconds} /> : null}
               </>
@@ -327,35 +329,35 @@ export default function TruthOrDare() {
       {showCardButtons ? (
         <div className="stack">
           <button className={`btn btn-primary ${pending === 'next' ? 'is-pending' : ''}`} data-act="next" disabled={busy}
-            onClick={async () => { await act({ action: 'done' }, 'next'); window.scrollTo(0, 0); }}>Done ✓ · Next player</button>
+            onClick={async () => { await act({ action: 'done' }, 'next'); window.scrollTo(0, 0); }}>{t('tod.doneNext')}</button>
           {(pending === 'chicken' || (!drawing && readyCard != null && readyCard === shownCard)) && (
-            <button className={`btn btn-chicken chicken-in ${pending === 'chicken' ? 'is-pending' : ''}`} data-act="chicken" disabled={busy} onClick={chickenOut}>Chicken out 🐔</button>
+            <button className={`btn btn-chicken chicken-in ${pending === 'chicken' ? 'is-pending' : ''}`} data-act="chicken" disabled={busy} onClick={chickenOut}>{t('tod.chicken')}</button>
           )}
         </div>
       ) : showSurpriseButtons ? (
         <div className="stack">
           <button className="btn btn-primary" data-act="surprise-done" disabled={busy}
-            onClick={async () => { await act({ action: 'surprise_done' }, 'surprise'); window.scrollTo(0, 0); }}>Done ✓ · Back to the game</button>
+            onClick={async () => { await act({ action: 'surprise_done' }, 'surprise'); window.scrollTo(0, 0); }}>{t('tod.surpriseDone')}</button>
         </div>
       ) : (
         <>
           <div className="choice">
-            <button className={`btn btn-truth ${pending === 'truth' ? 'is-pending' : ''}`} data-act="truth" disabled={busy} onClick={() => act({ action: 'draw', type: 'truth' }, 'truth')}>🤫<span>Truth</span><small>spill a secret</small></button>
-            <button className={`btn btn-dare ${pending === 'dare' ? 'is-pending' : ''}`} data-act="dare" disabled={busy} onClick={() => act({ action: 'draw', type: 'dare' }, 'dare')}>🔥<span>Dare</span><small>do the thing</small></button>
+            <button className={`btn btn-truth ${pending === 'truth' ? 'is-pending' : ''}`} data-act="truth" disabled={busy} onClick={() => act({ action: 'draw', type: 'truth' }, 'truth')}>🤫<span>{t('tod.truth')}</span><small>{t('tod.truthHint')}</small></button>
+            <button className={`btn btn-dare ${pending === 'dare' ? 'is-pending' : ''}`} data-act="dare" disabled={busy} onClick={() => act({ action: 'draw', type: 'dare' }, 'dare')}>🔥<span>{t('tod.dare')}</span><small>{t('tod.dareHint')}</small></button>
           </div>
         </>
       )}
-      <div className="label" style={{ textAlign: 'center', marginTop: 22 }}>Change level</div>
+      <div className="label" style={{ textAlign: 'center', marginTop: 22 }}>{t('level.change')}</div>
       <div className="level-switch">
         {LEVELS.map((l) => (
           <button key={l.id} className={`level ${l.id} ${pending === 'level' && room.level !== l.id ? 'is-pending' : ''}`} data-level={l.id} aria-pressed={room.level === l.id} disabled={busy}
-            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(`Level: ${l.emoji} ${l.name}`); } }}>
-            <span className="e">{l.emoji}</span><span className="t">{l.name}</span>
+            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(`${t('level.flash', { level: `${l.emoji} ${t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}` })}`); } }}>
+            <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
           </button>
         ))}
       </div>
       <details className="animals-box" data-animals-box>
-        <summary>🐾 Animals <small>{room.players.length} players</small></summary>
+        <summary>🐾 {t('animals.box')} <small>{t('animals.nPlayers', { n: room.players.length })}</small></summary>
         <AnimalList players={room.players} animals={room.animals} genders={g} star={room.star} />
       </details>
       <div className="scores" aria-label="Chicken-outs">
@@ -363,17 +365,17 @@ export default function TruthOrDare() {
       </div>
       <StarAnnounce star={room.star} />
       <div className="section row">
-        <button className={`btn btn-ghost ${pending === 'end' ? 'is-pending' : ''}`} data-act="end-game" disabled={busy} onClick={endByHost}>End game 🏁</button>
+        <button className={`btn btn-ghost ${pending === 'end' ? 'is-pending' : ''}`} data-act="end-game" disabled={busy} onClick={endByHost}>{t('tod.endGame')}</button>
       </div>
-      <p className="footer">Drink responsibly. Water always counts. 💜</p>
+      <p className="footer">{t('home.footer')}</p>
       {reveal && (
         <div className="modal-back" onClick={() => setReveal(null)}>
-          <div className="modal" role="dialog" aria-label="Chicken out result" data-reveal={reveal.category} onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-label={t('tod.chicken')} data-reveal={reveal.category} onClick={(e) => e.stopPropagation()}>
             <div className="big">🐔{cat?.emoji}</div>
-            <div className="count">{reveal.player} chickened out!</div>
-            <div className="cat">{cat?.name}</div>
-            <div className="drink" data-reveal-text>{reveal.text}</div>
-            <button className="btn btn-primary" data-act="reveal-ok" onClick={() => setReveal(null)}>Cheers! Next player ➜</button>
+            <div className="count">{t('tod.chickened', { name: reveal.player })}</div>
+            <div className="cat">{cat ? t(`drinkCat.${cat.id}`) : ''}</div>
+            <div className="drink" data-reveal-text>{tx(reveal.text)}</div>
+            <button className="btn btn-primary" data-act="reveal-ok" onClick={() => setReveal(null)}>{t('tod.cheers')}</button>
           </div>
         </div>
       )}

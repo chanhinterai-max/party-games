@@ -1,8 +1,8 @@
 'use client';
 import SpinWheel from '@/components/party/SpinWheel';
+import { useI18n } from '@/components/i18n/LanguageProvider';
+import { starLabel } from '@/lib/i18n/index.js';
 
-// TRY MY LUCK / ⭐ Star Luck / 🍺 Get Drink & Hint. The SERVER already picked the slice;
-// SpinWheel eases down onto it and magnifies the winner. Preview = no winner (static).
 const COLORS = {
   'all-clear': '#7ee081',
   'half-off': '#3ad1ff',
@@ -17,15 +17,20 @@ const COLORS = {
   all: '#ff6b6b',
 };
 
-export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra }) {
-  const list = (slices || []).map((s) => ({ id: s.id, label: s.shortLabel || s.label, shortLabel: s.shortLabel || s.label, pct: s.pct, color: COLORS[s.id] || '#9b5cff' }));
+export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra, real }) {
+  const { t, sliceLabel, langs } = useI18n();
+  const list = (slices || []).map((s) => {
+    const label = sliceLabel(s, { real: !!real });
+    return { id: s.id, label, shortLabel: label, pct: s.pct, color: COLORS[s.id] || '#9b5cff' };
+  });
+  const defaultTitle = kind === 'drink' ? `🍺 ${t('wheel.drinkHint')}` : kind === 'star' ? `⭐ ${t('wheel.starLuck')}` : `🎡 ${t('wheel.tryLuck')}`;
   return (
     <SpinWheel
       slices={list}
       winnerId={winner}
       onDone={onDone}
-      title={title || (kind === 'star' ? '⭐ Star Luck' : '🎡 TRY MY LUCK')}
-      subtitle={kind === 'star' ? <p className="count">A kinder wheel for the ⭐ Party Star</p> : null}
+      title={title || defaultTitle}
+      subtitle={kind === 'star' ? <p className="count">{t('wheel.starLuckSub')}</p> : null}
       kind={kind === 'drink' ? 'drink' : kind === 'star' ? 'star' : 'luck'}
       className={`dg-luck ${kind === 'star' ? 'star' : ''} ${kind === 'drink' ? 'drink' : ''}`}
       revealExtra={revealExtra}

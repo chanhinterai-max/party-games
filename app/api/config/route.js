@@ -1,5 +1,5 @@
 import { route, json } from '@/lib/http';
-import { getPetSeconds } from '@/lib/settings';
+import { getPetSeconds, getHomeBlurb } from '@/lib/settings';
 
-// Public UI config: how long a petted animal stays happy (seconds). Nothing secret here.
-export const GET = route(async () => json({ petSeconds: await getPetSeconds() }));
+// Public UI config: pet duration + home blurb. Nothing secret here.
+export const GET = route(async () => json({ petSeconds: await getPetSeconds(), homeBlurb: await getHomeBlurb() }));

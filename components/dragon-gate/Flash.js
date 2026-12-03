@@ -1,22 +1,25 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 
-const KIND = (t) => (t?.includes('GOAL') ? 'goal' : t?.includes('CHICKEN') ? 'chicken' : t?.includes('X3') ? 'x3' : t?.includes('X2') ? 'x2' : 'miss');
+const KEY = { goal: 'gate.flashGoal', chicken: 'gate.flashChicken', missed: 'gate.flashMissed', x2: 'gate.flashX2', x3: 'gate.flashX3' };
+const KIND = (t) => (t === 'goal' ? 'goal' : t === 'chicken' ? 'chicken' : t === 'x3' ? 'x3' : t === 'x2' ? 'x2' : 'miss');
 
-// v16: the banner never blocks a tap (pointer-events: none in CSS) and its 1.1 s timer is NOT re-armed by
-// parent re-renders (onDone kept in a ref) — before, a new onDone each render could keep it on screen.
-export default function Flash({ text, onDone }) {
+export default function Flash({ text, outcome, onDone }) {
+  const { t } = useI18n();
   const done = useRef(onDone);
   done.current = onDone;
+  const kind = outcome || (text?.includes('GOAL') ? 'goal' : text?.includes('CHICKEN') ? 'chicken' : text?.includes('X3') ? 'x3' : text?.includes('X2') ? 'x2' : text ? 'missed' : null);
+  const label = kind && KEY[kind] ? t(KEY[kind]) : text;
   useEffect(() => {
-    if (!text) return undefined;
-    const t = setTimeout(() => done.current?.(), 1100);
-    return () => clearTimeout(t);
-  }, [text]);
-  if (!text) return null;
+    if (!label) return undefined;
+    const tm = setTimeout(() => done.current?.(), 1100);
+    return () => clearTimeout(tm);
+  }, [label]);
+  if (!label) return null;
   return (
-    <div className={`dg-flash ${KIND(text)}`} data-flash={text} role="status" aria-live="assertive">
-      <span>{text}</span>
+    <div className={`dg-flash ${KIND(kind)}`} data-flash={kind || text} role="status" aria-live="assertive">
+      <span>{label}</span>
     </div>
   );
 }

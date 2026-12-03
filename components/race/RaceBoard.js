@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 import { RACE, modeCfg } from '@/lib/race/config';
 import { applyTunables } from '@/lib/race/tunables';
 import { trackPoint } from '@/lib/race/geometry';
@@ -65,6 +66,9 @@ function arrange(racers, lay, pair) {
 }
 
 export default function RaceBoard({ racers: given, label, onDone, mode = 'normal', rng, slot = 'x', tune, pair = null }) {
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const mapRef = useRef(null), boardRef = useRef(null), bgRef = useRef(null), fgRef = useRef(null), cdRef = useRef(null), flashRef = useRef(null), nightRef = useRef(null), skyRef = useRef(null), iconRef = useRef(null), freezeRef = useRef(null), bannerRef = useRef(null);
   const btnRefs = useRef([]);
   const [lay, setLay] = useState(null);
@@ -243,7 +247,7 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
       if (cdKey !== cdShown) {
         cdShown = cdKey; const el = cdRef.current;
         if (cdKey > 0) { el.innerHTML = `<span class="a">${cfg.countdownAnimals[3 - cdKey] || ''}</span><span class="d">${cdKey}</span>`; el.dataset.show = String(cdKey); }
-        else if (cdKey === 0) { el.innerHTML = '<span class="d go">GO!</span>'; el.dataset.show = 'go'; vibrate(H.go); }
+        else if (cdKey === 0) { el.innerHTML = `<span class="d go">${tRef.current('race.go')}</span>`; el.dataset.show = 'go'; vibrate(H.go); }
         else el.dataset.show = '0';
       }
       if (now >= 0) step(race, now);
@@ -331,12 +335,12 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
       // lightning: a BIG ⚡ FREEZE! warning (+ yellow tint + vibration) well before the freeze, then ✋ during it
       if (W.bolt === 'warn') {
         if (warnedBolt !== W.boltT) { warnedBolt = W.boltT; vibrate(H.freeze); }
-        setSky(0.16 + (Math.floor(nowAbs / 150) % 2) * 0.1, '#ffe14d'); setFreeze('⚡ FREEZE!', 'warn');
-      } else if (W.bolt === 'freeze') { setSky(Math.max(0.08, 0.85 - (now - W.boltT) / 400), '#fffff0'); setFreeze('✋ FREEZE', 'freeze'); ic = '✋'; }
+        setSky(0.16 + (Math.floor(nowAbs / 150) % 2) * 0.1, '#ffe14d'); setFreeze(`⚡ ${tRef.current('race.freezeWarn')}`, 'warn');
+      } else if (W.bolt === 'freeze') { setSky(Math.max(0.08, 0.85 - (now - W.boltT) / 400), '#fffff0'); setFreeze(`✋ ${tRef.current('race.freeze')}`, 'freeze'); ic = '✋'; }
       else { setSky(0); setFreeze(null); }
       if (!ic && W.cue) ic = Math.floor(nowAbs / 220) % 2 ? W.cue : null;
       setIcon(ic);
-      setBanner(nowAbs < banUntil && race.phase === 'race' ? (banWave === 0 ? '🤠 A hunter is coming!' : '🤠 Another hunter!') : null);
+      setBanner(nowAbs < banUntil && race.phase === 'race' ? (banWave === 0 ? `🤠 ${tRef.current('race.hunterComing')}` : `🤠 ${tRef.current('race.hunterAnother')}`) : null);
       // pool ripple (one cheap ring) + the winner's jump & splash
       { const rp = (nowAbs % 2400) / 2400; g.strokeStyle = `rgba(255,255,255,${0.35 * (1 - rp)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(lay.goal.x, lay.goal.y, 8 + rp * (RACE.goalRadius - 10), 0, Math.PI * 2); g.stroke(); }
       if (finishedAt) {

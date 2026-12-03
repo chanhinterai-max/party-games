@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 import {
   CX, CY, R, VIEW, CRUISE_MS, CRUISE_REDUCED_MS,
   pt, sliceArcs, layoutLabels, cruiseSpeed, stopPlan, stopAt,
@@ -155,7 +156,7 @@ export default function SpinWheel({
         onKeyDown={cruising ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop('tap'); } } : undefined}
         role={cruising ? 'button' : undefined}
         tabIndex={cruising ? 0 : undefined}
-        aria-label={cruising ? 'Tap to stop the wheel' : undefined}
+        aria-label={cruising ? t('wheel.tapAria') : undefined}
       >
         <div className="wheel-pointer" aria-hidden="true">
           <svg viewBox="0 0 24 20" width="28" height="22"><path d="M12 20 L1 2 L23 2 Z" fill="#ffd166" stroke="#3a2200" strokeWidth="1.4" /></svg>
@@ -219,13 +220,13 @@ export default function SpinWheel({
 
       {cruising && (
         <div className="wheel-cruise-ui" data-cruise>
-          <div className="wheel-meter" data-countdown={secs} role="timer" aria-live="polite" aria-label={`${secs} seconds left`}>
+          <div className="wheel-meter" data-countdown={secs} role="timer" aria-live="polite" aria-label={t('wheel.secsLeft', { n: secs })}>
             <div className="wheel-meter-bar" style={{ width: `${meterPct}%` }} />
             <b data-secs>{secs}</b>
-            <small>sec</small>
+            <small>{t('wheel.secUnit')}</small>
           </div>
           <button type="button" className="wheel-tap-sign" data-tap-stop onClick={() => stop('tap')}>
-            👆 TAP TO STOP
+            👆 {t('wheel.tapStop')}
           </button>
         </div>
       )}
@@ -234,7 +235,7 @@ export default function SpinWheel({
         <button type="button" className="wheel-reveal" data-wheel-reveal data-wheel-result onClick={dismiss}>
           <span className="wheel-reveal-words">{revealPrefix}<b>{win.label}</b></span>
           {revealExtra}
-          <small className="wheel-tap-continue">👆 Tap to continue</small>
+          <small className="wheel-tap-continue">👆 {t('gate.tapContinue')}</small>
         </button>
       )}
       {children}

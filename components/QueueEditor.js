@@ -7,6 +7,7 @@ import GenderDot from './GenderDot';
 import PlayerTag, { WithTag } from '@/components/party/PlayerTag'; // v13: animal emoji + name
 import dynamic from 'next/dynamic';
 import Results from './Results';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 
 // v9: the editors below the queue load on demand → the host's queue shows first
 const Lazy = () => <section className="panel" aria-busy="true" style={{ minHeight: 80 }} />;
@@ -18,6 +19,7 @@ const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) =>
 const shortWhat = (t) => t.replaceAll('{who}', 'WHO').replaceAll('{where}', 'WHERE').replaceAll('{partner}', 'PARTNER');
 
 export default function QueueEditor({ code }) {
+  const { t, tx, err, cardText } = useI18n();
   const [view, setView] = useState(null);
   const [queues, setQueues] = useState(null);
   const [tab, setTab] = useState('dare');
@@ -42,7 +44,7 @@ export default function QueueEditor({ code }) {
       setQueues(d.queues);
       setError('');
     } catch (e) {
-      setError(e.status === 401 ? 'login' : e.message);
+      setError(e.status === 401 ? 'login' : err(e.message));
     }
   }, [code]);
 
@@ -58,7 +60,7 @@ export default function QueueEditor({ code }) {
   function commit(next, note) {
     setQueues(next);
     pending.current += 1;
-    setStatus('Saving…');
+    setStatus(t('room.saving'));
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
       try {
@@ -66,20 +68,20 @@ export default function QueueEditor({ code }) {
         pending.current = 0;
         setView(d);
         setQueues(d.queues);
-        setStatus('Saved ✓');
+        setStatus(t('room.saved'));
       } catch (e) {
         pending.current = 0;
-        setStatus(`Save failed: ${e.message}`);
+        setStatus(t('room.saveFailed', { msg: err(e.message) }));
         load(true);
       }
     }, 250);
   }
 
   if (error === 'login') {
-    return <div className="panel" style={{ marginTop: 30 }}><h3>Login required</h3><p className="count">Advanced players and admins can view and edit rooms.</p><Link className="btn btn-primary" href="/login">Login</Link></div>;
+    return <div className="panel" style={{ marginTop: 30 }}><h3>{t('room.loginRequired')}</h3><p className="count">{t('room.loginHint')}</p><Link className="btn btn-primary" href="/login">{t('nav.login')}</Link></div>;
   }
-  if (error && !view) return <div className="panel" style={{ marginTop: 30 }}><h3>Room {code}</h3><p className="error">{error}</p><Link href="/room">Try another code</Link></div>;
-  if (!view || !queues) return <p className="count" style={{ marginTop: 30 }}>Loading room {code}…</p>;
+  if (error && !view) return <div className="panel" style={{ marginTop: 30 }}><h3>{t('room.code')} {code}</h3><p className="error">{error}</p><Link href="/room">{t('room.tryOther')}</Link></div>;
+  if (!view || !queues) return <p className="count" style={{ marginTop: 30 }}>{t('room.loadingCode', { code })}</p>;
 
   const { room, palette } = view;
   const genders = room.genders || {};
@@ -206,9 +208,13 @@ export default function QueueEditor({ code }) {
     commit({ ...queues, [tab]: [{ id: hexId(), who: { kind: who.kind, value: who.value }, what: { id: w.id, text: w.text }, where: null }, ...queues[tab]] }, 'add');
   }
   const preview = (it) => {
-    let t = it.what.text;
-    if (!t.includes('{who}')) t = `Tell {who}: ${t}`;
-    return t.replaceAll('{who}', whoLabel(it.who)).replaceAll('{where}', it.where || '…');
+    let text = tx(it.what.text);
+    const who = tx(whoLabel(it.who));
+    const where = it.where ? tx(it.where) : '…';
+    if (!it.what.text.includes('{who}')) {
+      return t('tod.cardTell', { who, q: text }).replaceAll('{where}', where);
+    }
+    return text.replaceAll('{who}', who).replaceAll('{where}', where);
   };
   const hov = (drop, idx, field = '') => hover && hover.key === `${drop}:${idx}:${field}`;
 
@@ -216,12 +222,12 @@ export default function QueueEditor({ code }) {
     return (
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
-          <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Rooms</Link>
-          <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl?.name}</span>
+          <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>{t('me.backRooms')}</Link>
+          <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`) : ''}</span>
         </div>
-        <p className="room-code">Room<b>{room.code}</b></p>
+        <p className="room-code">{t('room.code')}<b>{room.code}</b></p>
         <div className="closed-banner" data-room-status={room.status}>
-          {room.closedReason === 'idle' ? '💤 Room closed (1 hour without play)' : '🏁 Game over'} · {room.turn} turns
+          {room.closedReason === 'idle' ? `💤 ${t('room.closedIdle')}` : `🏁 ${t('room.gameOver')}`} · {t('room.turns', { n: room.turn })}
         </div>
         <Results room={room} />
       </>
@@ -231,30 +237,30 @@ export default function QueueEditor({ code }) {
   return (
     <>
       <div className="topbar" style={{ marginTop: 8 }}>
-        <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← Rooms</Link>
-        <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl?.name}</span>
+        <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>{t('me.backRooms')}</Link>
+        <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`) : ''}</span>
       </div>
-      <p className="room-code">Room<b>{room.code}</b></p>
+      <p className="room-code">{t('room.code')}<b>{room.code}</b></p>
 
       <div className="live-card section" data-live>
-        <div className="label">Live · turn {room.turn} · <span data-live-left>{room.questionsLeft}/{room.total} questions left</span></div>
-        <div><strong data-live-current><PlayerTag name={room.current} animals={room.animals} genders={genders} /></strong>’s turn</div>
-        {room.card ? <p data-live-card style={{ margin: '8px 0 0' }}>{room.card.type === 'truth' ? '🤫' : '🔥'} <WithTag text={room.card.text} name={room.card.whoRef?.kind === 'player' ? room.card.who : null} animals={room.animals} genders={genders} /></p> : <p className="count" style={{ margin: '8px 0 0' }}>Choosing Truth or Dare…</p>}
-        {room.lastChicken && <p className="count" data-live-chicken style={{ margin: '6px 0 0' }}>🐔 {room.lastChicken.player} chickened out: {DRINK_CATEGORIES.find((c) => c.id === room.lastChicken.category)?.name} · {room.lastChicken.text}</p>}
+        <div className="label">{t('room.liveTurn', { n: room.turn })} <span data-live-left>{t('room.qLeft', { left: room.questionsLeft, total: room.total })}</span></div>
+        <div><strong data-live-current><PlayerTag name={room.current} animals={room.animals} genders={genders} /></strong>{t('room.turnOf')}</div>
+        {room.card ? <p data-live-card style={{ margin: '8px 0 0' }}>{room.card.type === 'truth' ? '🤫' : '🔥'} <WithTag text={cardText(room.card) || tx(room.card.text)} name={room.card.whoRef?.kind === 'player' ? room.card.who : null} animals={room.animals} genders={genders} /></p> : <p className="count" style={{ margin: '8px 0 0' }}>{t('room.choosing')}</p>}
+        {room.lastChicken && <p className="count" data-live-chicken style={{ margin: '6px 0 0' }}>🐔 {t('room.chickened', { name: room.lastChicken.player })} {tx(DRINK_CATEGORIES.find((c) => c.id === room.lastChicken.category)?.name || '')} · {tx(room.lastChicken.text)}</p>}
         <details style={{ marginTop: 10 }}>
-          <summary className="count">History ({room.history.length})</summary>
+          <summary className="count">{t('room.history', { n: room.history.length })}</summary>
           <ul className="history" style={{ marginTop: 8 }}>
             {room.history.map((h, i) => (
-              <li key={i}><div className="meta">#{h.turn} · {h.result === 'surprise' ? `✨ Surprise · ${h.stype}` : <PlayerTag name={h.player} animals={room.animals} genders={genders} />} · {h.result === 'surprise' ? '' : h.result === 'chicken' ? `🐔 chickened out → ${h.drink?.text || ''}` : h.result === 'drank' ? '🍻 drank' : '✓ done'}</div>{h.text || '(passed)'}</li>
+              <li key={i}><div className="meta">#{h.turn} · {h.result === 'surprise' ? `✨ ${t('tod.surprise') || 'Surprise'} · ${h.stype}` : <PlayerTag name={h.player} animals={room.animals} genders={genders} />} · {h.result === 'surprise' ? '' : h.result === 'chicken' ? `🐔 ${t('room.chickenedTo')} ${tx(h.drink?.text || '')}` : h.result === 'drank' ? `🍻 ${t('room.drank')}` : `✓ ${t('room.done')}`}</div>{h.text ? tx(h.text) : t('room.passed')}</li>
             ))}
           </ul>
         </details>
       </div>
 
       <div className="tabs" role="tablist">
-        {['dare', 'truth'].map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} data-tab={t}>
-            {t === 'dare' ? '🔥 Dare' : '🤫 Truth'} queue ({queues[t].length})
+        {['dare', 'truth'].map((kind) => (
+          <button key={kind} role="tab" aria-selected={tab === kind} onClick={() => setTab(kind)} data-tab={kind}>
+            {kind === 'dare' ? t('room.dareQueue', { n: queues.dare.length }) : t('room.truthQueue', { n: queues.truth.length })}
           </button>
         ))}
       </div>
@@ -262,21 +268,21 @@ export default function QueueEditor({ code }) {
       <div className="palette">
         {tab === 'dare' && (
           <div className="cat-bar">
-            <select value={catId} onChange={(e) => setCatId(e.target.value)} aria-label="Quick category" data-cat-select>
-              <option value="">All chips (no category)</option>
+            <select value={catId} onChange={(e) => setCatId(e.target.value)} aria-label={t('room.quickCat')} data-cat-select>
+              <option value="">{t('room.allChips')}</option>
               {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
         )}
-        <details open><summary>WHO · drag onto a question{cat ? ` (${pWho.length})` : ''}</summary>
-          <div className="chips" data-palette="who">{pWho.length === 0 && <span className="count">No matching players in this room.</span>}{pWho.map((w) => <span key={w.kind + w.value}>{chip('who', { kind: w.kind, value: w.value }, w.label)}</span>)}</div>
+        <details open><summary>{t('room.whoDrag')}{cat ? ` (${pWho.length})` : ''}</summary>
+          <div className="chips" data-palette="who">{pWho.length === 0 && <span className="count">{t('room.noMatch')}</span>}{pWho.map((w) => <span key={w.kind + w.value}>{chip('who', { kind: w.kind, value: w.value }, tx(w.label))}</span>)}</div>
         </details>
-        <details open={!!cat}><summary>WHAT · {tab} bank ({pWhat.length})</summary>
-          <div className="chips" data-palette="what">{pWhat.map((w) => <span key={w.id}>{chip('what', { id: w.id, text: w.text }, shortWhat(w.text))}</span>)}</div>
+        <details open={!!cat}><summary>{t('room.whatBank', { tab, n: pWhat.length })}</summary>
+          <div className="chips" data-palette="what">{pWhat.map((w) => <span key={w.id}>{chip('what', { id: w.id, text: w.text }, shortWhat(tx(w.text)))}</span>)}</div>
         </details>
         {tab === 'dare' && room.level === 'adult' && (
-          <details open={!!cat}><summary>WHERE · touch dares ({pWhere.length})</summary>
-            <div className="chips" data-palette="where">{pWhere.map((w) => <span key={w}>{chip('where', w, w)}</span>)}</div>
+          <details open={!!cat}><summary>{t('room.whereTouch', { n: pWhere.length })}</summary>
+            <div className="chips" data-palette="where">{pWhere.map((w) => <span key={w}>{chip('where', w, tx(w))}</span>)}</div>
           </details>
         )}
         <div className="status" aria-live="polite">{status}</div>
@@ -285,7 +291,7 @@ export default function QueueEditor({ code }) {
       {tab === 'dare' && <CategoryManager cats={cats} reload={loadCats} palette={palette} level={room.level} />}
       <DrinksEditor />
       <SurpriseEditor />
-      <div className="row section"><button className="btn btn-ghost" onClick={addRandom} data-act="add-q">＋ Add question at top</button></div>
+      <div className="row section"><button className="btn btn-ghost" onClick={addRandom} data-act="add-q">{t('room.addTop')}</button></div>
       <div className="qlist" data-queue={tab}>
         {list.map((it, idx) => {
           const touch = it.what.text.includes('{where}');
@@ -293,27 +299,27 @@ export default function QueueEditor({ code }) {
           return (
             <div key={it.id} className={`qcard ${cls}`} data-drop="card" data-idx={idx} data-qid={it.id}>
               <div className="qhead">
-                <span className="handle" aria-label="Drag to reorder" onPointerDown={(e) => startDrag(e, { kind: 'item', idx }, `#${idx + 1} ${preview(it).slice(0, 40)}…`, 'qcard')}>⋮⋮</span>
-                <span className="num">#{idx + 1}{idx === 0 ? ' · next up' : ''}</span>
-                <button className="small-btn" aria-label="Move up" onClick={() => move(idx, -1)}>↑</button>
-                <button className="small-btn" aria-label="Move down" onClick={() => move(idx, 1)}>↓</button>
-                <button className="small-btn danger" aria-label="Remove question" onClick={() => remove(idx)} data-act="remove">✕</button>
+                <span className="handle" aria-label={t('room.dragReorder')} onPointerDown={(e) => startDrag(e, { kind: 'item', idx }, `#${idx + 1} ${preview(it).slice(0, 40)}…`, 'qcard')}>⋮⋮</span>
+                <span className="num">#{idx + 1}{idx === 0 ? ` · ${t('room.nextUp')}` : ''}</span>
+                <button className="small-btn" aria-label={t('room.moveUp')} onClick={() => move(idx, -1)}>↑</button>
+                <button className="small-btn" aria-label={t('room.moveDown')} onClick={() => move(idx, 1)}>↓</button>
+                <button className="small-btn danger" aria-label={t('room.removeQ')} onClick={() => remove(idx)} data-act="remove">✕</button>
               </div>
               <div className="slots">
                 <span className="slot-label">WHO</span>
-                <span className={`slot ${hov('slot', idx, 'who') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="who">{chip('who', it.who, whoLabel(it.who), idx)}</span>
+                <span className={`slot ${hov('slot', idx, 'who') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="who">{chip('who', it.who, tx(whoLabel(it.who)), idx)}</span>
                 <span className="slot-label">WHAT</span>
-                <span className={`slot ${hov('slot', idx, 'what') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="what">{chip('what', it.what, shortWhat(it.what.text), idx)}</span>
+                <span className={`slot ${hov('slot', idx, 'what') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="what">{chip('what', it.what, shortWhat(tx(it.what.text)), idx)}</span>
                 {touch && <>
                   <span className="slot-label">WHERE</span>
-                  <span className={`slot ${hov('slot', idx, 'where') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="where">{it.where ? chip('where', it.where, it.where, idx) : <span className="chip where empty">drop WHERE</span>}</span>
+                  <span className={`slot ${hov('slot', idx, 'where') ? 'drop-hover' : ''}`} data-drop="slot" data-idx={idx} data-field="where">{it.where ? chip('where', it.where, tx(it.where), idx) : <span className="chip where empty">{t('room.dropWhere')}</span>}</span>
                 </>}
               </div>
               <div className="preview" data-preview>{preview(it)}</div>
             </div>
           );
         })}
-        <div className={`add-zone ${hover?.drop === 'add' ? 'drop-hover' : ''}`} data-drop="add">Drop a WHAT chip here to add a question at the end</div>
+        <div className={`add-zone ${hover?.drop === 'add' ? 'drop-hover' : ''}`} data-drop="add">{t('room.dropWhat')}</div>
       </div>
       {drag && <div className={`ghost ${drag.cls}`} style={{ left: drag.x, top: drag.y }}>{drag.label}</div>}
     </>

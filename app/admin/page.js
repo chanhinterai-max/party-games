@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/components/api';
 import AccountPanel from '@/components/admin/AccountPanel';
+import HomeBlurbPanel from '@/components/admin/HomeBlurbPanel';
 import dynamic from 'next/dynamic';
 
 // v9: the heavy admin panels load on demand (after the account panel) → faster first paint of /admin
@@ -84,6 +85,8 @@ export default function Admin() {
       </section>
 
       <AccountPanel me={me} onChanged={(u) => { setMe(u); refresh(); }} />
+
+      <HomeBlurbPanel />
 
       <section className="panel" data-section="users">
         <h3>Advanced users</h3>

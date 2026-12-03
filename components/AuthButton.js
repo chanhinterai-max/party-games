@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from './api';
+import { useI18n } from '@/components/i18n/LanguageProvider';
 
 export default function AuthButton() {
+  const { t } = useI18n();
   const [user, setUser] = useState(undefined);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -16,7 +18,7 @@ export default function AuthButton() {
   }, [pathname]);
 
   if (user === undefined) return <span style={{ width: 70 }} />;
-  if (!user) return <Link className="auth-btn" href="/login">🔐 Login</Link>;
+  if (!user) return <Link className="auth-btn" href="/login">🔐 {t('nav.login')}</Link>;
 
   async function logout() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -32,11 +34,11 @@ export default function AuthButton() {
       </button>
       {open && (
         <div className="menu" role="menu">
-          <div className="who">Signed in as {user.role === 'admin' ? 'Admin' : 'Advanced player'}</div>
-          <Link href="/room">🎛️ Rooms & queue editor</Link>
-          <Link href="/me">👤 My profile</Link>
-          {user.role === 'admin' && <Link href="/admin">🛡️ Admin dashboard</Link>}
-          <button onClick={logout}>🚪 Log out</button>
+          <div className="who">{user.role === 'admin' ? t('nav.signedInAdmin') : t('nav.signedInAdvanced')}</div>
+          <Link href="/room">🎛️ {t('nav.rooms')}</Link>
+          <Link href="/me">👤 {t('nav.profile')}</Link>
+          {user.role === 'admin' && <Link href="/admin">🛡️ {t('nav.admin')}</Link>}
+          <button onClick={logout}>🚪 {t('nav.logout')}</button>
         </div>
       )}
     </>

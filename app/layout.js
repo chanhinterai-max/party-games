@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import './globals.css';
-import AuthButton from '@/components/AuthButton';
+import SiteHeader from '@/components/party/SiteHeader';
+import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 
 export const metadata = {
   title: 'Party Animal · Bring the Vibe',
@@ -14,15 +14,19 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet" />
+      </head>
       <body>
-        <div className="bg-glow" aria-hidden="true" />
-        <div className="app">
-          <header className="site-head">
-            <Link href="/" className="brand">🐾 Party Animal</Link>
-            <AuthButton />
-          </header>
-          <main>{children}</main>
-        </div>
+        <LanguageProvider>
+          <div className="bg-glow" aria-hidden="true" />
+          <div className="app">
+            <SiteHeader />
+            <main>{children}</main>
+          </div>
+        </LanguageProvider>
       </body>
     </html>
   );
