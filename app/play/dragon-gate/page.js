@@ -170,7 +170,7 @@ export default function DragonGate() {
             <b className="dg-coins-val" data-bankroll={bankroll}>{bankroll} 🪙{bankroll === DEFAULT_BANKROLL ? <small> {t('gate.default')}</small> : null}</b>
           </div>
           <input type="range" min={BANKROLL_MIN} max={BANKROLL_MAX} step={BANKROLL_STEP} value={bankroll} data-act="bankroll"
-            aria-label="{t('gate.coins')} per player" aria-valuetext={`${bankroll} coins`}
+            aria-label={t('gate.coins')} aria-valuetext={`${bankroll} coins`}
             onChange={(e) => { const v = cleanBankroll(Number(e.target.value)); setBankroll(v); try { localStorage.setItem(STORE_BANKROLL, String(v)); } catch {} }} />
           <div className="dg-coins-scale" aria-hidden="true"><span>{BANKROLL_MIN}</span><span>{BANKROLL_MAX}</span></div>
         </div>
@@ -354,7 +354,7 @@ export default function DragonGate() {
       {drinkSpin && (
         <div className="dg-controls" data-controls="drink-spin">
           <LuckWheel key={drinkSpin.seq} slices={drinkSpin.slices || g.drink?.slices} winner={drinkSpin.winner} kind="drink"
-            title="🍺 {t('gate.getDrinkHint')}" onDone={() => setDrinkSpin(null)}
+            title={`🍺 ${t('gate.getDrinkHint')}`} onDone={() => setDrinkSpin(null)}
             revealExtra={<>
               {g.drink?.all ? <span data-hint-drink>🥃 {t('gate.everyoneShot')}</span>
                 : g.drink ? <span data-hint-drink>🥃 {g.drink.shots > 1 ? t('gate.drinksShots', { name: g.drink.player, n: g.drink.shots }) : t('gate.drinksShot', { name: g.drink.player, n: g.drink.shots })}</span>
