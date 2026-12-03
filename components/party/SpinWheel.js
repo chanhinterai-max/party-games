@@ -34,6 +34,7 @@ export default function SpinWheel({
   const started = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const { t } = useI18n();
 
   const cruiseMs = reduced.current ? CRUISE_REDUCED_MS : CRUISE_MS;
 
