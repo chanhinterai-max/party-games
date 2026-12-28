@@ -1338,3 +1338,15 @@ body.fs-play .app {
 .share-qr-hint { margin: 0; font-size: 0.84rem; opacity: 0.85; text-align: center; }
 .share-qr-url { font-size: 0.82rem; color: #fde68a; word-break: break-all; text-align: center; }
 .small-btn.on { border-color: #fbbf24; background: rgba(251, 191, 36, 0.2); color: #fde68a; }
+
+/* ---- Nam Tao Pu Pla: winner choice + Drink & Choose (v19.3) ---- */
+.ntp-win-choices { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 10px; }
+.ntp-win-choices .btn { width: 100%; white-space: normal; }
+.ntp-choose-btn { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border: 0; font-weight: 800; }
+.ntp-choose {
+  margin-top: 10px; padding: 12px; border-radius: 16px;
+  background: rgba(251, 191, 36, 0.08); border: 1.5px solid rgba(251, 191, 36, 0.4);
+  display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center;
+}
+.ntp-choose-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.ntp-choose-player { min-height: 48px; font-weight: 800; overflow-wrap: anywhere; }
