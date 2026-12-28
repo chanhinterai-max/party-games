@@ -11,7 +11,7 @@ import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
 import { STORE_PLAYERS, loadPlayers, save } from '@/components/party/store';
-import { MIN_PLAYERS, MAX_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS, finalOrder } from '@/lib/nam-tao-pu-pla/engine';
+import { MIN_PLAYERS, MAX_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS, finalOrder, quickSeatNames } from '@/lib/nam-tao-pu-pla/engine';
 
 const NamTaoBoard = dynamic(() => import('@/components/nam-tao-pu-pla/NamTaoBoard'), { ssr: false });
 const NamTaoResults = dynamic(() => import('@/components/nam-tao-pu-pla/NamTaoResults'), { ssr: false });
@@ -53,6 +53,8 @@ export default function NamTaoPage() {
   const [finalState, setFinalState] = useState(null);
   const [phase, setPhase] = useState('setup');
   const [roundKey, setRoundKey] = useState(0);
+  const [mode, setMode] = useState('named'); // 'quick' (no names) | 'named' — Named stays the default setup
+  const [quickRounds, setQuickRounds] = useState(0); // Quick Start defaults to Endless
 
   const fs = useFullscreenPlay(phase === 'play');
   useOwnPlayer(host, setPlayers);
@@ -118,10 +120,21 @@ export default function NamTaoPage() {
     }
   }
 
+  function startQuick() {
+    fs.enterFs();
+    end.clear();
+    end.reset();
+    setGame({ quick: true, players: quickSeatNames(count), rounds: quickRounds });
+    setFinalState(null);
+    setRoundKey((k) => k + 1);
+    setPhase('play');
+    window.scrollTo(0, 0);
+  }
+
   const handleFinish = useCallback((st) => {
     setFinalState(st);
     setPhase('results');
-    if (game) end.finish({ order: finalOrder(st), room: game.room, ticket: game.ticket, players: game.players });
+    if (game && !game.quick) end.finish({ order: finalOrder(st), room: game.room, ticket: game.ticket, players: game.players });
     try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch { window.scrollTo(0, 0); }
   }, [game, end]);
 
@@ -133,7 +146,23 @@ export default function NamTaoPage() {
         fs={fs}
         SpinWheel={SpinWheel}
         onFinish={handleFinish}
+        onHome={() => { setGame(null); setFinalState(null); setPhase('setup'); }}
       />
+    );
+  }
+
+  if (phase === 'results' && game?.quick) {
+    return (
+      <>
+        <Top fs={fs} />
+        <div className="ntp-result win" data-quick-done style={{ textAlign: 'center' }}>
+          <div className="ntp-result-title">🎲 {t('ntp.quickDone')}</div>
+        </div>
+        <div className="section" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+          <button className="btn btn-primary" data-act="quick-again" onClick={startQuick}>🎲 {t('ntp.start')}</button>
+          <Link className="btn" href="/" data-act="quick-home">🏠 {t('nav.games')}</Link>
+        </div>
+      </>
     );
   }
 
@@ -156,7 +185,12 @@ export default function NamTaoPage() {
   return (
     <>
       <Top fs={fs} />
-      {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostNamTao')}</p>}
+      {host && mode === 'named' && <p className="host-note" data-host-note>🎛️ {t('setup.hostNamTao')}</p>}
+
+      <div className="ntp-mode-tabs" role="tablist" data-ntp-mode={mode}>
+        <button type="button" role="tab" className={`mode-btn ${mode === 'quick' ? 'on' : ''}`} aria-selected={mode === 'quick'} data-mode="quick" onClick={() => setMode('quick')}>⚡ {t('ntp.quickStart')}</button>
+        <button type="button" role="tab" className={`mode-btn ${mode === 'named' ? 'on' : ''}`} aria-selected={mode === 'named'} data-mode="named" onClick={() => setMode('named')}>👥 {t('ntp.namedPlayers')}</button>
+      </div>
 
       <div className="section">
         <div className="label">{t('ntp.playersCount')}: <b data-count-val>{count}</b></div>
@@ -184,10 +218,10 @@ export default function NamTaoPage() {
             <button
               key={r}
               type="button"
-              className={`mode-btn ${rounds === r ? 'on' : ''}`}
+              className={`mode-btn ${(mode === 'quick' ? quickRounds : rounds) === r ? 'on' : ''}`}
               data-rounds={r}
-              aria-pressed={rounds === r}
-              onClick={() => setRounds(r)}
+              aria-pressed={(mode === 'quick' ? quickRounds : rounds) === r}
+              onClick={() => (mode === 'quick' ? setQuickRounds(r) : setRounds(r))}
             >
               {r === 0 ? `∞ ${t('ntp.endless')}` : t('ntp.roundsEach', { n: r })}
             </button>
@@ -195,7 +229,7 @@ export default function NamTaoPage() {
         </div>
       </div>
 
-      <div className="section">
+      {mode === 'named' && <div className="section">
         <div className="label">{t('setup.whosPlaying')}</div>
         <div className="ntp-player-list">
           {players.slice(0, count).map((p, i) => (
@@ -212,12 +246,13 @@ export default function NamTaoPage() {
             />
           ))}
         </div>
-      </div>
+      </div>}
 
-      {error && <div className="error" role="alert">{error}</div>}
+      {mode === 'quick' && <p className="ntp-hint" data-quick-hint>{t('ntp.quickHint')}</p>}
+      {error && mode === 'named' && <div className="error" role="alert">{error}</div>}
 
       <div className="section">
-        <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>
+        <button className="btn btn-primary" data-act="start" disabled={busy} onClick={mode === 'quick' ? startQuick : start}>
           {busy ? t('setup.starting') : `🎲 ${t('ntp.start')}`}
         </button>
       </div>

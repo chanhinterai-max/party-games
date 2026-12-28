@@ -1350,3 +1350,28 @@ body.fs-play .app {
 }
 .ntp-choose-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .ntp-choose-player { min-height: 48px; font-weight: 800; overflow-wrap: anywhere; }
+
+/* ---- Nam Tao Pu Pla Quick Start (v19.4) ---- */
+.ntp-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.ntp-mode-tabs .mode-btn { padding: 10px 8px; font-weight: 800; white-space: normal; }
+.qs-turn-seat {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%; font-weight: 900; font-size: 1.1rem;
+  background: #f59e0b; color: #1a0b2e; border: 2px solid #fde68a;
+}
+.qs-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.qs-wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.qs-wheels.single { grid-template-columns: minmax(0, 200px); justify-content: center; }
+.qs-wheel { display: flex; flex-direction: column; align-items: center; }
+.qs-wheel-label { font-size: 0.8rem; font-weight: 800; color: #fde68a; margin-bottom: 2px; }
+.qs-stop { min-width: 180px; }
+.qs-locked { font-size: 1.15rem; font-weight: 900; color: #fde68a; }
+.qs-ring { width: min(260px, 72vw); height: auto; display: block; }
+.qs-seat-win circle { animation: qsPulse 0.8s ease-in-out infinite alternate; }
+@keyframes qsPulse { from { filter: drop-shadow(0 0 2px #fff); } to { filter: drop-shadow(0 0 12px #fde68a); } }
+.qs-hop-count { font-size: 1.6rem; font-weight: 900; color: #fff; margin-top: -6px; }
+.qs-badge {
+  font-size: 1.2rem; font-weight: 900; text-align: center; padding: 10px 16px; border-radius: 14px;
+  background: linear-gradient(135deg, #ef4444, #f59e0b); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.4);
+}
+.qs-point { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
