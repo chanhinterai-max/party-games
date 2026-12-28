@@ -13,7 +13,7 @@ import {
 
 export default function SpinWheel({
   slices, winnerId, onDone, title, subtitle, kind = 'luck', className = '',
-  autoStart = true, revealPrefix = '', revealExtra = null, revealAside = null, children, attrs = {}, autoScroll = true,
+  autoStart = true, revealPrefix = '', revealExtra = null, revealAside = null, revealContent = null, revealClass = '', children, attrs = {}, autoScroll = true,
 }) {
   const uid = useId().replace(/:/g, '');
   const list = layoutLabels(sliceArcs(slices));
@@ -234,9 +234,13 @@ export default function SpinWheel({
       )}
 
       {revealing && win && (
-        <button type="button" className="wheel-reveal" data-wheel-reveal data-wheel-result onClick={dismiss}>
-          <span className="wheel-reveal-words">{revealPrefix}<b>{win.label}</b></span>
-          {revealExtra}
+        <button type="button" className={`wheel-reveal ${revealClass}`} data-wheel-reveal data-wheel-result onClick={dismiss}>
+          {revealContent ? revealContent(win) : (
+            <>
+              <span className="wheel-reveal-words">{revealPrefix}<b>{win.label}</b></span>
+              {revealExtra}
+            </>
+          )}
         </button>
       )}
       {revealing && win && revealAside ? <div className="wheel-reveal-aside" data-wheel-reveal-aside>{revealAside}</div> : null}

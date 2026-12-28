@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { t as tCore } from '@/lib/i18n/index.js';
+import PartyFx from './PartyFx';
 
 // Quick Start dual wheels (direction + seat count) paired with a round-table seat ring.
 // Stages: cruise → slowing → locked (wheels show result) → hops (ring animation) → done (badge + Next).
@@ -132,7 +133,7 @@ export function SeatRing({ n, rollerSeat, dir, count, hop, winnerSeat, stage, yo
   );
 }
 
-export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null, penThai = null }) {
+export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null, penThai = null, bottomsUp = false, stampText = null }) {
   const { t } = useI18n();
   const [stage, setStage] = useState('cruise');
   const [hop, setHop] = useState(0);
@@ -209,14 +210,34 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
       )}
       <SeatRing n={n} rollerSeat={rollerSeat} dir={locked ? spin.dir : null} count={spin.count} hop={stage === 'done' ? spin.count : hop} winnerSeat={spin.seat} stage={stage} youLabel={t('ntp.you')} />
       {stage === 'hops' && hop > 0 && <div className="qs-hop-count" data-qs-hop>{hop}{hop === spin.count ? '!' : ''}</div>}
-      {stage === 'done' && (
+      {stage === 'done' && (() => {
+        const fire = !!bottomsUp;
+        return (
         <>
-          <div className="qs-badge" data-qs-badge role="status">🍺 {badge}{penaltyText ? <small className="qs-badge-pen"> · {penaltyText}</small> : null}<ThaiPronounceButton text={`${badgeThai}${penaltyText ? ` · ${penThai || ''}` : ''}`} /></div>
-          <button type="button" className="btn btn-primary" data-act="qs-next" onClick={onDone}>
+          <div className={`qs-badge qs-spot ${fire ? 'fire' : 'sip'}`} data-qs-badge data-drinker-spotlight={fire ? 'bottoms' : 'sip'} role="status">
+            <PartyFx count={fire ? 26 : 14} fiery={fire} />
+            <div className="qs-spot-dir" data-spot-dir={twoPlayers ? 'across' : spin.dir}>
+              {twoPlayers ? (
+                <b className="qs-spot-big">↔️</b>
+              ) : spin.dir === 'left' ? (
+                <><b className="qs-spot-arrow">←</b><b className="qs-spot-big">{spin.count}</b></>
+              ) : (
+                <><b className="qs-spot-big">{spin.count}</b><b className="qs-spot-arrow">→</b></>
+              )}
+              <span className="qs-spot-label">{twoPlayers ? t('ntp.acrossDrinks') : `${spin.dir === 'left' ? t('ntp.left') : t('ntp.right')}`}</span>
+            </div>
+            <div className="qs-spot-who">🍺 {badge}</div>
+            <div className="qs-spot-pen-row">
+              {penaltyText && <span className={`ntp-pen-stamp tone-${fire ? 'fire' : 'sip'} qs-badge-pen`} data-spot-penalty>{stampText || penaltyText}</span>}
+              <ThaiPronounceButton text={`${badgeThai}${penaltyText ? ` · ${penThai || ''}` : ''}`} />
+            </div>
+          </div>
+          <button type="button" className="btn btn-primary qs-next-big" data-act="qs-next" onClick={onDone}>
             {spinNo < spinTotal ? `${t('ntp.nextSpin')} →` : `${t('ntp.nextRoller')} →`}
           </button>
         </>
-      )}
+        );
+      })()}
     </div>
   );
 }

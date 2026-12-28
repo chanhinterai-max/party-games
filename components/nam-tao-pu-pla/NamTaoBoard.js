@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import PartyFx from './PartyFx';
 import { t as tCore, romanizeThai } from '@/lib/i18n/index.js';
 import { tk } from '@/lib/i18n/index.js';
 import StarBadge from '@/components/party/StarBadge';
@@ -47,6 +48,18 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const [scoreOpen, setScoreOpen] = useState(false);
   const [rollId, setRollId] = useState(0);
   const timerRef = useRef(null);
+  // v20.0: brief punchy confirmation after Drink & Choose picks a drinker
+  const [chooseFlash, setChooseFlash] = useState(null);
+  const flashTimer = useRef(null);
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+  function pickDrinker(nm) {
+    if (chooseFlash) return;
+    setChooseFlash(nm);
+    flashTimer.current = setTimeout(() => {
+      setState((st) => assignDrink(st, nm));
+      setChooseFlash(null);
+    }, 950);
+  }
   const finishedRef = useRef(false);
 
   const roller = rollerName(state);
@@ -160,7 +173,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                 <button
                   key={sym}
                   type="button"
-                  className={`ntp-cell ${on ? 'on' : ''} ${hits ? 'won' : ''}`}
+                  className={`ntp-cell ${on ? 'on' : ''} ${hits ? `won hit-${Math.min(hits, 3)}` : ''}`}
                   data-symbol={sym}
                   aria-pressed={on}
                   disabled={state.phase !== 'pick'}
@@ -181,29 +194,52 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           )}
           {spinning && <p className="ntp-hint ntp-shaking-text">🥣 {t('ntp.shaking')}</p>}
 
-          {state.phase === 'result' && (
-            <div className={`ntp-result ${state.matches === 0 ? 'miss' : `win m${state.matches}`}`} data-result={state.matches} role="status">
-              {state.matches === 0 ? (
-                <>
-                  <div className="ntp-result-title">😿 {t('ntp.noMatch')}</div>
-                  <div className="ntp-result-sub">{quick ? t('ntp.rollerDrinksQuick') : t('ntp.rollerDrinks', { name: roller })} 🍺<ThaiPronounceButton text={resultThai} /></div>
-                </>
-              ) : state.matches >= 3 ? (
-                <>
-                  <div className="ntp-result-title ntp-jackpot" data-triple-jackpot>💎🎉 {t('ntp.tripleJackpot')}</div>
-                  <div className="ntp-result-sub" data-penalty-sub data-spins="0">🥛 {quick ? t('ntp.tripleAllQuick') : t('ntp.tripleAll', { name: roller })}<ThaiPronounceButton text={resultThai} /></div>
-                </>
-              ) : (
-                <>
-                  <div className="ntp-result-title">
-                    {state.matches === 1 ? `🎉 ${t('ntp.match1')}` : `🔥 ${t('ntp.match2')}`}
+          {state.phase === 'result' && (() => {
+            const m = state.matches;
+            const tier = m >= 3 ? 3 : m;
+            const rollerLabel = quick ? t('ntp.seatN', { n: rollerIndex(state) + 1 }) : roller;
+            const stamp = tier === 0
+              ? t('ntp.stampSip')
+              : tier === 1
+                ? (pen.sips === 1 && !pen.bottomsUp ? t('ntp.stampSpinSip') : `🎡 ${t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}`)
+                : tier === 2
+                  ? (pen.bottomsUp && state.spinsTotal === 2 ? t('ntp.stampDouble') : `⚡ ${t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}`)
+                  : t('ntp.stampTriple');
+            const stampTone = tier === 0 ? 'sip' : tier === 1 && !pen.bottomsUp ? 'spin' : 'fire';
+            return (
+            <div className={`ntp-result ntp-hero h${tier} ${m === 0 ? 'miss' : `win m${m}`}`} data-result={m} data-hit-hero={tier} role="status">
+              {tier >= 2 && <PartyFx count={tier === 3 ? 30 : 22} fiery={tier === 3} />}
+              {tier === 3 && <span className="ntp-holo" aria-hidden="true" />}
+              <div className="ntp-hero-main">
+                <div className="ntp-hit-stamp" data-hit-stamp={tier} aria-label={`${tier}`}>
+                  {tier === 2 && <span className="ntp-stamp-flame" aria-hidden="true">🔥</span>}
+                  {tier === 3 && <span className="ntp-stamp-flame" aria-hidden="true">💎</span>}
+                  <b>×{tier}</b>
+                </div>
+                <div className="ntp-hero-text">
+                  {tier === 0 ? (
+                    <div className="ntp-result-title">😿 {t('ntp.noMatch')}</div>
+                  ) : tier === 3 ? (
+                    <div className="ntp-result-title ntp-jackpot" data-triple-jackpot>🎉 {t('ntp.tripleJackpot')}</div>
+                  ) : (
+                    <div className="ntp-result-title">{tier === 1 ? `🎉 ${t('ntp.match1')}` : `🔥 ${t('ntp.match2')}`}</div>
+                  )}
+                  <div className={`ntp-pen-stamp tone-${stampTone}`} data-pen-stamp={stampTone} {...(tier === 0 ? {} : { 'data-penalty-sub': '', 'data-spins': tier === 3 ? 0 : state.spinsTotal })}>
+                    <span>{stamp}</span>
+                    <ThaiPronounceButton text={resultThai} />
                   </div>
-                  <div className="ntp-result-sub" data-penalty-sub data-spins={state.spinsTotal}>🎡 {t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}<ThaiPronounceButton text={resultThai} /></div>
-                </>
-              )}
-              {state.matches === 0 || state.matches >= 3 ? (
+                  <div className="ntp-result-sub ntp-hero-who" data-hero-who>
+                    {tier === 0
+                      ? <>👉 <b>{quick ? t('ntp.rollerDrinksQuick') : t('ntp.rollerDrinks', { name: roller })}</b></>
+                      : tier === 3
+                        ? <b>{quick ? t('ntp.tripleAllQuick') : t('ntp.tripleAll', { name: roller })}</b>
+                        : <span className="ntp-hero-roller">{quick ? '' : `🎲 ${rollerLabel}`}</span>}
+                  </div>
+                </div>
+              </div>
+              {m === 0 || m >= 3 ? (
                 <button type="button" className="btn btn-primary" data-act="continue-result" onClick={() => setState((s) => continueFromResult(s))}>
-                  {quick || state.matches >= 3 ? `${t('ntp.nextRoller')} →` : `${t('ntp.nextTurn')} →`}
+                  {quick || m >= 3 ? `${t('ntp.nextRoller')} →` : `${t('ntp.nextTurn')} →`}
                 </button>
               ) : (
                 <div className="ntp-win-choices">
@@ -216,7 +252,8 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
         </>
       )}
 
@@ -234,6 +271,8 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           prev={state.spinWinners}
           penaltyText={penText}
           penThai={penTh}
+          bottomsUp={!!pen.bottomsUp}
+          stampText={pen.bottomsUp ? t('ntp.stampBottoms') : pen.sips === 1 ? t('ntp.stampSip') : t('ntp.stampSipsN', { n: pen.sips })}
           onDone={() => setState((s) => finishQuickSpin(s))}
         />
       )}
@@ -254,8 +293,17 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             winnerId={state.pendingWinner}
             title={<>🎯 {t('ntp.wheelTitle', { name: roller })}</>}
             kind="namtao"
-            revealPrefix="🍺 "
-            revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penTk })}</span>}
+            revealPrefix=""
+            revealClass={`ntp-spot ${pen.bottomsUp ? 'fire' : 'sip'}`}
+            revealContent={(win) => (
+              <span className={`ntp-spot-card ${pen.bottomsUp ? 'fire' : 'sip'}`} data-drinker-spotlight={pen.bottomsUp ? 'bottoms' : 'sip'}>
+                <PartyFx count={pen.bottomsUp ? 26 : 14} fiery={pen.bottomsUp} />
+                <span className="ntp-spot-avatar"><Face name={win.label} emoji="🍺" size={64} /></span>
+                <span className="ntp-spot-name" data-spot-name>{win.label}</span>
+                <span className="ntp-spot-drinks">{t('ntp.drinksStamp')}</span>
+                <span className={`ntp-pen-stamp tone-${pen.bottomsUp ? 'fire' : 'sip'}`} data-wheel-penalty>{pen.bottomsUp ? t('ntp.stampBottoms') : pen.sips === 1 ? t('ntp.stampSip') : t('ntp.stampSipsN', { n: pen.sips })}</span>
+              </span>
+            )}
             revealAside={<ThaiPronounceButton text={wheelThai(state.pendingWinner)} />}
             onDone={() => setState((s) => finishSpin(s))}
             attrs={{ 'data-ntp-spin': true }}
@@ -263,6 +311,15 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
         </div>
       )}
 
+      {state.phase === 'choose' && chooseFlash && (
+        <div className={`ntp-choose-flash ${pen.bottomsUp ? 'fire' : 'sip'}`} data-choose-flash role="status">
+          <PartyFx count={pen.bottomsUp ? 26 : 16} fiery={pen.bottomsUp} />
+          <div className="ntp-spot-avatar">{quick ? <span className="qs-turn-seat big" aria-hidden="true">{state.players.indexOf(chooseFlash) + 1}</span> : <Face name={chooseFlash} emoji="🍺" size={72} />}</div>
+          <div className="ntp-spot-name">{quick ? t('ntp.seatN', { n: state.players.indexOf(chooseFlash) + 1 }) : chooseFlash}</div>
+          <div className="ntp-spot-drinks">{t('ntp.drinksStamp')}</div>
+          <div className={`ntp-pen-stamp tone-${pen.bottomsUp ? 'fire' : 'sip'}`}>{pen.bottomsUp ? t('ntp.stampBottoms') : pen.sips === 1 ? t('ntp.stampSip') : t('ntp.stampSipsN', { n: pen.sips })}</div>
+        </div>
+      )}
       {state.phase === 'choose' && (
         <div className="ntp-choose" data-ntp-choose data-pick-no={(state.picksDone || 0) + 1} data-pick-total={state.matches}>
           <div className="ntp-result-title">🍺 {quick ? t('ntp.pointTitle') : t('ntp.chooseTitle', { name: roller })}</div>
@@ -279,7 +336,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
               <SeatRing n={state.players.length} rollerSeat={rollerIndex(state)} dir={null} count={0} hop={0} winnerSeat={-1} stage="point" youLabel={t('ntp.you')} />
               <div className="ntp-choose-grid">
                 {state.players.map((nm, i) => (i === rollerIndex(state) ? null : (
-                  <button key={nm} type="button" className="btn ntp-choose-player" data-choose-player={nm} onClick={() => setState((s) => assignDrink(s, nm))}>
+                  <button key={nm} type="button" className="btn ntp-choose-player" data-choose-player={nm} onClick={() => pickDrinker(nm)}>
                     {t('ntp.seatN', { n: i + 1 })} <span aria-hidden="true">🍺</span>
                   </button>
                 )))}
@@ -288,7 +345,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           ) : (
           <div className="ntp-choose-grid">
             {candidates.map((n) => (
-              <button key={n} type="button" className="btn ntp-choose-player" data-choose-player={n} onClick={() => setState((s) => assignDrink(s, n))}>
+              <button key={n} type="button" className="btn ntp-choose-player" data-choose-player={n} onClick={() => pickDrinker(n)}>
                 {n} <span aria-hidden="true">🍺</span>
               </button>
             ))}
