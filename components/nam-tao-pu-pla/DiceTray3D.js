@@ -96,10 +96,12 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
         d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
       }
       // re-separate any dice the clamp pushed together
-      for (let k = 0; k < 6; k++) for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) resolvePair(S.dice[a], S.dice[b], size);
-      for (const d of S.dice) {
-        d.x = Math.max(12 + half, Math.min(w - 12 - half, d.x));
-        d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
+      for (let k = 0; k < 8; k++) {
+        for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) resolvePair(S.dice[a], S.dice[b], size);
+        for (const d of S.dice) {
+          d.x = Math.max(12 + half, Math.min(w - 12 - half, d.x));
+          d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
+        }
       }
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
