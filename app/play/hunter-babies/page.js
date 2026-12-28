@@ -7,6 +7,7 @@ import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
 import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import { t as tCore } from '@/lib/i18n/index.js';
 import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
@@ -55,7 +56,7 @@ function makeDefaultRows(count, saved) {
 
 export default function HunterBabiesPage() {
   useNoSelect();
-  const { t, tx, err } = useI18n();
+  const { t, tx, err, langs } = useI18n();
   const [count, setCount] = useState(2);
   const [durationSec, setDurationSec] = useState(ROUND_DURATION);
   const [players, setPlayers] = useState(() => makeDefaultRows(2, null));
@@ -110,7 +111,7 @@ export default function HunterBabiesPage() {
   async function start() {
     setError('');
     const filled = players.slice(0, count).map((p, i) => ({
-      name: (p.name || '').trim() || t('hunter.playerDefault', { n: i + 1 }),
+      name: ((p.name || '').trim() || tCore('hunter.playerDefault', [langs[0]], { n: i + 1 })).slice(0, 24),
       gender: p.gender || (i % 2 === 0 ? 'female' : 'male'),
       animalId: p.animalId || HUNTER_ANIMALS[i % HUNTER_ANIMALS.length].id,
     }));
