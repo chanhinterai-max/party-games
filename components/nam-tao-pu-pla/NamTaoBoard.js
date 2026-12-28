@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
-import { t as tCore } from '@/lib/i18n/index.js';
+import { t as tCore, romanizeThai } from '@/lib/i18n/index.js';
 import { tk } from '@/lib/i18n/index.js';
 import StarBadge from '@/components/party/StarBadge';
 import { Face } from '@/components/party/pics';
@@ -34,7 +34,15 @@ const WHEEL_COLORS = ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#f
 
 export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const quick = !!game.quick;
-  const { t } = useI18n();
+  const { t, langs } = useI18n();
+  // v19.9 exception: the 6 icon tiles keep the inline English pronunciation of their Thai name.
+  const tileName = (sym) => {
+    const list = langs || [];
+    if (!list.includes('th')) return t(`ntp.sym.${sym}`);
+    const thName = tCore(`ntp.sym.${sym}`, ['th']);
+    const pron = romanizeThai(thName);
+    return list.map((l) => (l === 'th' ? `${thName} (${pron})` : tCore(`ntp.sym.${sym}`, [l]))).filter((x, i, a) => a.indexOf(x) === i).join(' / ');
+  };
   const [state, setState] = useState(() => createNamTaoGame({ players: game.players, rounds: game.rounds }));
   const [scoreOpen, setScoreOpen] = useState(false);
   const [rollId, setRollId] = useState(0);
@@ -160,7 +168,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                   style={{ '--cell': SYMBOL_COLORS[sym].bg }}
                 >
                   <SymbolIcon symbol={sym} size={62} />
-                  <span className="ntp-cell-name">{t(`ntp.sym.${sym}`)}</span>
+                  <span className="ntp-cell-name" data-tile-name>{tileName(sym)}</span>
                   {on && <span className="ntp-pick-badge" aria-hidden="true">✓</span>}
                   {hits > 0 && <span className="ntp-hit-badge" data-hits={hits}>×{hits}</span>}
                 </button>
