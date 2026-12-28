@@ -1056,7 +1056,8 @@ body.fs-play .app {
 }
 .row-tight { display: inline-flex; align-items: center; gap: 6px; }
 .icon-btn.compact { padding: 4px 9px; font-size: 0.82rem; min-height: 30px; }
-.fs-btn { font-size: 0.95rem; line-height: 1; }
+.fs-btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.hunter-timer { white-space: nowrap; }
 
 /* ---- Hunter & Babies v18.1 Full-Screen Arena & Duration Slider ---- */
 .hunter-dur-head {

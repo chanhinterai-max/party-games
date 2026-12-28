@@ -145,17 +145,17 @@ function drawPlayerHUDs(ctx, state, labels) {
   const anchorFor = (idx) => {
     if (playerCount === 2) {
       return idx === 0
-        ? { x: W / 2, y: 66, rot: Math.PI }
+        ? { x: W / 2, y: 72, rot: Math.PI }
         : { x: W / 2, y: H - 24, rot: 0 };
     }
     if (playerCount === 3) {
-      if (idx === 0) return { x: W / 2, y: 66, rot: Math.PI };
+      if (idx === 0) return { x: W / 2, y: 72, rot: Math.PI };
       if (idx === 1) return { x: W - 70, y: H - 26, rot: -0.18 };
       return { x: 70, y: H - 26, rot: 0.18 };
     }
     // 4P corners (keep top HUDs below floating timer pill)
-    if (idx === 0) return { x: W * 0.24, y: 66, rot: Math.PI };
-    if (idx === 1) return { x: W * 0.76, y: 66, rot: Math.PI };
+    if (idx === 0) return { x: W * 0.24, y: 72, rot: Math.PI };
+    if (idx === 1) return { x: W * 0.76, y: 72, rot: Math.PI };
     if (idx === 2) return { x: W * 0.24, y: H - 24, rot: 0 };
     return { x: W * 0.76, y: H - 24, rot: 0 };
   };
