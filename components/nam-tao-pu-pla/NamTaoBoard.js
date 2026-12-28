@@ -5,7 +5,7 @@ import FullscreenButton from '@/components/party/FullscreenButton';
 import StarBadge from '@/components/party/StarBadge';
 import { Face } from '@/components/party/pics';
 import SymbolIcon, { SYMBOL_COLORS } from './SymbolIcon';
-import DiceTray from './DiceTray';
+import DiceTray3D from './DiceTray3D';
 import QuickSpin, { SeatRing } from './QuickSpin';
 import {
   SYMBOLS,
@@ -23,6 +23,7 @@ import {
   finishSpin,
   endGame,
   rollerIndex,
+  winPenalty,
   startQuickSpin,
   finishQuickSpin,
 } from '@/lib/nam-tao-pu-pla/engine';
@@ -32,7 +33,8 @@ const WHEEL_COLORS = ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#f
 export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const quick = !!game.quick;
   const { t } = useI18n();
-  const [state, setState] = useState(() => createNamTaoGame({ players: game.players, rounds: game.rounds }));
+  const [state, setState] = useState(() => createNamTaoGame({ players: game.players, rounds: game.rounds, penaltyMode: game.penaltyMode }));
+  const [scoreOpen, setScoreOpen] = useState(false);
   const [rollId, setRollId] = useState(0);
   const timerRef = useRef(null);
   const finishedRef = useRef(false);
@@ -42,6 +44,22 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const total = totalTurns(state);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  // v19.5: lock page scroll while the active board is mounted.
+  useEffect(() => {
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow, html.style.overscrollBehavior, body.style.overscrollBehavior];
+    html.style.overflow = 'hidden'; body.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none'; body.style.overscrollBehavior = 'none';
+    try { window.scrollTo(0, 0); } catch {}
+    return () => {
+      [html.style.overflow, body.style.overflow, html.style.overscrollBehavior, body.style.overscrollBehavior] = prev;
+    };
+  }, []);
+
+  const mult = state.penaltyMode === 'multiplier';
+  const pen = winPenalty(state);
+  const penText = pen.bottomsUp ? t('ntp.bottomsUp') : pen.sips === 1 ? t('ntp.sip1') : t('ntp.sipsN', { n: pen.sips });
 
   useEffect(() => {
     if (state.phase === 'over' && !finishedRef.current) {
@@ -73,16 +91,17 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const showDice = state.phase === 'rolling' || state.phase === 'result' || state.phase === 'wheel' || state.phase === 'choose';
 
   return (
-    <div className="ntp-board" data-namtao-board data-quick={quick ? '1' : '0'} data-phase={state.phase} data-roller={roller} data-matches={state.phase === 'result' || state.phase === 'wheel' ? state.matches : ''}>
+    <div className="ntp-board ntp-locked" data-namtao-board data-penalty-mode={state.penaltyMode} data-quick={quick ? '1' : '0'} data-phase={state.phase} data-roller={roller} data-matches={state.phase === 'result' || state.phase === 'wheel' ? state.matches : ''}>
       <div className="ntp-topbar">
         <span className="ntp-round" data-round>
           {state.rounds > 0 ? t('ntp.roundOf', { n: round, total: state.rounds }) : t('ntp.roundN', { n: round })}
           <small> · {Math.min(state.turn + 1, Number.isFinite(total) ? total : state.turn + 1)}{Number.isFinite(total) ? `/${total}` : ''}</small>
         </span>
         <span className="row-tight">
+          {!quick && <button type="button" className="icon-btn compact" data-act="open-score" aria-label={t('ntp.scoreboard')} onClick={() => setScoreOpen(true)}>📊</button>}
           <FullscreenButton fs={fs} compact />
-          <button type="button" className="icon-btn compact" data-act="end-game" onClick={() => { if (quick && onHome) onHome(); else setState((s) => endGame(s)); }}>
-            {quick ? `🏠 ${t('ntp.endHome')}` : `🏁 ${t('ntp.endGame')}`}
+          <button type="button" className="icon-btn compact ntp-end-btn" data-act="end-game" aria-label={quick ? t('ntp.endHome') : t('ntp.endGame')} title={quick ? t('ntp.endHome') : t('ntp.endGame')} onClick={() => { if (quick && onHome) onHome(); else setState((s) => endGame(s)); }}>
+            {quick ? '🏠' : '🏁'} <span className="ntp-end-label">{t('ntp.endShort')}</span>
           </button>
         </span>
       </div>
@@ -98,10 +117,14 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
 
       {state.phase !== 'wheel' && (
         <>
-          <DiceTray
+          <DiceTray3D
             rollId={rollId}
             dice={state.dice}
             rolling={state.phase === 'rolling'}
+            armed={state.phase === 'pick' && !!state.pick}
+            onShakeRoll={onRoll}
+            prompt={t('ntp.dragShake')}
+            moreHint={t('ntp.shakeMore')}
             highlight={!spinning && showDice ? state.pick : null}
             onSettled={handleSettled}
           />
@@ -131,12 +154,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           </div>
 
           {state.phase === 'pick' && (
-            <>
-              <p className="ntp-hint">{state.pick ? t('ntp.tapRoll') : t('ntp.tapPick')}</p>
-              <button type="button" className="btn btn-primary ntp-roll-btn" data-act="roll" disabled={!state.pick} onClick={onRoll}>
-                🥣 {t('ntp.shakeRoll')}
-              </button>
-            </>
+            <p className="ntp-hint" data-pick-hint>{state.pick ? `👆 ${t('ntp.dragShake')}` : t('ntp.tapPick')}</p>
           )}
           {spinning && <p className="ntp-hint ntp-shaking-text">🥣 {t('ntp.shaking')}</p>}
 
@@ -152,7 +170,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                   <div className="ntp-result-title">
                     {state.matches === 1 ? `🎉 ${t('ntp.match1')}` : state.matches === 2 ? `🔥 ${t('ntp.match2')}` : `💎 ${t('ntp.match3')}`}
                   </div>
-                  <div className="ntp-result-sub">{t('ntp.spinTimes', { n: state.matches })}</div>
+                  <div className="ntp-result-sub" data-penalty-sub>{mult ? `🎡 ${t('ntp.oneSpinPenalty', { p: penText })}` : t('ntp.spinTimes', { n: state.matches })}</div>
                 </>
               )}
               {state.matches === 0 ? (
@@ -174,6 +192,9 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
         </>
       )}
 
+      {(state.phase === 'wheel' || state.phase === 'choose') && (
+        <div className="ntp-overlay" data-ntp-overlay={state.phase}>
+          <div className="ntp-overlay-card">
       {state.phase === 'wheel' && quick && state.pendingQuick && (
         <QuickSpin
           key={`${state.turn}-${state.spinsDone}`}
@@ -183,6 +204,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           spinNo={state.spinsDone + 1}
           spinTotal={state.spinsTotal}
           prev={state.spinWinners}
+          penaltyText={mult ? penText : null}
           onDone={() => setState((s) => finishQuickSpin(s))}
         />
       )}
@@ -204,7 +226,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             title={<>🎯 {t('ntp.wheelTitle', { name: roller })}</>}
             kind="namtao"
             revealPrefix="🍺 "
-            revealExtra={<span className="ntp-wheel-sip"> {t('ntp.drinksSip')}</span>}
+            revealExtra={<span className="ntp-wheel-sip"> {mult ? penText : t('ntp.drinksSip')}</span>}
             onDone={() => setState((s) => finishSpin(s))}
             attrs={{ 'data-ntp-spin': true }}
           />
@@ -212,10 +234,10 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
       )}
 
       {state.phase === 'choose' && (
-        <div className="ntp-choose" data-ntp-choose data-pick-no={(state.picksDone || 0) + 1} data-pick-total={state.matches}>
+        <div className="ntp-choose" data-ntp-choose data-pick-no={(state.picksDone || 0) + 1} data-pick-total={mult ? 1 : state.matches}>
           <div className="ntp-result-title">🍺 {quick ? t('ntp.pointTitle') : t('ntp.chooseTitle', { name: roller })}</div>
           <div className="ntp-wheel-progress" data-choose-progress>
-            {t('ntp.chooseOf', { i: (state.picksDone || 0) + 1, n: state.matches })}
+            {mult ? `🍺 ${penText}` : t('ntp.chooseOf', { i: (state.picksDone || 0) + 1, n: state.matches })}
           </div>
           {(state.chosenDrinks || []).length > 0 && (
             <p className="ntp-wheel-prev" data-chosen-drinks>
@@ -245,7 +267,14 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
         </div>
       )}
 
-      {!quick && <details className="ntp-score" data-scoreboard>
+          </div>
+        </div>
+      )}
+
+      {!quick && scoreOpen && (
+        <div className="ntp-overlay" data-ntp-overlay="score" onClick={() => setScoreOpen(false)}>
+          <div className="ntp-overlay-card" onClick={(e) => e.stopPropagation()}>
+      <details open className="ntp-score" data-scoreboard>
         <summary>📊 {t('ntp.scoreboard')}</summary>
         <div className="ntp-score-grid">
           {state.players.map((n) => {
@@ -257,11 +286,16 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                 <span>🎯 {s.matches}</span>
                 <span>💎 {s.triples}</span>
                 <span>🔥 {s.bestStreak}</span>
+                {mult && <span data-bottoms={s.bottoms || 0}>🥛 {t('ntp.bottomsUp')}: <b>{s.bottoms || 0}</b></span>}
               </div>
             );
           })}
         </div>
-      </details>}
+      </details>
+          <button type="button" className="btn btn-primary" data-act="close-score" onClick={() => setScoreOpen(false)}>{t('ntp.close')}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

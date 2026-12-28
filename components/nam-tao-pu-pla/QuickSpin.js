@@ -130,7 +130,7 @@ export function SeatRing({ n, rollerSeat, dir, count, hop, winnerSeat, stage, yo
   );
 }
 
-export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone }) {
+export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null }) {
   const { t } = useI18n();
   const [stage, setStage] = useState('cruise');
   const [hop, setHop] = useState(0);
@@ -203,7 +203,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
       {stage === 'hops' && hop > 0 && <div className="qs-hop-count" data-qs-hop>{hop}{hop === spin.count ? '!' : ''}</div>}
       {stage === 'done' && (
         <>
-          <div className="qs-badge" data-qs-badge role="status">🍺 {badge}</div>
+          <div className="qs-badge" data-qs-badge role="status">🍺 {badge}{penaltyText ? <small className="qs-badge-pen"> · {penaltyText}</small> : null}</div>
           <button type="button" className="btn btn-primary" data-act="qs-next" onClick={onDone}>
             {spinNo < spinTotal ? `${t('ntp.nextSpin')} →` : `${t('ntp.nextRoller')} →`}
           </button>

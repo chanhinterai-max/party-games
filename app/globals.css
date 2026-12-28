@@ -1375,3 +1375,61 @@ body.fs-play .app {
   background: linear-gradient(135deg, #ef4444, #f59e0b); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.4);
 }
 .qs-point { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+
+/* ---- v19.5 locked single-screen Nam Tao board ---- */
+.ntp-board.ntp-locked {
+  position: fixed; inset: 0; z-index: 5;
+  height: 100dvh; max-height: 100dvh; width: 100%;
+  overflow: hidden; touch-action: none; overscroll-behavior: none;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: max(env(safe-area-inset-top, 0px), 10px) max(10px, env(safe-area-inset-right, 0px)) max(env(safe-area-inset-bottom, 0px), 8px) max(10px, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+  background: var(--bg, #0b0614);
+}
+.ntp-locked .ntp-topbar { flex: 0 0 auto; }
+.ntp-locked .ntp-turn { flex: 0 0 auto; padding: 4px 12px; }
+.ntp-locked .ntp-turn-text b { font-size: 1.15rem; }
+.ntp-locked .ntp-tray { flex: 1 1 0; height: auto; min-height: 120px; max-height: 34dvh; touch-action: none; cursor: grab; transition: box-shadow .2s; }
+.ntp-locked .ntp-tray.armed { box-shadow: inset 0 0 0 3px #fde047, inset 0 0 0 7px #4a2a10, 0 0 22px rgba(253, 224, 71, 0.45); }
+.ntp-locked .ntp-mat { flex: 0 0 auto; gap: 6px; padding: 6px; }
+.ntp-locked .ntp-cell { min-height: 0; height: clamp(58px, 11.5dvh, 96px); }
+.ntp-locked .ntp-cell .ntp-icon { width: clamp(34px, 7dvh, 62px) !important; height: clamp(34px, 7dvh, 62px) !important; }
+.ntp-locked .ntp-cell-name { font-size: 0.78rem; }
+.ntp-locked .ntp-hint { flex: 0 0 auto; margin: 0; text-align: center; }
+.ntp-locked .ntp-result { flex: 0 0 auto; padding: 8px 10px; }
+.ntp-locked .ntp-win-choices { margin-top: 6px; gap: 6px; }
+.ntp-locked .ntp-win-choices .btn, .ntp-locked .ntp-result .btn { padding-top: 8px; padding-bottom: 8px; }
+.ntp-tray-prompt {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.55); color: #fde68a; font-weight: 800; font-size: 0.85rem;
+  pointer-events: none; animation: ntpPrompt 1.4s ease-in-out infinite;
+}
+.ntp-tray-prompt.more { color: #fff; background: rgba(220, 38, 38, 0.75); }
+@keyframes ntpPrompt { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+.ntp-overlay {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 2, 12, 0.78); padding: 10px;
+  overflow: hidden; touch-action: none;
+}
+.ntp-overlay-card {
+  width: min(420px, 100%); max-height: calc(100dvh - 20px); overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px;
+  border-radius: 20px; padding: 10px;
+  background: #160b26; border: 1.5px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+.ntp-overlay .qs-ring { width: min(220px, 30dvh); }
+.ntp-overlay .ntp-choose { margin-top: 0; }
+.ntp-penalty-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ntp-penalty-opt { display: flex; flex-direction: column; gap: 4px; padding: 10px 8px; white-space: normal; text-align: center; }
+.ntp-penalty-opt small { font-weight: 600; opacity: 0.85; font-size: 0.74rem; line-height: 1.25; }
+.qs-badge-pen { font-size: 0.95rem; }
+
+/* v19.5 iPhone: compact End/Home button never clips, even in bilingual mode */
+.ntp-locked .ntp-topbar { min-width: 0; }
+.ntp-locked .ntp-topbar .ntp-round { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ntp-locked .ntp-end-btn { flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; max-width: 46vw; padding-left: 8px; padding-right: 8px; }
+.ntp-locked .ntp-end-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lang-bi .ntp-locked .ntp-end-btn { font-size: 0.78rem; }
