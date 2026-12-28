@@ -13,7 +13,7 @@ import {
 
 export default function SpinWheel({
   slices, winnerId, onDone, title, subtitle, kind = 'luck', className = '',
-  autoStart = true, revealPrefix = '', revealExtra = null, children, attrs = {},
+  autoStart = true, revealPrefix = '', revealExtra = null, children, attrs = {}, autoScroll = true,
 }) {
   const uid = useId().replace(/:/g, '');
   const list = layoutLabels(sliceArcs(slices));
@@ -126,6 +126,7 @@ export default function SpinWheel({
 
   // Keep the countdown / TAP TO STOP / held result on screen at phone height.
   useEffect(() => {
+    if (!autoScroll) return undefined; // v18.3: Hunter results stay at the top
     if (phase !== 'cruise' && phase !== 'reveal') return undefined;
     const id = requestAnimationFrame(() => {
       const el = document.querySelector(
@@ -134,7 +135,7 @@ export default function SpinWheel({
       el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(id);
-  }, [phase]);
+  }, [phase, autoScroll]);
 
   return (
     <section
@@ -236,7 +237,6 @@ export default function SpinWheel({
         <button type="button" className="wheel-reveal" data-wheel-reveal data-wheel-result onClick={dismiss}>
           <span className="wheel-reveal-words">{revealPrefix}<b>{win.label}</b></span>
           {revealExtra}
-          <small className="wheel-tap-continue">👆 {t('gate.tapContinue')}</small>
         </button>
       )}
       {children}

@@ -2,7 +2,7 @@
 import StarWheel from '@/components/party/StarWheel';
 
 // v12b: the end-of-game wheel slot every game page renders (see useEndWheel). Nothing until the server has spun.
-export default function EndWheel({ end, label }) {
+export default function EndWheel({ end, label, autoScroll = true }) {
   if (!end?.wheel) return null;
-  return <StarWheel key={end.wheel.winner + (end.wheel.slices?.length || 0)} wheel={end.wheel} label={end.wheel.label || label} />;
+  return <StarWheel key={end.wheel.winner + (end.wheel.slices?.length || 0)} wheel={end.wheel} label={end.wheel.label || label} autoScroll={autoScroll} />;
 }

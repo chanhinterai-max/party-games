@@ -7,7 +7,7 @@ import { starLabel } from '@/lib/i18n/index.js';
 const COLORS = ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#ff6b6b', '#ffd166', '#4dd4ac', '#c77dff', '#f78c6b'];
 const TAG = { dare1: '🔥', dare2: '🔥', dare3: '🔥', chicken: '🐔', place1: '🥇', place2: '🥈', place3: '🥉' };
 
-export default function StarWheel({ wheel, label = 'Party Star', onDone }) {
+export default function StarWheel({ wheel, label = 'Party Star', onDone, autoScroll = true }) {
   const { t, langs } = useI18n();
   const raw = wheel?.slices || [];
   if (!raw.length || !wheel?.winner) return null;
@@ -23,6 +23,7 @@ export default function StarWheel({ wheel, label = 'Party Star', onDone }) {
       className="star-wheel"
       revealPrefix={t('star.nextReveal', { label: shown })}
       attrs={{ 'data-star-wheel': true }}
+      autoScroll={autoScroll}
     >
       <ul className="wheel-legend" data-no-pct>
         {slices.map((a) => (

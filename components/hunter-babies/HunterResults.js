@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import StarBadge from '@/components/party/StarBadge';
@@ -12,6 +13,16 @@ export default function HunterResults({ game, results, end, busy, onAgain, onPla
   const { rows, winners, drinkers, instantDrinkers } = results;
   const hasWinner = winners.length > 0;
   const lead = hasWinner ? rows.find((r) => r.name === winners[0]) : null;
+
+  // v18.3: stay at the top of the results — never auto-scroll down to the spinning wheel.
+  useEffect(() => {
+    const toTop = () => {
+      try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch { window.scrollTo(0, 0); }
+    };
+    toTop();
+    const ids = [requestAnimationFrame(toTop), setTimeout(toTop, 60), setTimeout(toTop, 250)];
+    return () => { cancelAnimationFrame(ids[0]); clearTimeout(ids[1]); clearTimeout(ids[2]); };
+  }, []);
 
   return (
     <div className="hunter-results" data-hunter-results>
@@ -79,7 +90,7 @@ export default function HunterResults({ game, results, end, busy, onAgain, onPla
         })}
       </div>
 
-      <EndWheel end={end} label={game.star?.label} />
+      <EndWheel end={end} label={game.star?.label} autoScroll={false} />
       {hasWinner && <Confetti />}
 
       <div className="section row">

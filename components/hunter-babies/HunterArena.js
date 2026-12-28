@@ -800,6 +800,8 @@ export default function HunterArena({ game, onFinish }) {
         stageRef.current.setAttribute('data-frenzy-banner', state.frenzyBannerTimer > 0 ? '1' : '0');
         stageRef.current.setAttribute('data-weapon', state.hunter.weapon);
         stageRef.current.setAttribute('data-rescues', String(totalRescues));
+        const rescuePos = state.players.flatMap((p) => p.rescues.map((r) => `${p.index}:${Math.round(r.x)},${Math.round(r.y)}`)).join(';');
+        stageRef.current.setAttribute('data-rescue-pos', rescuePos);
         stageRef.current.setAttribute('data-hunter-pos', `${Math.round(state.hunter.x)},${Math.round(state.hunter.y)}`);
       }
 
