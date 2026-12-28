@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 
@@ -11,9 +12,56 @@ const GAME_KEYS = {
 
 export default function Home({ games, blurb }) {
   const { t, homeBlurb, bi } = useI18n();
+  const [refreshing, setRefreshing] = useState(false);
   const text = homeBlurb(blurb);
+
+  // Keep the URL tidy after a cache-busting PWA refresh
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('_r')) {
+        u.searchParams.delete('_r');
+        window.history.replaceState({}, '', u.pathname + (u.search || '') + (u.hash || ''));
+      }
+    } catch {}
+  }, []);
+
+  async function handleRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {}
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set('_r', String(Date.now()));
+      window.location.replace(u.toString());
+    } catch {
+      window.location.reload();
+    }
+  }
+
   return (
     <>
+      <div className="home-refresh-row">
+        <button
+          type="button"
+          className={`icon-btn compact home-refresh-btn ${refreshing ? 'spinning' : ''}`}
+          data-act="home-refresh"
+          aria-label={t('home.refresh')}
+          title={t('home.refresh')}
+          onClick={handleRefresh}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>{t('home.refresh')}</span>
+        </button>
+      </div>
       <header className="hero">
         <h1>{t('brand.name')}</h1>
         <p className="tagline">{t('home.tagline')}</p>

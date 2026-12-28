@@ -1126,3 +1126,20 @@ body.fs-play .app {
   -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
+
+/* ---- Home PWA Refresh Button (v18.2) ---- */
+.home-refresh-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 -8px;
+}
+.home-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  opacity: 0.86;
+}
+.home-refresh-btn:hover { opacity: 1; }
+.home-refresh-btn.spinning svg { animation: spin360 0.7s linear infinite; }
+@keyframes spin360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
