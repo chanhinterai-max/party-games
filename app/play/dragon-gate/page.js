@@ -36,7 +36,7 @@ function Top({ right, fs }) {
   <div className="topbar" style={{ marginTop: 8 }}>
     <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
     <h2>🃏 {t('game.gate')}</h2>
-    <span className="row-tight">{fs && <FullscreenButton fs={fs} compact />}{right || null}</span>
+    <span className="row-tight">{(fs && !right) && <FullscreenButton fs={fs} compact />}{right || null}</span>
   </div>
   );
 }

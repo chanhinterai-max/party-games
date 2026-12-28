@@ -26,7 +26,6 @@ import useEndWheel from '@/components/party/useEndWheel';
 import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
-import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { tk } from '@/lib/i18n/index.js';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
@@ -231,7 +230,7 @@ export default function TruthOrDare() {
         <div className="topbar" style={{ marginTop: 8 }}>
           <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
           <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
-          <span className="row-tight"><FullscreenButton fs={fs} compact /><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
+          <span className="row-tight"><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
         </div>
         <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
         {reveal && lc && <div className="closed-banner">🐔 {reveal.player}: {lc.emoji} {tx(reveal.text)}</div>}
@@ -280,7 +279,7 @@ export default function TruthOrDare() {
       <div className="topbar" style={{ marginTop: 8 }}>
         <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
         <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
-        <span className="row-tight"><FullscreenButton fs={fs} compact /><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
+        <span className="row-tight"><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
       </div>
       <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
       <div className="heat" data-heat={Math.round(heat * 100)} aria-label={`Heat: ${room.drawn || 0} of ${room.total} turns played`}>

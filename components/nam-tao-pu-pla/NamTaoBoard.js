@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { tk } from '@/lib/i18n/index.js';
-import FullscreenButton from '@/components/party/FullscreenButton';
 import StarBadge from '@/components/party/StarBadge';
 import { Face } from '@/components/party/pics';
 import SymbolIcon, { SYMBOL_COLORS } from './SymbolIcon';
@@ -103,7 +102,6 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
         </span>
         <span className="row-tight">
           {!quick && <button type="button" className="icon-btn compact" data-act="open-score" aria-label={t('ntp.scoreboard')} onClick={() => setScoreOpen(true)}>📊</button>}
-          <FullscreenButton fs={fs} compact />
           <button type="button" className="icon-btn compact ntp-end-btn" data-act="end-game" aria-label={quick ? t('ntp.endHome') : t('ntp.endGame')} title={quick ? t('ntp.endHome') : t('ntp.endGame')} onClick={() => { if (quick && onHome) onHome(); else setState((s) => endGame(s)); }}>
             {quick ? '🏠' : '🏁'} <span className="ntp-end-label">{t('ntp.endShort')}</span>
           </button>

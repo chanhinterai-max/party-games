@@ -1456,3 +1456,5 @@ body.lang-bi .ntp-locked .ntp-cell-name { font-size: 0.68rem; line-height: 1.15;
 body.lang-bi .ntp-locked .ntp-hint { font-size: 0.85rem; line-height: 1.2; }
 body.lang-bi .ntp-locked .ntp-win-choices .btn, body.lang-bi .ntp-locked .ntp-result .btn { padding-top: 6px; padding-bottom: 6px; line-height: 1.15; }
 .ntp-locked .ntp-cell-name, .ntp-locked .ntp-result-sub, .ntp-locked .ntp-result-title { overflow-wrap: anywhere; }
+/* v19.8: keep Thai pronunciation in lowercase inside uppercase labels */
+html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="th"] .badge { text-transform: none; }
