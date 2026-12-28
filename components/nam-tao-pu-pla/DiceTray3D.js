@@ -79,9 +79,29 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
       tray.setAttribute('data-tray-travel', S.travel.toFixed(1));
     };
 
+    // v19.5: the tray flexes (result panel appears, rotation, viewport changes) — keep physics bounds in sync
+    // and pull dice back inside so they are never clipped by the tray edge.
+    const syncSize = () => {
+      const w = tray.clientWidth, h = tray.clientHeight;
+      if (!w || !h) return;
+      if (w === S.W && h === S.H) return;
+      S.W = w; S.H = h;
+      const size = Math.round(Math.min(w / 4.3, h / 2.6, 74));
+      S.size = size;
+      const half = size / 2;
+      for (const d of S.dice) {
+        d.size = size;
+        d.x = Math.max(12 + half, Math.min(w - 12 - half, d.x));
+        d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
+      }
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(tray);
+
     const loop = (now) => {
       const dt = Math.min(0.034, (now - last) / 1000);
       last = now;
+      syncSize();
       const results = rollingRef.current ? diceRef.current : null;
       if (results && S.pendingRoll && S.mode !== 'coast' && S.mode !== 'done') {
         S.pendingRoll = false;
@@ -104,7 +124,7 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
       raf.current = requestAnimationFrame(loop);
     };
     raf.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf.current);
+    return () => { cancelAnimationFrame(raf.current); ro?.disconnect(); };
   }, []);
 
   // Static display of a finished roll / reset for next pick
