@@ -232,7 +232,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             title={<>🎯 {t('ntp.wheelTitle', { name: roller })}</>}
             kind="namtao"
             revealPrefix="🍺 "
-            revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penText })}</span>}
+            revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penText.replace(/!$/, '') })}</span>}
             onDone={() => setState((s) => finishSpin(s))}
             attrs={{ 'data-ntp-spin': true }}
           />

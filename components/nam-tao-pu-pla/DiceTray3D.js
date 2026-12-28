@@ -72,7 +72,7 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
         const cube = el.firstChild;
         if (cube) {
           // airborne dice grow toward the camera: ~1.35× at the apex of the final table bounce
-          const scale = 1 + Math.min(0.38, lift / 380);
+          const scale = 1 + Math.min(0.35, lift / 400); // ≈1.35× at the apex
           if (scale > maxScale) maxScale = scale;
           el.setAttribute('data-die-scale', scale.toFixed(3));
           cube.style.transform = `scale(${scale}) rotateZ(${d.rz}deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
