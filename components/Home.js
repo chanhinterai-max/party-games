@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ShareQr from '@/components/party/ShareQr';
 import { getDailyQuote } from '@/lib/daily-quotes';
+import { withThaiPronunciation } from '@/lib/i18n/thai-pronounce.js';
 
 const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
@@ -81,7 +82,7 @@ export default function Home({ games, blurb }) {
           <span className="daily-quote-label">✨ {t('home.quoteOfDay')}</span>
           {quote && (
             <p className="daily-quote-text">
-              {quoteLangs.map((l) => <span key={l} lang={l === 'zh' ? 'zh-Hant' : l} className={`dq-${l}`}>{quote[l]}</span>)}
+              {quoteLangs.map((l) => <span key={l} lang={l === 'zh' ? 'zh-Hant' : l} className={`dq-${l}`}>{l === 'th' ? withThaiPronunciation(quote[l]) : quote[l]}</span>)}
             </p>
           )}
         </div>

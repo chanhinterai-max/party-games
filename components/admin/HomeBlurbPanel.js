@@ -20,7 +20,7 @@ export default function HomeBlurbPanel() {
       <label className="field">中文 (optional)
         <textarea className="input" name="home-blurb-zh" maxLength={d.max || 200} rows={3} value={d.zh || ''} onChange={(e) => setD({ ...d, zh: e.target.value })} />
       </label>
-      <label className="field">ไทย (optional)
+      <label className="field">ไทย (thai) (optional)
         <textarea className="input" name="home-blurb-th" maxLength={d.max || 200} rows={3} value={d.th || ''} onChange={(e) => setD({ ...d, th: e.target.value })} />
       </label>
       {msg && <p className={msg.startsWith('Saved') || msg.startsWith('Reset') ? 'ok' : 'error'}>{msg}</p>}

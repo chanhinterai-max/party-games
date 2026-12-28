@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import { tk } from '@/lib/i18n/index.js';
 import FullscreenButton from '@/components/party/FullscreenButton';
 import StarBadge from '@/components/party/StarBadge';
 import { Face } from '@/components/party/pics';
@@ -60,7 +61,9 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   // v19.7 unified rule: 1 match → 1×1 sip, 2 matches → 2× bottoms up, 3 matches → everyone except the roller bottoms up.
   const pen = winPenalty(state);
   const penText = pen.bottomsUp ? t('ntp.bottomsUpLong') : pen.sips === 1 ? t('ntp.sip1') : t('ntp.sipsN', { n: pen.sips });
-  const eachText = state.matches === 2 ? t('ntp.eachPen', { p: penText }) : penText;
+  // nested translations are passed as tk(...) so each language is resolved separately (no double bilingual join)
+  const penTk = pen.bottomsUp ? tk('ntp.bottomsUpLong') : pen.sips === 1 ? tk('ntp.sip1') : tk('ntp.sipsN', { n: pen.sips });
+  const eachTk = state.matches === 2 ? tk('ntp.eachPen', { p: penTk }) : penTk;
 
   useEffect(() => {
     if (state.phase === 'over' && !finishedRef.current) {
@@ -176,7 +179,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                   <div className="ntp-result-title">
                     {state.matches === 1 ? `🎉 ${t('ntp.match1')}` : `🔥 ${t('ntp.match2')}`}
                   </div>
-                  <div className="ntp-result-sub" data-penalty-sub data-spins={state.spinsTotal}>🎡 {t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachText })}</div>
+                  <div className="ntp-result-sub" data-penalty-sub data-spins={state.spinsTotal}>🎡 {t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}</div>
                 </>
               )}
               {state.matches === 0 || state.matches >= 3 ? (
@@ -232,7 +235,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             title={<>🎯 {t('ntp.wheelTitle', { name: roller })}</>}
             kind="namtao"
             revealPrefix="🍺 "
-            revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penText.replace(/!$/, '') })}</span>}
+            revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penTk })}</span>}
             onDone={() => setState((s) => finishSpin(s))}
             attrs={{ 'data-ntp-spin': true }}
           />

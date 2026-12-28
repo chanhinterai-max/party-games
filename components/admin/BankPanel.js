@@ -17,7 +17,7 @@ const I18nPair = ({ edit, setEdit, add, setAdd, prefix = '' }) => {
   return (
     <div className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
       <input className="input" placeholder="中文 (optional)" name={`${prefix}zh`} value={src.zh || ''} onChange={(e) => set('zh', e.target.value)} />
-      <input className="input" placeholder="ไทย (optional)" name={`${prefix}th`} value={src.th || ''} onChange={(e) => set('th', e.target.value)} />
+      <input className="input" placeholder="ไทย (thai) (optional)" name={`${prefix}th`} value={src.th || ''} onChange={(e) => set('th', e.target.value)} />
     </div>
   );
 };
@@ -68,7 +68,7 @@ export default function BankPanel() {
                     <I18nPair edit={edit} setEdit={setEdit} prefix="who-edit-" />
                     <div className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
                       <input className="input" placeholder="標籤 中文 (optional)" name="who-edit-zhLabel" value={edit.zhLabel || ''} onChange={(e) => setEdit({ ...edit, zhLabel: e.target.value })} />
-                      <input className="input" placeholder="ป้าย ไทย (optional)" name="who-edit-thLabel" value={edit.thLabel || ''} onChange={(e) => setEdit({ ...edit, thLabel: e.target.value })} />
+                      <input className="input" placeholder="ป้าย ไทย (pai thai) (optional)" name="who-edit-thLabel" value={edit.thLabel || ''} onChange={(e) => setEdit({ ...edit, thLabel: e.target.value })} />
                     </div>
                     <button className="small-btn good" onClick={() => save('who', w.id, { label: edit.label, text: edit.text, zh: edit.zh, th: edit.th, zhLabel: edit.zhLabel, thLabel: edit.thLabel })}>Save</button>
                   </div>
@@ -90,7 +90,7 @@ export default function BankPanel() {
             <I18nPair add={add} setAdd={setAdd} prefix="who-add-" />
             <div className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
               <input className="input" placeholder="標籤 中文 (optional)" name="who-add-zhLabel" value={add.zhLabel || ''} onChange={(e) => setAdd({ ...add, zhLabel: e.target.value })} />
-              <input className="input" placeholder="ป้าย ไทย (optional)" name="who-add-thLabel" value={add.thLabel || ''} onChange={(e) => setAdd({ ...add, thLabel: e.target.value })} />
+              <input className="input" placeholder="ป้าย ไทย (pai thai) (optional)" name="who-add-thLabel" value={add.thLabel || ''} onChange={(e) => setAdd({ ...add, thLabel: e.target.value })} />
             </div>
             <button className="small-btn good" data-act="add-who" onClick={() => create({ kind: 'who', label: add.label, text: add.text, zh: add.zh, th: add.th, zhLabel: add.zhLabel, thLabel: add.thLabel })}>Add</button>
           </div>

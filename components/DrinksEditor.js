@@ -52,7 +52,7 @@ export default function DrinksEditor() {
         <label className="field" key={c.id}>{c.emoji} {c.name}
           <textarea className="input" name={`drinks-${c.id}`} value={drinks[c.id] || ''} onChange={(e) => setDrinks({ ...drinks, [c.id]: e.target.value })} />
           <textarea className="input" name={`drinks-${c.id}-zh`} placeholder="中文 (optional, same line order)" value={i18nLines[c.id]?.zh || ''} onChange={(e) => setI18nLines({ ...i18nLines, [c.id]: { ...(i18nLines[c.id] || {}), zh: e.target.value } })} />
-          <textarea className="input" name={`drinks-${c.id}-th`} placeholder="ไทย (optional, same line order)" value={i18nLines[c.id]?.th || ''} onChange={(e) => setI18nLines({ ...i18nLines, [c.id]: { ...(i18nLines[c.id] || {}), th: e.target.value } })} />
+          <textarea className="input" name={`drinks-${c.id}-th`} placeholder="ไทย (thai) (optional, same line order)" value={i18nLines[c.id]?.th || ''} onChange={(e) => setI18nLines({ ...i18nLines, [c.id]: { ...(i18nLines[c.id] || {}), th: e.target.value } })} />
         </label>
       ))}
       <button className="btn btn-primary" style={{ marginTop: 10 }} data-act="save-drinks" onClick={save}>Save drinks</button>

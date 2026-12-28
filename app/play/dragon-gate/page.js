@@ -9,6 +9,7 @@ import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
 import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import { tk } from '@/lib/i18n/index.js';
 import StarAnnounce from '@/components/party/StarAnnounce';
 import StarBadge from '@/components/party/StarBadge';
 import EndWheel from '@/components/party/EndWheel';
@@ -397,7 +398,7 @@ export default function DragonGate() {
                 <button type="button" className="small-btn" onClick={() => setBet(g.betMin)}>Min {g.betMin}</button>
                 {g.betMax > g.betMin && <button type="button" className="small-btn" onClick={() => setBet(clampBet(Math.floor(g.pot / 2), g.pot, coinsNow))}>{t('gate.halfPot')}</button>}
               </div>
-              <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-bet-cap={g.betMax}>{t('gate.maxBetIs', { n: g.betMax, what: coinsNow <= g.pot ? t('gate.allYourCoins') : t('gate.thePot') })}</p>
+              <p className="count" style={{ textAlign: 'center', margin: '6px 0 0' }} data-bet-cap={g.betMax}>{t('gate.maxBetIs', { n: g.betMax, what: coinsNow <= g.pot ? tk('gate.allYourCoins') : tk('gate.thePot') })}</p>
             </div>
           )}
           {highlow ? (
@@ -474,13 +475,13 @@ export default function DragonGate() {
       {g.phase === 'result' && !spinning && (
         <div className="dg-controls" data-controls="result">
           {g.sips?.all && <div className="dg-sips" data-sips="all" role="status">🍻 {t('gate.tableToast')}. {real ? t('gate.paysNothing', { name: g.current }) : t('gate.paysNCoins', { name: g.current, n: 0 })}</div>}
-          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> {t('gate.takesSipsPays', { n: g.sips.count, what: real ? t('gate.paysNothingShort') : t('gate.zeroCoins') })}.</div>}
+          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> {t('gate.takesSipsPays', { n: g.sips.count, what: real ? tk('gate.paysNothingShort') : tk('gate.zeroCoins') })}.</div>}
           {real ? (
             <p className="count" style={{ textAlign: 'center' }} data-pay-x={g.payX ?? ''}>
               {g.luck && !g.sips ? `${g.luck.label}: ` : ''}
               {g.outcome === 'goal' ? t('gate.winsTable', { name: g.current })
                 : g.outcome === 'chicken' ? `🐔 ${t('gate.chickenSip')}`
-                : g.payX > 0 ? t('gate.paysToTable', { name: g.current, amount: timesBet(g.payX, t) })
+                : g.payX > 0 ? t('gate.paysToTable', { name: g.current, amount: timesBet(g.payX, tk) })
                 : !g.sips ? t('gate.paysNothing', { name: g.current }) : null}
             </p>
           ) : (<>

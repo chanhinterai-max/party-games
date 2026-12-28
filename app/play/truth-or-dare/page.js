@@ -28,6 +28,7 @@ import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
 import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import { tk } from '@/lib/i18n/index.js';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
 
 const STORE_LEVEL = 'partygames.tod.level';
@@ -355,7 +356,7 @@ export default function TruthOrDare() {
       <div className="level-switch">
         {LEVELS.map((l) => (
           <button key={l.id} className={`level ${l.id} ${pending === 'level' && room.level !== l.id ? 'is-pending' : ''}`} data-level={l.id} aria-pressed={room.level === l.id} disabled={busy}
-            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(`${t('level.flash', { level: `${l.emoji} ${t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}` })}`); } }}>
+            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(t('level.flash', { level: `${l.emoji} {lvl}`, lvl: tk(`level.${l.id === 'children' ? 'newbies' : l.id}`) })); } }}>
             <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
           </button>
         ))}
