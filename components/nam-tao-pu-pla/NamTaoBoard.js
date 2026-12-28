@@ -79,7 +79,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const penTh = pen.bottomsUp ? tCore('ntp.bottomsUpLong', TH) : pen.sips === 1 ? tCore('ntp.sip1', TH) : tCore('ntp.sipsN', TH, { n: pen.sips });
   const eachTh = state.matches === 2 ? tCore('ntp.eachPen', TH, { p: penTh }) : penTh;
   const resultThai = state.matches === 0
-    ? `${tCore('ntp.noMatch', TH)} ${quick ? tCore('ntp.rollerDrinksQuick', TH) : tCore('ntp.rollerDrinks', TH, { name: roller })}`
+    ? (quick ? tCore('ntp.rollerDrinksQuick', TH) : `${tCore('ntp.noMatch', TH)} ${tCore('ntp.rollerDrinks', TH, { name: roller })}`)
     : state.matches >= 3
       ? `${tCore('ntp.tripleJackpot', TH)} ${quick ? tCore('ntp.tripleAllQuick', TH) : tCore('ntp.tripleAll', TH, { name: roller })}`
       : `${state.matches === 1 ? tCore('ntp.match1', TH) : tCore('ntp.match2', TH)} ${tCore('ntp.spinsPenalty', TH, { n: state.spinsTotal, p: eachTh })}`;

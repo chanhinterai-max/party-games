@@ -1490,3 +1490,6 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
   margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-size: clamp(1.1rem, 5vw, 1.45rem); font-weight: 900;
   line-height: 1.35; color: #1a0b2e; background: linear-gradient(135deg, #fde68a, #fbbf24); overflow-wrap: anywhere;
 }
+
+/* v19.9: named-player inputs shrink inside the 2-column grid (no horizontal overflow on phones) */
+.ntp-player-list .input { min-width: 0; width: 100%; }
