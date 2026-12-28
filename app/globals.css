@@ -1433,3 +1433,12 @@ body.fs-play .app {
 .ntp-locked .ntp-end-btn { flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; max-width: 46vw; padding-left: 8px; padding-right: 8px; }
 .ntp-locked .ntp-end-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.lang-bi .ntp-locked .ntp-end-btn { font-size: 0.78rem; }
+
+/* ---- v19.6 Home 是日金句 ---- */
+.daily-quote { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 8px; }
+.daily-quote-label {
+  display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 900; letter-spacing: 0.08em;
+  color: #1a0b2e; background: linear-gradient(135deg, #fde68a, #fbbf24); box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
+}
+.daily-quote-text { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 1.02rem; font-weight: 700; color: #fff7d6; line-height: 1.35; }
+.daily-quote-text .dq-zh { font-size: 1.08rem; }

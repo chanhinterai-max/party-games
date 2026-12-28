@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ShareQr from '@/components/party/ShareQr';
+import { getDailyQuote } from '@/lib/daily-quotes';
 
 const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
@@ -13,8 +14,18 @@ const GAME_KEYS = {
 };
 
 export default function Home({ games, blurb }) {
-  const { t, homeBlurb, bi } = useI18n();
+  const { t, homeBlurb, bi, langs } = useI18n();
+  // Show 是日金句 lines for the selected languages; always include Chinese if none selected.
+  const quoteLangs = Array.isArray(langs) && langs.length ? langs : ['zh'];
   const [refreshing, setRefreshing] = useState(false);
+  const [quote, setQuote] = useState(null);
+  // 是日金句: pick after mount so the UTC+8 date is current (and re-check every 10 min across midnight).
+  useEffect(() => {
+    const pick = () => setQuote(getDailyQuote(new Date()));
+    pick();
+    const id = setInterval(pick, 10 * 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
   const text = homeBlurb(blurb);
 
   // Keep the URL tidy after a cache-busting PWA refresh
@@ -66,7 +77,14 @@ export default function Home({ games, blurb }) {
       </div>
       <header className="hero">
         <h1>{t('brand.name')}</h1>
-        <p className="tagline">{t('home.tagline')}</p>
+        <div className="daily-quote" data-daily-quote={quote ? quote.index : ''}>
+          <span className="daily-quote-label">✨ {t('home.quoteOfDay')}</span>
+          {quote && (
+            <p className="daily-quote-text">
+              {quoteLangs.map((l) => <span key={l} lang={l === 'zh' ? 'zh-Hant' : l} className={`dq-${l}`}>{quote[l]}</span>)}
+            </p>
+          )}
+        </div>
         <span className="pill">👥 {t('home.pill')}</span>
       </header>
       <section className="grid" aria-label={t('home.games')}>
