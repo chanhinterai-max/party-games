@@ -263,6 +263,7 @@ function drawHunter(ctx, state) {
 
   // Eagle icon upright-ish along aim
   ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#ffffff';
   ctx.font = `${Math.round(hunterRadius * 1.15)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -301,6 +302,7 @@ function drawEntities(ctx, state) {
       ctx.arc(r.x, r.y, rescueRadius, 0, Math.PI * 2);
       ctx.fill();
 
+      ctx.fillStyle = '#ffffff';
       ctx.font = `${Math.round(rescueRadius * 1.25)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -333,6 +335,7 @@ function drawEntities(ctx, state) {
       ctx.fill();
       ctx.stroke();
 
+      ctx.fillStyle = '#ffffff';
       ctx.font = `${Math.round(babyRadius * 1.35)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -361,6 +364,7 @@ function drawEntities(ctx, state) {
     ctx.fill();
     ctx.stroke();
 
+    ctx.fillStyle = '#ffffff';
     ctx.font = `${Math.round(parentRadius * 1.25)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
