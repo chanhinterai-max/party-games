@@ -15,35 +15,39 @@ const FACE_OF = { gourd: 'front', crab: 'back', fish: 'right', tiger: 'left', ch
 
 // Cube rotation (rx, ry) that brings each face to the FRONT
 // (camera looks down the +z axis, so the result face is the one facing the viewer)
+// Fixed viewing tilt so settled dice read as real 3D cubes (result face in front + two side faces visible).
+export const VIEW_RX = -24;
+export const VIEW_RY = 30;
+
+// Cube rotation (rx, ry) that brings each result face to the viewer THROUGH the viewing tilt.
 const TOP_ROT = {
-  gourd: [0, 0],
+  gourd: [-180, -180],
   crab: [0, 180],
-  fish: [0, -90],
-  tiger: [0, 90],
-  chicken: [-90, 0],
-  prawn: [90, 0],
+  fish: [-180, 90],
+  tiger: [-180, -90],
+  chicken: [-90, -180],
+  prawn: [90, -180],
 };
 
 const D2R = Math.PI / 180;
 const mod360 = (a) => ((a % 360) + 360) % 360;
+const clampNum = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // Rotate vector by CSS transform rotateX(rx) rotateY(ry) rotateZ(rz) (applied right-to-left).
-function rotateVec([x, y, z], rx, ry, rz) {
-  let c = Math.cos(rz * D2R), s = Math.sin(rz * D2R);
-  [x, y] = [x * c - y * s, x * s + y * c];
-  c = Math.cos(ry * D2R); s = Math.sin(ry * D2R);
-  [x, z] = [x * c + z * s, -x * s + z * c];
-  c = Math.cos(rx * D2R); s = Math.sin(rx * D2R);
-  [y, z] = [y * c - z * s, y * s + z * c];
-  return [x, y, z];
-}
-
 const NORMAL = { front: [0, 0, 1], back: [0, 0, -1], right: [1, 0, 0], left: [-1, 0, 0], top: [0, -1, 0], bottom: [0, 1, 0] };
 
+function mul(A, B) { return A.map((r, i) => B[0].map((_, j) => r.reduce((acc, _, k) => acc + A[i][k] * B[k][j], 0))); }
+const RX = (a) => { a *= D2R; return [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]]; };
+const RY = (a) => { a *= D2R; return [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]]; };
+const RZ = (a) => { a *= D2R; return [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]]; };
+const mv = (M, [x, y, z]) => [M[0][0] * x + M[0][1] * y + M[0][2] * z, M[1][0] * x + M[1][1] * y + M[1][2] * z, M[2][0] * x + M[2][1] * y + M[2][2] * z];
+
+// Face most toward the camera after the viewing tilt + cube rotation (CSS applies transforms right-to-left).
 export function topFaceFor(rx, ry, rz) {
+  const M = [RX(VIEW_RX), RY(VIEW_RY), RX(rx), RY(ry), RZ(rz)].reduce((acc, m) => mul(acc, m), [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
   let best = null, bestZ = -Infinity;
   for (const sym of SYMBOLS) {
-    const v = rotateVec(NORMAL[FACE_OF[sym]], rx, ry, rz);
+    const v = mv(M, NORMAL[FACE_OF[sym]]);
     if (v[2] > bestZ) { bestZ = v[2]; best = sym; }
   }
   return best;
@@ -99,11 +103,11 @@ export default function DiceTray({ rollId = 0, dice = null, rolling = false, onS
         const el = dieRefs.current[i];
         const sh = shadowRefs.current[i];
         if (!el) return;
-        const lift = d.z;
+        const lift = Math.min(d.z, 70);
         el.style.width = `${d.size}px`;
         el.style.height = `${d.size}px`;
         el.style.setProperty('--s', `${d.size}px`);
-        el.style.transform = `translate3d(${d.x - d.size / 2}px, ${d.y - d.size / 2 - lift * 0.55}px, 0)`;
+        el.style.transform = `translate3d(${d.x - d.size / 2}px, ${d.y - d.size / 2 - lift * 0.38}px, 0)`;
         const cube = el.firstChild;
         if (cube) {
           const scale = 1 + lift / 420;
@@ -132,15 +136,15 @@ export default function DiceTray({ rollId = 0, dice = null, rolling = false, onS
         // Launch from the near edge of the tray, tossed toward the middle with a lively arc
         d.x = W * (0.22 + 0.28 * i) + (r() - 0.5) * 14;
         d.y = H * 0.86;
-        d.z = 40 + r() * 30;
+        d.z = 30 + r() * 20;
         d.vx = (r() - 0.5) * W * 1.1;
         d.vy = -(H * (1.25 + r() * 0.5));
-        d.vz = 260 + r() * 120;
+        d.vz = 200 + r() * 90;
         d.wx = (r() < 0.5 ? -1 : 1) * (620 + r() * 520);
         d.wy = (r() < 0.5 ? -1 : 1) * (560 + r() * 520);
         d.wz = (r() - 0.5) * 520;
         d.target = dice[i];
-        d.settleAt = 0.95 + i * 0.22; // staggered settle ~1.4–1.9s total
+        d.settleAt = 0.5 + i * 0.15; // staggered settle ~1.4–1.9s total
         d.settled = false;
         d.rest = 0;
       });
@@ -207,23 +211,38 @@ export default function DiceTray({ rollId = 0, dice = null, rolling = false, onS
         d.ry += d.wy * dt;
         d.rz += d.wz * dt;
 
-        // settle guidance: smoothly steer toward the target orientation (critically damped spring)
+        // Settle guidance: capture the live orientation + angular velocity when settling begins,
+        // then ease onto the exact target orientation of the fair result face along a Hermite curve
+        // (starts with the die's current spin, decelerates, rocks slightly, and lands cleanly — no snap).
         if (S.t >= d.settleAt) {
-          const [tx0, ty0] = TOP_ROT[d.target] || [0, 0];
-          const tx = nearestAngle(d.rx, tx0);
-          const ty = nearestAngle(d.ry, ty0);
-          const tz = nearestAngle(d.rz, 0);
-          const k = 42, c = 11.5;
-          d.wx += ((tx - d.rx) * k - d.wx * c) * dt;
-          d.wy += ((ty - d.ry) * k - d.wy * c) * dt;
-          d.wz += ((tz - d.rz) * k - d.wz * c) * dt;
-          // settle onto the floor
+          if (!d.guide) {
+            const [tx0, ty0] = TOP_ROT[d.target] || [0, 0];
+            const T = 0.72;
+            d.guide = {
+              T,
+              rx0: d.rx, ry0: d.ry, rz0: d.rz,
+              tx: nearestAngle(d.rx, tx0), ty: nearestAngle(d.ry, ty0), tz: nearestAngle(d.rz, 0),
+              // carry a little of the current spin into the curve, capped so it never overshoots wildly
+              mx: clampNum(d.wx * T, -140, 140), my: clampNum(d.wy * T, -140, 140), mz: clampNum(d.wz * T, -90, 90),
+            };
+          }
+          const g = d.guide;
+          const u = Math.min(1, (S.t - d.settleAt) / g.T);
+          const h10 = u * u * u - 2 * u * u + u;
+          const h01 = -2 * u * u * u + 3 * u * u;
+          d.rx = g.rx0 + h10 * g.mx + h01 * (g.tx - g.rx0);
+          d.ry = g.ry0 + h10 * g.my + h01 * (g.ty - g.ry0);
+          d.rz = g.rz0 + h10 * g.mz + h01 * (g.tz - g.rz0);
+          // small decaying rock near the end
+          if (u > 0.55 && u < 1) {
+            const rock = Math.sin((u - 0.55) / 0.45 * Math.PI * 2) * (1 - u) * 7;
+            d.rz += rock;
+          }
           if (d.z <= 0.5) d.vz = 0;
-          const slow = Math.hypot(d.vx, d.vy) < 14;
-          const aligned = Math.abs(tx - d.rx) < 0.6 && Math.abs(ty - d.ry) < 0.6 && Math.abs(tz - d.rz) < 0.8
-            && Math.abs(d.wx) < 8 && Math.abs(d.wy) < 8 && Math.abs(d.wz) < 8;
-          if (aligned && slow && d.z <= 0.5 && S.t > d.settleAt + 0.25) {
-            d.rx = tx; d.ry = ty; d.rz = tz;
+          d.vx *= Math.exp(-4 * dt);
+          d.vy *= Math.exp(-4 * dt);
+          if (u >= 1 && d.z <= 0.5) {
+            d.rx = g.tx; d.ry = g.ty; d.rz = g.tz;
             d.wx = d.wy = d.wz = 0;
             d.vx = d.vy = 0;
             d.settled = true;

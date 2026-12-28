@@ -1153,6 +1153,8 @@ body.fs-play .app {
 .ntp-player-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ntp-board { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; }
 .ntp-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ntp-topbar .icon-btn { white-space: nowrap; }
+.ntp-topbar .row-tight { flex: 0 0 auto; }
 .ntp-round {
   font-weight: 800; font-size: 0.9rem; color: #fde68a;
   background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.4);
@@ -1174,7 +1176,7 @@ body.fs-play .app {
 .ntp-tray {
   position: relative;
   width: 100%;
-  height: 190px;
+  height: 212px;
   border-radius: 26px;
   background: linear-gradient(145deg, #8a5a2b, #5b3516 55%, #7a4a20);
   padding: 0;
