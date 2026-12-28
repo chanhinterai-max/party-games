@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 
 // Quick Start dual wheels (direction + seat count) paired with a round-table seat ring.
 // Stages: cruise → slowing → locked (wheels show result) → hops (ring animation) → done (badge + Next).
@@ -130,7 +132,7 @@ export function SeatRing({ n, rollerSeat, dir, count, hop, winnerSeat, stage, yo
   );
 }
 
-export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null }) {
+export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null, penThai = null }) {
   const { t } = useI18n();
   const [stage, setStage] = useState('cruise');
   const [hop, setHop] = useState(0);
@@ -178,6 +180,12 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
     : spin.count === 1
       ? t(spin.dir === 'left' ? 'ntp.seatLeftDrinks' : 'ntp.seatRightDrinks')
       : t(spin.dir === 'left' ? 'ntp.seatsLeftDrinks' : 'ntp.seatsRightDrinks', { n: spin.count });
+  const TH = ['th'];
+  const badgeThai = twoPlayers
+    ? tCore('ntp.acrossDrinks', TH)
+    : spin.count === 1
+      ? tCore(spin.dir === 'left' ? 'ntp.seatLeftDrinks' : 'ntp.seatRightDrinks', TH)
+      : tCore(spin.dir === 'left' ? 'ntp.seatsLeftDrinks' : 'ntp.seatsRightDrinks', TH, { n: spin.count });
 
   return (
     <div className="qs-wrap" data-qs-spin data-stage={stage} data-dir={locked ? spin.dir : ''} data-count={locked ? spin.count : ''} data-seat={stage === 'done' ? spin.seat : ''} data-spin-no={spinNo} data-spin-total={spinTotal}>
@@ -203,7 +211,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
       {stage === 'hops' && hop > 0 && <div className="qs-hop-count" data-qs-hop>{hop}{hop === spin.count ? '!' : ''}</div>}
       {stage === 'done' && (
         <>
-          <div className="qs-badge" data-qs-badge role="status">🍺 {badge}{penaltyText ? <small className="qs-badge-pen"> · {penaltyText}</small> : null}</div>
+          <div className="qs-badge" data-qs-badge role="status">🍺 {badge}{penaltyText ? <small className="qs-badge-pen"> · {penaltyText}</small> : null}<ThaiPronounceButton text={`${badgeThai}${penaltyText ? ` · ${penThai || ''}` : ''}`} /></div>
           <button type="button" className="btn btn-primary" data-act="qs-next" onClick={onDone}>
             {spinNo < spinTotal ? `${t('ntp.nextSpin')} →` : `${t('ntp.nextRoller')} →`}
           </button>

@@ -1458,3 +1458,35 @@ body.lang-bi .ntp-locked .ntp-win-choices .btn, body.lang-bi .ntp-locked .ntp-re
 .ntp-locked .ntp-cell-name, .ntp-locked .ntp-result-sub, .ntp-locked .ntp-result-title { overflow-wrap: anywhere; }
 /* v19.8: keep Thai pronunciation in lowercase inside uppercase labels */
 html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="th"] .badge { text-transform: none; }
+
+/* v19.9 Thai pronunciation "?" button + popup */
+.thai-pron-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0 0 0 6px; border-radius: 50%;
+  font-size: 0.82rem; font-weight: 900; line-height: 1; vertical-align: middle; cursor: pointer;
+  color: #1a0b2e; background: linear-gradient(135deg, #fde68a, #fbbf24); border: 1.5px solid #fff7d6;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.45); text-transform: none;
+}
+.thai-pron-btn:active { transform: scale(0.94); }
+.thai-pron-overlay {
+  position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+  padding: max(env(safe-area-inset-top, 0px), 16px) 16px max(env(safe-area-inset-bottom, 0px), 16px);
+  background: rgba(8, 4, 20, 0.78); backdrop-filter: blur(3px);
+}
+.thai-pron-card {
+  width: min(92vw, 420px); max-height: 86dvh; overflow: auto; text-align: center;
+  padding: 14px 16px 18px; border-radius: 20px; color: #fff7d6;
+  background: linear-gradient(160deg, #2a1450, #160a2e); border: 2px solid #fbbf24;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(251, 191, 36, 0.25);
+}
+.thai-pron-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.thai-pron-title { font-weight: 900; font-size: 0.95rem; color: #fde68a; }
+.thai-pron-close {
+  width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1rem; cursor: pointer;
+}
+.thai-pron-thai { font-size: clamp(1.35rem, 6vw, 1.8rem); font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.thai-pron-roman {
+  margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-size: clamp(1.1rem, 5vw, 1.45rem); font-weight: 900;
+  line-height: 1.35; color: #1a0b2e; background: linear-gradient(135deg, #fde68a, #fbbf24); overflow-wrap: anywhere;
+}

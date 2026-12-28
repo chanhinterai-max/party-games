@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 import { tk } from '@/lib/i18n/index.js';
 import StarBadge from '@/components/party/StarBadge';
 import { Face } from '@/components/party/pics';
@@ -63,6 +65,17 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   // nested translations are passed as tk(...) so each language is resolved separately (no double bilingual join)
   const penTk = pen.bottomsUp ? tk('ntp.bottomsUpLong') : pen.sips === 1 ? tk('ntp.sip1') : tk('ntp.sipsN', { n: pen.sips });
   const eachTk = state.matches === 2 ? tk('ntp.eachPen', { p: penTk }) : penTk;
+
+  // v19.9: pure Thai text of the result + drinking call, for the ? pronunciation popup
+  const TH = ['th'];
+  const penTh = pen.bottomsUp ? tCore('ntp.bottomsUpLong', TH) : pen.sips === 1 ? tCore('ntp.sip1', TH) : tCore('ntp.sipsN', TH, { n: pen.sips });
+  const eachTh = state.matches === 2 ? tCore('ntp.eachPen', TH, { p: penTh }) : penTh;
+  const resultThai = state.matches === 0
+    ? `${tCore('ntp.noMatch', TH)} ${quick ? tCore('ntp.rollerDrinksQuick', TH) : tCore('ntp.rollerDrinks', TH, { name: roller })}`
+    : state.matches >= 3
+      ? `${tCore('ntp.tripleJackpot', TH)} ${quick ? tCore('ntp.tripleAllQuick', TH) : tCore('ntp.tripleAll', TH, { name: roller })}`
+      : `${state.matches === 1 ? tCore('ntp.match1', TH) : tCore('ntp.match2', TH)} ${tCore('ntp.spinsPenalty', TH, { n: state.spinsTotal, p: eachTh })}`;
+  const wheelThai = (winner) => `${winner} ${pen.sips === 1 && !pen.bottomsUp ? tCore('ntp.drinksSip', TH) : tCore('ntp.drinksPen', TH, { p: penTh })}`;
 
   useEffect(() => {
     if (state.phase === 'over' && !finishedRef.current) {
@@ -165,19 +178,19 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
               {state.matches === 0 ? (
                 <>
                   <div className="ntp-result-title">😿 {t('ntp.noMatch')}</div>
-                  <div className="ntp-result-sub">{quick ? t('ntp.rollerDrinksQuick') : t('ntp.rollerDrinks', { name: roller })} 🍺</div>
+                  <div className="ntp-result-sub">{quick ? t('ntp.rollerDrinksQuick') : t('ntp.rollerDrinks', { name: roller })} 🍺<ThaiPronounceButton text={resultThai} /></div>
                 </>
               ) : state.matches >= 3 ? (
                 <>
                   <div className="ntp-result-title ntp-jackpot" data-triple-jackpot>💎🎉 {t('ntp.tripleJackpot')}</div>
-                  <div className="ntp-result-sub" data-penalty-sub data-spins="0">🥛 {quick ? t('ntp.tripleAllQuick') : t('ntp.tripleAll', { name: roller })}</div>
+                  <div className="ntp-result-sub" data-penalty-sub data-spins="0">🥛 {quick ? t('ntp.tripleAllQuick') : t('ntp.tripleAll', { name: roller })}<ThaiPronounceButton text={resultThai} /></div>
                 </>
               ) : (
                 <>
                   <div className="ntp-result-title">
                     {state.matches === 1 ? `🎉 ${t('ntp.match1')}` : `🔥 ${t('ntp.match2')}`}
                   </div>
-                  <div className="ntp-result-sub" data-penalty-sub data-spins={state.spinsTotal}>🎡 {t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}</div>
+                  <div className="ntp-result-sub" data-penalty-sub data-spins={state.spinsTotal}>🎡 {t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}<ThaiPronounceButton text={resultThai} /></div>
                 </>
               )}
               {state.matches === 0 || state.matches >= 3 ? (
@@ -212,6 +225,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
           spinTotal={state.spinsTotal}
           prev={state.spinWinners}
           penaltyText={penText}
+          penThai={penTh}
           onDone={() => setState((s) => finishQuickSpin(s))}
         />
       )}
@@ -234,6 +248,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             kind="namtao"
             revealPrefix="🍺 "
             revealExtra={<span className="ntp-wheel-sip" data-wheel-penalty> {pen.sips === 1 && !pen.bottomsUp ? t('ntp.drinksSip') : t('ntp.drinksPen', { p: penTk })}</span>}
+            revealAside={<ThaiPronounceButton text={wheelThai(state.pendingWinner)} />}
             onDone={() => setState((s) => finishSpin(s))}
             attrs={{ 'data-ntp-spin': true }}
           />

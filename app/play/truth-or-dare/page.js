@@ -27,7 +27,9 @@ import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
 import { useI18n } from '@/components/i18n/LanguageProvider';
-import { tk } from '@/lib/i18n/index.js';
+import { tk, t as tCore } from '@/lib/i18n/index.js';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { renderCardText, phraseOf } from '@/lib/i18n/content.js';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
 
 const STORE_LEVEL = 'partygames.tod.level';
@@ -319,6 +321,7 @@ export default function TruthOrDare() {
                 <div className="kind" data-human-card={card.human ? '1' : undefined}>{card.type === 'truth' ? `🤫 ${t('tod.truth')}` : `🔥 ${t('tod.dare')}`}{card.human ? ` · 🧍 ${t('tod.humanCard')}` : ''}</div>
                 <div className="text card-in" data-card-text key={card.itemId}>
                   <WithTag text={cardText(card)} name={card.whoIsPlayer || card.whoRef?.kind === 'player' ? card.who : null} animals={room.animals} genders={g} />
+                  <ThaiPronounceButton text={renderCardText({ ...card, extra: card.extra }, 'th', tCore)} />
                 </div>
                 {card.seconds ? <Timer key={`timer-${card.itemId}`} seconds={card.seconds} /> : null}
               </>
@@ -378,7 +381,7 @@ export default function TruthOrDare() {
             <div className="big">🐔{cat?.emoji}</div>
             <div className="count">{t('tod.chickened', { name: reveal.player })}</div>
             <div className="cat">{cat ? t(`drinkCat.${cat.id}`) : ''}</div>
-            <div className="drink" data-reveal-text>{tx(reveal.text)}</div>
+            <div className="drink" data-reveal-text>{tx(reveal.text)}<ThaiPronounceButton text={phraseOf(reveal.text, 'th', reveal)} /></div>
             <button className="btn btn-primary" data-act="reveal-ok" onClick={() => setReveal(null)}>{t('tod.cheers')}</button>
           </div>
         </div>

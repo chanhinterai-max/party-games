@@ -9,7 +9,8 @@ import useNoSelect from '@/components/party/useNoSelect';
 import useFullscreenPlay from '@/components/party/useFullscreenPlay';
 import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
-import { tk } from '@/lib/i18n/index.js';
+import { tk, t as tCore } from '@/lib/i18n/index.js';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import StarAnnounce from '@/components/party/StarAnnounce';
 import StarBadge from '@/components/party/StarBadge';
 import EndWheel from '@/components/party/EndWheel';
@@ -218,7 +219,7 @@ export default function DragonGate() {
             <div className="dg-drink-faces">
               {drinkers.map((name) => <Face key={name} name={name} emoji={animals[name]?.role === 'human' ? '🧍' : animals[name]?.emoji || '🐾'} size={88} />)}
             </div>
-            <div className="dg-drink-big">🍺 {drinkers.length > 1 ? t('gate.namesDrinkMany', { names: drinkers.join(' & ') }) : t('gate.namesDrink', { names: drinkers[0] })}</div>
+            <div className="dg-drink-big">🍺 {drinkers.length > 1 ? t('gate.namesDrinkMany', { names: drinkers.join(' & ') }) : t('gate.namesDrink', { names: drinkers[0] })}<ThaiPronounceButton text={`${drinkers.length > 1 ? tCore('gate.namesDrinkMany', ['th'], { names: drinkers.join(' & ') }) : tCore('gate.namesDrink', ['th'], { names: drinkers[0] })} ${tCore('gate.brokeOver', ['th'])}`} /></div>
             <p className="dg-drink-sub">{t('gate.brokeOver')}</p>
           </div>
         )}
@@ -474,8 +475,8 @@ export default function DragonGate() {
 
       {g.phase === 'result' && !spinning && (
         <div className="dg-controls" data-controls="result">
-          {g.sips?.all && <div className="dg-sips" data-sips="all" role="status">🍻 {t('gate.tableToast')}. {real ? t('gate.paysNothing', { name: g.current }) : t('gate.paysNCoins', { name: g.current, n: 0 })}</div>}
-          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> {t('gate.takesSipsPays', { n: g.sips.count, what: real ? tk('gate.paysNothingShort') : tk('gate.zeroCoins') })}.</div>}
+          {g.sips?.all && <div className="dg-sips" data-sips="all" role="status">🍻 {t('gate.tableToast')}. {real ? t('gate.paysNothing', { name: g.current }) : t('gate.paysNCoins', { name: g.current, n: 0 })}<ThaiPronounceButton text={`${tCore('gate.tableToast', ['th'])}. ${real ? tCore('gate.paysNothing', ['th'], { name: g.current }) : tCore('gate.paysNCoins', ['th'], { name: g.current, n: 0 })}`} /></div>}
+          {g.sips && !g.sips.all && <div className="dg-sips" data-sips={g.sips.count} role="status"><PlayerTag name={g.sips.player} animals={animals} genders={genders} /> {t('gate.takesSipsPays', { n: g.sips.count, what: real ? tk('gate.paysNothingShort') : tk('gate.zeroCoins') })}.<ThaiPronounceButton text={`${g.sips.player} ${tCore('gate.takesSipsPays', ['th'], { n: g.sips.count, what: real ? tk('gate.paysNothingShort') : tk('gate.zeroCoins') })}.`} /></div>}
           {real ? (
             <p className="count" style={{ textAlign: 'center' }} data-pay-x={g.payX ?? ''}>
               {g.luck && !g.sips ? `${g.luck.label}: ` : ''}
@@ -484,7 +485,22 @@ export default function DragonGate() {
                 : g.payX > 0 ? t('gate.paysToTable', { name: g.current, amount: timesBet(g.payX, tk) })
                 : !g.sips ? t('gate.paysNothing', { name: g.current }) : null}
             </p>
-          ) : (<>
+          ) : null}
+          {(real || (!g.sips && (g.luck || g.paid !== 0) ) || (g.outcome === 'chicken' && real)) && (() => {
+            const TH = ['th'];
+            let line = '';
+            if (real) {
+              line = g.outcome === 'goal' ? tCore('gate.winsTable', TH, { name: g.current })
+                : g.outcome === 'chicken' ? tCore('gate.chickenSip', TH)
+                : g.payX > 0 ? tCore('gate.paysToTable', TH, { name: g.current, amount: timesBet(g.payX, (k, l, v) => tCore(k, l, v)) })
+                : !g.sips ? tCore('gate.paysNothing', TH, { name: g.current }) : '';
+            } else if (g.luck && !g.sips) {
+              line = `${tCore(`wheel.${g.luck.id}`, TH)}: ${g.luck.id === 'all-clear' ? tCore('gate.paysZero', TH) : (g.luck.id === 'half-off' || g.luck.id === 'double-pay') ? tCore('gate.paysPaid', TH, { n: g.paid }) : ''}`;
+            } else if (!g.sips && g.paid > 0) line = tCore('gate.paysNCoins', TH, { name: g.current, n: g.paid });
+            else if (g.paid < 0) line = tCore('gate.takesFromPot', TH, { name: g.current, n: -g.paid });
+            return line ? <div className="dg-pron-row" data-dg-pron><ThaiPronounceButton text={line} /></div> : null;
+          })()}
+          {real ? null : (<>
             {g.luck && !g.sips && (
               <p className="count" style={{ textAlign: 'center' }} data-luck-id={g.luck.id}>
                 {t(`wheel.${g.luck.id}`) || g.luck.label}: {g.luck.id === 'all-clear' ? t('gate.paysZero') : (g.luck.id === 'half-off' || g.luck.id === 'double-pay') ? t('gate.paysPaid', { n: g.paid }) : ''}
@@ -493,7 +509,7 @@ export default function DragonGate() {
             )}
             {g.paid > 0 && !g.sips && !g.luck && <p className="count" style={{ textAlign: 'center' }}>{t('gate.paysNCoins', { name: g.current, n: g.paid })}{g.allIn ? ` · ${t('gate.allIn')}` : ''}.</p>}
             {g.paid < 0 && <p className="count" style={{ textAlign: 'center' }}>{t('gate.takesFromPot', { name: g.current, n: -g.paid })}</p>}
-            {g.outcome === 'chicken' && <div className="dg-sip" data-chicken-sip role="status">🐔 {t('gate.chickenTake', { n: 1 })}. {t('gate.noCoinsMove')}</div>}
+            {g.outcome === 'chicken' && <div className="dg-sip" data-chicken-sip role="status">🐔 {t('gate.chickenTake', { n: 1 })}. {t('gate.noCoinsMove')}<ThaiPronounceButton text={`${tCore('gate.chickenTake', ['th'], { n: 1 })}. ${tCore('gate.noCoinsMove', ['th'])}`} /></div>}
             {g.refill && <div className="dg-refill" data-refill={g.refill.pot} role="status">{t('gate.refill', { n: g.refill.ante })} <b>{g.refill.pot}</b> 🪙</div>}
           </>)}
           <div className="section">

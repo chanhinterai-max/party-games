@@ -2,6 +2,8 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 import StarBadge from '@/components/party/StarBadge';
 import EndWheel from '@/components/party/EndWheel';
 import { Face } from '@/components/party/pics';
@@ -54,7 +56,7 @@ export default function HunterResults({ game, results, end, busy, onAgain, onPla
         <div className="drink-call small" data-drink={drinkers.join(',')}>
           <div className="drink-icon" aria-hidden="true">🍺</div>
           <div className="drink-names">{drinkers.map((n) => <b key={n}>{n}</b>)}</div>
-          <div className="drink-word">{t('hunter.drinksCall')}</div>
+          <div className="drink-word">{t('hunter.drinksCall')}<ThaiPronounceButton text={`${drinkers.join(', ')} ${tCore('hunter.drinksCall', ['th'])}`} /></div>
           <div className="count" style={{ marginTop: 4 }}>
             {instantDrinkers.length ? t('hunter.ruleInstant') : t('hunter.fewestDrink')}
           </div>

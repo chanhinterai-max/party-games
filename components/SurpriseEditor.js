@@ -62,7 +62,7 @@ export default function SurpriseEditor({ speeds = true }) {
                   <>
                     <textarea className="input" style={{ width: '100%' }} name="sp-edit-text" value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} />
                       <input className="input" placeholder="中文 (optional)" name="sp-edit-zh" value={edit.zh || ''} onChange={(e) => setEdit({ ...edit, zh: e.target.value })} />
-                      <input className="input" placeholder="ไทย (thai) (optional)" name="sp-edit-th" value={edit.th || ''} onChange={(e) => setEdit({ ...edit, th: e.target.value })} />
+                      <input className="input" placeholder="ไทย (optional)" name="sp-edit-th" value={edit.th || ''} onChange={(e) => setEdit({ ...edit, th: e.target.value })} />
                     <div className="row">
                       <input className="input secs-input" type="number" min={3} max={300} placeholder="⏱ sec" name="sp-edit-seconds" value={edit.seconds ?? ''} onChange={(e) => setEdit({ ...edit, seconds: e.target.value })} />
                       <button className="small-btn good" data-act="sp-save" onClick={() => run(() => api(`/api/surprises/${x.id}`, { method: 'PATCH', body: { text: edit.text, seconds: secs(edit.seconds), zh: edit.zh, th: edit.th } }), 'Saved ✓')}>Save</button>
@@ -85,7 +85,7 @@ export default function SurpriseEditor({ speeds = true }) {
           </ul>
           <textarea className="input" style={{ width: '100%', marginTop: 8 }} name="sp-add-text" placeholder={type === 'match' ? '{a} (predator), … {b} (prey) …' : isHuman ? (hkind === 'surprise' ? 'Human, you’re the zookeeper: …' : hkind === 'dare' ? 'Tame {who} …' : 'Which predator here …') : 'New surprise text'} value={add.text} onChange={(e) => setAdd({ ...add, text: e.target.value })} />
           <input className="input" placeholder="中文 (optional)" name="sp-add-zh" value={add.zh || ''} onChange={(e) => setAdd({ ...add, zh: e.target.value })} />
-          <input className="input" placeholder="ไทย (thai) (optional)" name="sp-add-th" value={add.th || ''} onChange={(e) => setAdd({ ...add, th: e.target.value })} />
+          <input className="input" placeholder="ไทย (optional)" name="sp-add-th" value={add.th || ''} onChange={(e) => setAdd({ ...add, th: e.target.value })} />
           <div className="row">
             <input className="input secs-input" type="number" min={3} max={300} placeholder="⏱ sec" name="sp-add-seconds" value={add.seconds} onChange={(e) => setAdd({ ...add, seconds: e.target.value })} />
             <button className="small-btn good" data-act="sp-add" onClick={() => run(async () => { await api('/api/surprises', { method: 'POST', body: isHuman ? { kind: 'human', humanKind: hkind, level, text: add.text, seconds: secs(add.seconds), zh: add.zh, th: add.th } : { type, level, text: add.text, seconds: secs(add.seconds), zh: add.zh, th: add.th } }); setAdd({ text: '', seconds: '' }); }, 'Added ✓')}>{isHuman ? 'Add Human item' : 'Add surprise'}</button>

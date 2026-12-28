@@ -2,7 +2,8 @@
 import { Face } from './pics';
 import SpinWheel from './SpinWheel';
 import { useI18n } from '@/components/i18n/LanguageProvider';
-import { starLabel } from '@/lib/i18n/index.js';
+import { starLabel, t as tCore } from '@/lib/i18n/index.js';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 
 const COLORS = ['#ff5fcf', '#9b5cff', '#3ad1ff', '#ffb340', '#7ee081', '#ff6b6b', '#ffd166', '#4dd4ac', '#c77dff', '#f78c6b'];
 const TAG = { dare1: '🔥', dare2: '🔥', dare3: '🔥', chicken: '🐔', place1: '🥇', place2: '🥈', place3: '🥉' };
@@ -22,6 +23,7 @@ export default function StarWheel({ wheel, label = 'Party Star', onDone, autoScr
       kind="star"
       className="star-wheel"
       revealPrefix={t('star.nextReveal', { label: shown })}
+      revealAside={<ThaiPronounceButton text={`${tCore('star.nextReveal', ['th'], { label: starLabel(label, ['th']) })} ${wheel.winner}`} />}
       attrs={{ 'data-star-wheel': true }}
       autoScroll={autoScroll}
     >

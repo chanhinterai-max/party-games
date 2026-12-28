@@ -4,6 +4,9 @@ import Timer from './Timer';
 import Chooser from './Chooser';
 import PlayerTag from '@/components/party/PlayerTag';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { renderSurpriseText } from '@/lib/i18n/content.js';
+import { t as tCore } from '@/lib/i18n/index.js';
 
 function VoteCount() {
   const { t } = useI18n();
@@ -43,7 +46,7 @@ export default function SurpriseBody({ sp, players, animals, genders }) { // v13
           {peek && <button type="button" className="small-btn" data-act="whisper-hide" onClick={() => setPeek(false)}>{t('surprise.hide')}</button>}
         </>
       ) : (
-        <div className="text" data-surprise-text>{surpriseText(sp)}</div>
+        <div className="text" data-surprise-text>{surpriseText(sp)}<ThaiPronounceButton text={renderSurpriseText(sp, ['th'], tCore)} /></div>
       )}
       {sp.type === 'vote' && <VoteCount />}
       {sp.type === 'chooser' && <Chooser players={players} animals={animals} genders={genders} />}

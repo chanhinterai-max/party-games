@@ -1,5 +1,7 @@
 'use client';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 import GenderDot from '@/components/GenderDot';
 import { RACE } from '@/lib/race/config';
 import StarBadge from '@/components/party/StarBadge';
@@ -29,7 +31,7 @@ export default function RaceResults({ result, animals, genders, title, star }) {
       <div className="drink-call" data-drink={result.drinkers.join(',')}>
         <div className="drink-icon" aria-hidden="true">🍺</div>
         <div className="drink-names">{result.drinkers.map((n) => <b key={n}><GenderDot gender={genders[n]} />{n}{star?.player === n ? ' ⭐' : ''}</b>)}</div>
-        <div className="drink-word">{t('race.drink')}</div>
+        <div className="drink-word">{t('race.drink')}<ThaiPronounceButton text={`${result.drinkers.join(', ')} ${tCore('race.drink', ['th'])}`} /></div>
       </div>
     </div>
   );
