@@ -50,7 +50,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish }) {
 
   function onRoll() {
     if (state.phase !== 'pick' || !state.pick) return;
-    setState((s) => rollTurn(s));
+    setState((s) => rollTurn(s, null, !!game.k && rollerName(s) === game.k));
     setRollId((k) => k + 1);
     // Safety fallback only; the tray reports when all 3 dice have settled.
     timerRef.current = setTimeout(() => setState((s) => revealTurn(s)), 4200);

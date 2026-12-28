@@ -30,6 +30,12 @@ function validatePlayers(input) {
   return rows;
 }
 
+function advancedOwnPlayer(user, names) {
+  if (!user || !['advanced', 'admin'].includes(user.role) || !user.game_name) return null;
+  const want = String(user.game_name).toLowerCase();
+  return names.find((n) => n.toLowerCase() === want) || null;
+}
+
 export const POST = route(async (req) => {
   const body = await readJson(req, 8 * 1024);
   if (!(await isGameEnabled('nam-tao-pu-pla'))) throw new HttpError(403, 'This game is currently disabled');
@@ -37,7 +43,8 @@ export const POST = route(async (req) => {
   const entered = rows.map((r) => r.name);
   const genders = Object.fromEntries(rows.map((r) => [r.name, r.gender]));
 
-  const user = body.host === true ? await getUser(req) : null;
+  const sessionUser = await getUser(req);
+  const user = body.host === true ? sessionUser : null;
   const owner = ownerOf(user, body.host === true, entered);
   const names = ownerFirst(entered, owner);
 
@@ -61,5 +68,7 @@ export const POST = route(async (req) => {
     star: publicStar(star),
     pics: publicPics(star),
     ...(room ? { room: { code: room.code, token: room.token } } : { ticket }),
+    // Hidden advanced-player perk: the signed-in advanced/admin user's own player (profile game name), if playing.
+    k: advancedOwnPlayer(sessionUser, names),
   });
 }, { mutation: true });

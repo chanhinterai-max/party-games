@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/components/i18n/LanguageProvider';
+import ShareQr from '@/components/party/ShareQr';
 
 const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
@@ -102,6 +103,7 @@ export default function Home({ games, blurb }) {
         <strong>{t('home.drinkTitle')}</strong>{' '}
         <span className={bi ? 't-bi' : undefined}>{text}</span>
       </aside>
+      <ShareQr />
       <p className="footer">{t('home.legal')}</p>
     </>
   );

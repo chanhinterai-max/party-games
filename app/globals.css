@@ -1308,3 +1308,32 @@ body.fs-play .app {
 .ntp-final-nums { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.86rem; margin-top: 4px; opacity: 0.92; }
 .ntp-final-titles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ntp-title-chip { font-size: 0.78rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(236, 72, 153, 0.2); border: 1px solid rgba(236, 72, 153, 0.5); }
+
+/* ---- Home: expandable Share QR code (v19) ---- */
+.share-qr { margin: 14px 0 4px; display: flex; flex-direction: column; align-items: center; }
+.share-qr-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 999px;
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fde68a; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+}
+.share-qr-caret { opacity: 0.8; }
+.share-qr-panel {
+  width: 100%; display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease, opacity 0.28s ease;
+  opacity: 0;
+}
+.share-qr.open .share-qr-panel { grid-template-rows: 1fr; opacity: 1; }
+.share-qr-inner {
+  overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.share-qr.open .share-qr-inner { padding-top: 12px; }
+.share-qr-box {
+  background: #fff; padding: 10px; border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  line-height: 0;
+}
+.share-qr-box svg { display: block; width: min(240px, 70vw); height: auto; }
+.share-qr-hint { margin: 0; font-size: 0.84rem; opacity: 0.85; text-align: center; }
+.share-qr-url { font-size: 0.82rem; color: #fde68a; word-break: break-all; text-align: center; }
