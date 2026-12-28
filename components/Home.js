@@ -6,6 +6,7 @@ const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
   'animal-race': { name: 'game.race', desc: 'game.raceDesc' },
   'dragon-gate': { name: 'game.gate', desc: 'game.gateDesc' },
+  'hunter-babies': { name: 'game.hunter', desc: 'game.hunterDesc' },
 };
 
 export default function Home({ games, blurb }) {

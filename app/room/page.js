@@ -44,6 +44,7 @@ export default function RoomEntry() {
           <Link className="btn btn-primary" href="/play/truth-or-dare?host=1" data-act="create-tod">🎭 {t('room.newTod')}</Link>
           <Link className="btn btn-primary" href="/play/animal-race?host=1" data-act="create-race">🏁 {t('room.newRace')}</Link>
           <Link className="btn btn-primary" href="/play/dragon-gate?host=1" data-act="create-gate">🃏 {t('room.newGate')}</Link>
+          <Link className="btn btn-primary" href="/play/hunter-babies?host=1" data-act="create-hunter">🦅 {t('room.newHunter')}</Link>
         </div>
         {star && (
           <p className="count star-sess" data-star-session>

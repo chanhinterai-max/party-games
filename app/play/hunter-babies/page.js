@@ -1,0 +1,257 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { api } from '@/components/api';
+import useNoSelect from '@/components/party/useNoSelect';
+import { useI18n } from '@/components/i18n/LanguageProvider';
+import useEndWheel from '@/components/party/useEndWheel';
+import useOwnPlayer from '@/components/party/useOwnPlayer';
+import { setPics } from '@/components/party/pics';
+import { STORE_PLAYERS, loadPlayers, save } from '@/components/party/store';
+import { HUNTER_ANIMALS, ZONE_PALETTES, animalById } from '@/lib/hunter-babies/animals';
+
+const HunterArena = dynamic(() => import('@/components/hunter-babies/HunterArena'), { ssr: false });
+const HunterResults = dynamic(() => import('@/components/hunter-babies/HunterResults'), { ssr: false });
+
+function Top({ right }) {
+  const { t } = useI18n();
+  return (
+    <div className="topbar" style={{ marginTop: 8 }}>
+      <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
+        ← {t('nav.games')}
+      </Link>
+      <h2>🦅 {t('game.hunter')}</h2>
+      {right || <span style={{ width: 44 }} />}
+    </div>
+  );
+}
+
+function makeDefaultRows(count, saved) {
+  return Array.from({ length: count }, (_, i) => {
+    const s = saved?.[i];
+    return {
+      name: s?.name || '',
+      gender: s?.gender || (i % 2 === 0 ? 'female' : 'male'),
+      animalId: HUNTER_ANIMALS[i % HUNTER_ANIMALS.length].id,
+      own: !!s?.own,
+    };
+  });
+}
+
+export default function HunterBabiesPage() {
+  useNoSelect();
+  const { t, tx, err } = useI18n();
+  const [count, setCount] = useState(2);
+  const [players, setPlayers] = useState(() => makeDefaultRows(2, null));
+  const [openPicker, setOpenPicker] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [host, setHost] = useState(false);
+  const [game, setGame] = useState(null);
+  const [results, setResults] = useState(null);
+  const [phase, setPhase] = useState('setup'); // setup | play | results
+  const [roundKey, setRoundKey] = useState(0);
+
+  useOwnPlayer(host, setPlayers);
+  const end = useEndWheel('hunter-babies');
+
+  useEffect(() => { setPics(game?.pics); }, [game?.pics]);
+
+  useEffect(() => {
+    const saved = loadPlayers();
+    if (saved?.length) {
+      const c = Math.min(4, Math.max(2, saved.length));
+      setCount(c);
+      setPlayers(makeDefaultRows(c, saved));
+    }
+    if (new URLSearchParams(window.location.search).get('host') === '1') setHost(true);
+  }, []);
+
+  function changeCount(n) {
+    setCount(n);
+    setOpenPicker(null);
+    setError('');
+    setPlayers((prev) => {
+      if (prev.length === n) return prev;
+      if (prev.length > n) return prev.slice(0, n);
+      const next = prev.slice();
+      while (next.length < n) {
+        const idx = next.length;
+        const used = new Set(next.map((x) => x.animalId));
+        const free = HUNTER_ANIMALS.find((a) => !used.has(a.id)) || HUNTER_ANIMALS[idx % HUNTER_ANIMALS.length];
+        next.push({ name: '', gender: idx % 2 === 0 ? 'female' : 'male', animalId: free.id });
+      }
+      return next;
+    });
+  }
+
+  function updateRow(idx, patch) {
+    setPlayers((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+    setError('');
+  }
+
+  async function start() {
+    setError('');
+    const filled = players.slice(0, count).map((p, i) => ({
+      name: (p.name || '').trim() || t('hunter.playerDefault', { n: i + 1 }),
+      gender: p.gender || (i % 2 === 0 ? 'female' : 'male'),
+      animalId: p.animalId || HUNTER_ANIMALS[i % HUNTER_ANIMALS.length].id,
+    }));
+    const seen = new Set();
+    for (const p of filled) {
+      const k = p.name.toLowerCase();
+      if (seen.has(k)) {
+        setError(t('err.duplicateName', { name: p.name }));
+        return;
+      }
+      seen.add(k);
+    }
+
+    setBusy(true);
+    try {
+      const prev = end.prev();
+      const d = await api('/api/hunter-babies/start', {
+        method: 'POST',
+        body: { players: filled, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) },
+      });
+      end.clear();
+      end.reset();
+      save(STORE_PLAYERS, filled.map(({ name, gender }) => ({ name, gender })));
+      setGame(d);
+      setResults(null);
+      setRoundKey((k) => k + 1);
+      setPhase('play');
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setError(err(e.message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const handleFinish = useCallback((res) => {
+    setResults(res);
+    setPhase('results');
+    if (game && res?.order?.length) {
+      end.finish({ order: res.order, room: game.room, ticket: game.ticket, players: game.players });
+    }
+    window.scrollTo(0, 0);
+  }, [game, end]);
+
+  if (phase === 'play' && game) {
+    return (
+      <>
+        <Top />
+        <HunterArena key={roundKey} game={game} onFinish={handleFinish} />
+      </>
+    );
+  }
+
+  if (phase === 'results' && game && results) {
+    return (
+      <>
+        <Top />
+        <HunterResults
+          game={game}
+          results={results}
+          end={end}
+          busy={busy}
+          onAgain={start}
+          onPlayers={() => { setGame(null); setResults(null); setPhase('setup'); }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Top />
+      {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostHunter')}</p>}
+
+      <div className="section">
+        <div className="label">{t('hunter.playersCount')}</div>
+        <div className="hunter-counts">
+          {[2, 3, 4].map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={`mode-btn ${count === n ? 'on' : ''}`}
+              data-count={n}
+              aria-pressed={count === n}
+              onClick={() => changeCount(n)}
+            >
+              {n}P
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="label">{t('setup.whosPlaying')}</div>
+        <div className="hunter-player-list">
+          {players.slice(0, count).map((p, i) => {
+            const anim = animalById(p.animalId, i);
+            const pal = ZONE_PALETTES[i % ZONE_PALETTES.length];
+            const isOpen = openPicker === i;
+            return (
+              <div key={i} className="hunter-player-card" style={{ borderColor: pal.border }}>
+                <div className="hunter-player-row">
+                  <button
+                    type="button"
+                    className="hunter-animal-btn"
+                    data-animal-pick={i}
+                    aria-label={t('hunter.pickAnimal')}
+                    onClick={() => setOpenPicker(isOpen ? null : i)}
+                    style={{ borderColor: pal.border }}
+                  >
+                    <span className="hab-parent">{anim.emoji}</span>
+                    <span className="hab-baby">{anim.babyEmoji}</span>
+                  </button>
+                  <input
+                    className="input"
+                    data-idx={i}
+                    value={p.name}
+                    readOnly={!!p.own}
+                    maxLength={24}
+                    placeholder={t('hunter.playerDefault', { n: i + 1 })}
+                    aria-label={t('setup.playerName', { n: i + 1 })}
+                    onChange={(e) => updateRow(i, { name: e.target.value })}
+                  />
+                </div>
+                {isOpen && (
+                  <div className="hunter-animal-grid" data-animal-grid={i}>
+                    {HUNTER_ANIMALS.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        className={`hunter-animal-opt ${p.animalId === a.id ? 'on' : ''}`}
+                        onClick={() => { updateRow(i, { animalId: a.id }); setOpenPicker(null); }}
+                      >
+                        <span>{a.emoji}{a.babyEmoji}</span>
+                        <small>{tx(a.name)}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {error && <div className="error" role="alert">{error}</div>}
+
+      <div className="section">
+        <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>
+          {busy ? t('setup.starting') : t('hunter.start')}
+        </button>
+      </div>
+
+      <aside className="note hunter-rules">
+        <p style={{ margin: '0 0 6px' }}>{t('hunter.howToPlay')}</p>
+        <p style={{ margin: 0 }}>🍺 <b>{t('hunter.ruleInstant')}</b> · {t('hunter.ruleEnd')}</p>
+      </aside>
+    </>
+  );
+}
