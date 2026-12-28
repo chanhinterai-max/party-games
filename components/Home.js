@@ -8,6 +8,7 @@ const GAME_KEYS = {
   'animal-race': { name: 'game.race', desc: 'game.raceDesc' },
   'dragon-gate': { name: 'game.gate', desc: 'game.gateDesc' },
   'hunter-babies': { name: 'game.hunter', desc: 'game.hunterDesc' },
+  'nam-tao-pu-pla': { name: 'game.namtao', desc: 'game.namtaoDesc' },
 };
 
 export default function Home({ games, blurb }) {
