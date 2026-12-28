@@ -5,6 +5,7 @@ import { getUser, audit, throttle } from '@/lib/auth';
 import { resolveRoomStar, publicStar, publicPics, loadPrev, signTicket } from '@/lib/partystar';
 import { ownerOf, ownerFirst } from '@/lib/profile';
 import { MIN_PLAYERS, MAX_PLAYERS, cleanRounds } from '@/lib/nam-tao-pu-pla/engine';
+import { getNamTaoFav } from '@/lib/settings';
 
 // NAM TAO PU PLA start: validates 2–16 players, checks the admin game switch, resolves the Party Star,
 // and returns a signed ticket (or optional hosted room) for the end-of-game wheel.
@@ -70,5 +71,7 @@ export const POST = route(async (req) => {
     ...(room ? { room: { code: room.code, token: room.token } } : { ticket }),
     // Hidden advanced-player perk: the signed-in advanced/admin user's own player (profile game name), if playing.
     k: advancedOwnPlayer(sessionUser, names),
+    // Admin-configured favoured icon + chance, sent only when the advanced player is actually in this game.
+    ...(advancedOwnPlayer(sessionUser, names) ? { f: await getNamTaoFav().catch(() => null) } : {}),
   });
 }, { mutation: true });

@@ -12,8 +12,9 @@ const SurpriseEditor = dynamic(() => import('../SurpriseEditor'), { ssr: false, 
 const RaceSettingsPanel = dynamic(() => import('./RaceSettingsPanel'), { ssr: false, loading: Lazy });
 const PartyStarPanel = dynamic(() => import('./PartyStarPanel'), { ssr: false, loading: Lazy });
 const RaceSpeedEditor = dynamic(() => import('../RaceSpeedEditor'), { ssr: false, loading: Lazy });
+const NamTaoPanel = dynamic(() => import('./NamTaoPanel'), { ssr: false, loading: Lazy });
 
-const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['star', '⭐ Star player']];
+const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['namtao', '🎲 Nam Tao Pu Pla'], ['star', '⭐ Star player']];
 
 export default function GameSettings() {
   const [tab, setTab] = useState('tod');
@@ -31,6 +32,10 @@ export default function GameSettings() {
           <section className="panel" id="drinks"><DrinksEditor /></section>
           <SurpriseEditor speeds={false} />
           <BankPanel />
+        </div>
+      ) : tab === 'namtao' ? (
+        <div data-gs-panel="namtao">
+          <NamTaoPanel />
         </div>
       ) : tab === 'star' ? (
         <div data-gs-panel="star">
