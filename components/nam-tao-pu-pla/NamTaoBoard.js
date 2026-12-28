@@ -22,6 +22,7 @@ import {
   revealTurn,
   continueFromResult,
   chooseDrinkMode,
+  missTier,
   assignDrink,
   finishSpin,
   endGame,
@@ -91,8 +92,16 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
   const TH = ['th'];
   const penTh = pen.bottomsUp ? tCore('ntp.bottomsUpLong', TH) : pen.sips === 1 ? tCore('ntp.sip1', TH) : tCore('ntp.sipsN', TH, { n: pen.sips });
   const eachTh = state.matches === 2 ? tCore('ntp.eachPen', TH, { p: penTh }) : penTh;
+  // v20.1 miss tiers: single → 1 sip, double → 2 sips, wrong triple → roller bottoms up
+  const missKind = state.matches === 0 ? (state.missKind || missTier(state.dice).missKind) : null;
+  const missLine = (th) => {
+    const tr = th ? (k, v) => tCore(k, TH, v) : (k, v) => t(k, v);
+    if (missKind === 'double') return quick ? tr('ntp.missDoubleQuick') : tr('ntp.missDouble', { name: roller });
+    if (missKind === 'triple') return quick ? tr('ntp.missTripleQuick') : tr('ntp.missTriple', { name: roller });
+    return quick ? tr('ntp.rollerDrinksQuick') : `${tr('ntp.noMatch')} ${tr('ntp.rollerDrinks', { name: roller })}`;
+  };
   const resultThai = state.matches === 0
-    ? (quick ? tCore('ntp.rollerDrinksQuick', TH) : `${tCore('ntp.noMatch', TH)} ${tCore('ntp.rollerDrinks', TH, { name: roller })}`)
+    ? missLine(true)
     : state.matches >= 3
       ? `${tCore('ntp.tripleJackpot', TH)} ${quick ? tCore('ntp.tripleAllQuick', TH) : tCore('ntp.tripleAll', TH, { name: roller })}`
       : `${state.matches === 1 ? tCore('ntp.match1', TH) : tCore('ntp.match2', TH)} ${tCore('ntp.spinsPenalty', TH, { n: state.spinsTotal, p: eachTh })}`;
@@ -199,19 +208,22 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
             const tier = m >= 3 ? 3 : m;
             const rollerLabel = quick ? t('ntp.seatN', { n: rollerIndex(state) + 1 }) : roller;
             const stamp = tier === 0
-              ? t('ntp.stampSip')
+              ? (missKind === 'triple' ? t('ntp.stampBottoms') : missKind === 'double' ? t('ntp.stampSips2') : t('ntp.stampSip'))
               : tier === 1
                 ? (pen.sips === 1 && !pen.bottomsUp ? t('ntp.stampSpinSip') : `🎡 ${t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}`)
                 : tier === 2
                   ? (pen.bottomsUp && state.spinsTotal === 2 ? t('ntp.stampDouble') : `⚡ ${t('ntp.spinsPenalty', { n: state.spinsTotal, p: eachTk })}`)
                   : t('ntp.stampTriple');
-            const stampTone = tier === 0 ? 'sip' : tier === 1 && !pen.bottomsUp ? 'spin' : 'fire';
+            const stampTone = tier === 0 ? (missKind === 'triple' ? 'fire' : missKind === 'double' ? 'double' : 'sip') : tier === 1 && !pen.bottomsUp ? 'spin' : 'fire';
             return (
-            <div className={`ntp-result ntp-hero h${tier} ${m === 0 ? 'miss' : `win m${m}`}`} data-result={m} data-hit-hero={tier} role="status">
+            <div className={`ntp-result ntp-hero h${tier} ${m === 0 ? 'miss' : `win m${m}`} ${m === 0 ? `miss-${missKind}` : ''}`} data-result={m} data-hit-hero={tier} data-miss-kind={m === 0 ? missKind : undefined} role="status">
+              {tier === 0 && missKind === 'triple' && <PartyFx count={24} fiery />}
               {tier >= 2 && <PartyFx count={tier === 3 ? 30 : 22} fiery={tier === 3} />}
               {tier === 3 && <span className="ntp-holo" aria-hidden="true" />}
               <div className="ntp-hero-main">
                 <div className="ntp-hit-stamp" data-hit-stamp={tier} aria-label={`${tier}`}>
+                  {tier === 0 && missKind === 'triple' && <span className="ntp-stamp-flame" aria-hidden="true">💀</span>}
+                  {tier === 0 && missKind === 'double' && <span className="ntp-stamp-flame" aria-hidden="true">🍺🍺</span>}
                   {tier === 2 && <span className="ntp-stamp-flame" aria-hidden="true">🔥</span>}
                   {tier === 3 && <span className="ntp-stamp-flame" aria-hidden="true">💎</span>}
                   <b>×{tier}</b>
@@ -230,7 +242,7 @@ export default function NamTaoBoard({ game, SpinWheel, fs, onFinish, onHome }) {
                   </div>
                   <div className="ntp-result-sub ntp-hero-who" data-hero-who>
                     {tier === 0
-                      ? <>👉 <b>{quick ? t('ntp.rollerDrinksQuick') : t('ntp.rollerDrinks', { name: roller })}</b></>
+                      ? <>👉 <b>{missLine(false)}</b></>
                       : tier === 3
                         ? <b>{quick ? t('ntp.tripleAllQuick') : t('ntp.tripleAll', { name: roller })}</b>
                         : <span className="ntp-hero-roller">{quick ? '' : `🎲 ${rollerLabel}`}</span>}

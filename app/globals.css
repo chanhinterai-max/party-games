@@ -1614,3 +1614,15 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
   .pfx i, .ntp-hit-stamp, .ntp-holo, .ntp-hero.h2::before, .ntp-pen-stamp.tone-fire, .ntp-cell.won, .ntp-spot-avatar, .qs-badge.qs-spot.fire { animation: none !important; }
   .pfx { display: none; }
 }
+
+/* ================= v20.1 Nam Tao miss tiers ================= */
+.ntp-hero.miss-double .ntp-hit-stamp { background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 55%, #ea580c); animation: ntpMissShake 0.6s ease-in-out 0.15s 2, ntpDoubleGlow 0.8s ease-in-out 1.2s infinite alternate; }
+.ntp-hero.miss-double { background: linear-gradient(135deg, rgba(180, 83, 9, 0.85), rgba(154, 52, 18, 0.8)); border: 2px solid #fbbf24; }
+@keyframes ntpDoubleGlow { from { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 10px #fbbf24; } to { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 30px #fde047, 0 0 46px rgba(249,115,22,.7); } }
+.ntp-hero.miss-double .ntp-stamp-flame { font-size: 1rem; top: -10px; right: -14px; }
+.ntp-pen-stamp.tone-double { color: #3b1d05; background: linear-gradient(135deg, #fef08a, #fbbf24 50%, #fb923c); animation: ntpFirePulse 0.9s ease-in-out infinite alternate; }
+
+.ntp-hero.miss-triple .ntp-hit-stamp { background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 50%, #7f1d1d); border-color: #fde047; animation: ntpPop 0.55s cubic-bezier(.2,1.6,.4,1) both, ntpTripleMissGlow 0.6s ease-in-out 0.6s infinite alternate; }
+.ntp-hero.miss-triple { background: radial-gradient(circle at 30% 40%, rgba(220, 38, 38, 0.85), rgba(120, 53, 15, 0.85) 60%, rgba(69, 10, 10, 0.9)); border: 3px solid #fde047; }
+@keyframes ntpTripleMissGlow { from { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 12px #ef4444; } to { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 34px #fde047, 0 0 56px rgba(239,68,68,.8); } }
+.ntp-hero.miss-triple .ntp-stamp-flame { font-size: 1.4rem; }
