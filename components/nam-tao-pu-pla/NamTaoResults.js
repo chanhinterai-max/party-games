@@ -57,7 +57,7 @@ export default function NamTaoResults({ game, state, end, busy, onAgain, onPlaye
               <span>🎯 {t('ntp.matches')}: <b>{r.matches}</b></span>
               <span>💎 {t('ntp.triples')}: <b>{r.triples}</b></span>
               <span>🔥 {t('ntp.bestStreak')}: <b>{r.bestStreak}</b></span>
-              {state.penaltyMode === 'multiplier' && <span data-bottoms={r.bottoms || 0}>🥛 {t('ntp.bottomsUp')}: <b>{r.bottoms || 0}</b></span>}
+              {(r.bottoms || 0) > 0 && <span data-bottoms={r.bottoms || 0}>🥛 {t('ntp.bottomsUp')}: <b>{r.bottoms || 0}</b></span>}
             </div>
             {(titles[r.name] || []).length > 0 && (
               <div className="ntp-final-titles" data-titles={titles[r.name].join(',')}>

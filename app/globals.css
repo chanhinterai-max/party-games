@@ -1442,3 +1442,8 @@ body.lang-bi .ntp-locked .ntp-end-btn { font-size: 0.78rem; }
 }
 .daily-quote-text { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 1.02rem; font-weight: 700; color: #fff7d6; line-height: 1.35; }
 .daily-quote-text .dq-zh { font-size: 1.08rem; }
+
+/* v19.7 triple jackpot banner */
+.ntp-result.win.m3 { background: linear-gradient(135deg, rgba(253, 224, 71, 0.28), rgba(255, 95, 207, 0.28)); box-shadow: 0 0 0 2px #fde047, 0 0 26px rgba(253, 224, 71, 0.45); }
+.ntp-jackpot { font-size: clamp(1.15rem, 4.6vw, 1.6rem); letter-spacing: 0.02em; color: #fde047; text-shadow: 0 0 12px rgba(253, 224, 71, 0.6); animation: ntpJackpot 0.9s ease-in-out infinite alternate; }
+@keyframes ntpJackpot { from { transform: scale(1); } to { transform: scale(1.06); } }

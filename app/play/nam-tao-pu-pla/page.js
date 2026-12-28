@@ -11,7 +11,7 @@ import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
 import { STORE_PLAYERS, loadPlayers, save } from '@/components/party/store';
-import { MIN_PLAYERS, MAX_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS, finalOrder, quickSeatNames, PENALTY_MODES } from '@/lib/nam-tao-pu-pla/engine';
+import { MIN_PLAYERS, MAX_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS, finalOrder, quickSeatNames } from '@/lib/nam-tao-pu-pla/engine';
 
 const NamTaoBoard = dynamic(() => import('@/components/nam-tao-pu-pla/NamTaoBoard'), { ssr: false });
 const NamTaoResults = dynamic(() => import('@/components/nam-tao-pu-pla/NamTaoResults'), { ssr: false });
@@ -55,7 +55,6 @@ export default function NamTaoPage() {
   const [roundKey, setRoundKey] = useState(0);
   const [mode, setMode] = useState('named'); // 'quick' (no names) | 'named' — Named stays the default setup
   const [quickRounds, setQuickRounds] = useState(0);
-  const [penaltyMode, setPenaltyMode] = useState('per_match'); // Quick Start defaults to Endless
 
   const fs = useFullscreenPlay(phase === 'play');
   useOwnPlayer(host, setPlayers);
@@ -109,7 +108,7 @@ export default function NamTaoPage() {
       end.clear();
       end.reset();
       save(STORE_PLAYERS, filled.map(({ name, gender }) => ({ name, gender })));
-      setGame({ ...d, penaltyMode });
+      setGame(d);
       setFinalState(null);
       setRoundKey((k) => k + 1);
       setPhase('play');
@@ -125,7 +124,7 @@ export default function NamTaoPage() {
     fs.enterFs();
     end.clear();
     end.reset();
-    setGame({ quick: true, players: quickSeatNames(count), rounds: quickRounds, penaltyMode });
+    setGame({ quick: true, players: quickSeatNames(count), rounds: quickRounds });
     setFinalState(null);
     setRoundKey((k) => k + 1);
     setPhase('play');
@@ -225,18 +224,6 @@ export default function NamTaoPage() {
               onClick={() => (mode === 'quick' ? setQuickRounds(r) : setRounds(r))}
             >
               {r === 0 ? `∞ ${t('ntp.endless')}` : t('ntp.roundsEach', { n: r })}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="section" data-penalty-selector>
-        <div className="label">{t('ntp.penaltyMode')}</div>
-        <div className="ntp-penalty-opts">
-          {PENALTY_MODES.map((m) => (
-            <button key={m} type="button" className={`mode-btn ntp-penalty-opt ${penaltyMode === m ? 'on' : ''}`} data-penalty={m} aria-pressed={penaltyMode === m} onClick={() => setPenaltyMode(m)}>
-              <b>{m === 'per_match' ? `🎡 ${t('ntp.modePerMatch')}` : `✖️ ${t('ntp.modeMultiplier')}`}</b>
-              <small>{m === 'per_match' ? t('ntp.modePerMatchDesc') : t('ntp.modeMultiplierDesc')}</small>
             </button>
           ))}
         </div>

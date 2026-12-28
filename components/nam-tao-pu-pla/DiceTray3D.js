@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import SymbolIcon from './SymbolIcon';
 import { SYMBOLS } from '@/lib/nam-tao-pu-pla/engine';
 import {
-  resolvePair,
+  separateAll,
   createSim, stepSim, dragTray, beginShake, releaseShake, pairDistances, collisionDist, nearestAngle,
 } from '@/lib/nam-tao-pu-pla/dicePhysics';
 import { targetRotation, visibleFace } from '@/lib/nam-tao-pu-pla/cubeOrientation';
@@ -49,27 +49,41 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
     let reported = false;
 
     const paint = () => {
-      tray.style.transform = `translate3d(${S.trayX.toFixed(2)}px, ${S.trayY.toFixed(2)}px, 0) rotate(${(S.trayX * 0.12).toFixed(2)}deg)`;
+      // v19.7 final table bounce: tray pops up 10px and springs back over ~160ms
+      let pop = 0;
+      if (S.tableBounceT !== null && S.tableBounceT !== undefined) {
+        const u = Math.min(1, S.tableBounceT / 160);
+        pop = -10 * Math.sin(Math.PI * u) * (1 - 0.25 * u);
+      }
+      tray.style.transform = `translate3d(${S.trayX.toFixed(2)}px, ${(S.trayY + pop).toFixed(2)}px, 0) rotate(${(S.trayX * 0.12).toFixed(2)}deg)`;
+      tray.setAttribute('data-tray-pop', pop.toFixed(2));
+      let maxZ = 0, maxScale = 1;
       S.dice.forEach((d, i) => {
         const el = dieRefs.current[i];
         const sh = shadowRefs.current[i];
         if (!el) return;
-        const lift = Math.min(d.z, 70);
+        const lift = Math.min(d.z, 150);
+        if (d.z > maxZ) maxZ = d.z;
         el.style.width = `${d.size}px`;
         el.style.height = `${d.size}px`;
         el.style.setProperty('--s', `${d.size}px`);
-        el.style.transform = `translate3d(${d.x - d.size / 2}px, ${d.y - d.size / 2 - lift * 0.38}px, 0)`;
+        el.style.transform = `translate3d(${d.x - d.size / 2}px, ${d.y - d.size / 2 - lift * 0.42}px, 0)`;
+        el.setAttribute('data-die-z', d.z.toFixed(1));
         const cube = el.firstChild;
         if (cube) {
-          const scale = 1 + lift / 420;
+          // airborne dice grow toward the camera: ~1.35× at the apex of the final table bounce
+          const scale = 1 + Math.min(0.38, lift / 380);
+          if (scale > maxScale) maxScale = scale;
+          el.setAttribute('data-die-scale', scale.toFixed(3));
           cube.style.transform = `scale(${scale}) rotateZ(${d.rz}deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
         }
         if (sh) {
-          const k = Math.max(0, 1 - lift / 160);
-          sh.style.width = `${d.size * (0.9 + 0.25 * (1 - k))}px`;
-          sh.style.height = `${d.size * (0.32 + 0.1 * (1 - k))}px`;
-          sh.style.opacity = String(0.18 + 0.42 * k);
-          sh.style.filter = `blur(${2 + (1 - k) * 7}px)`;
+          const k = Math.max(0, 1 - lift / 170);
+          // higher dice cast a wider, softer shadow
+          sh.style.width = `${d.size * (0.9 + 0.55 * (1 - k))}px`;
+          sh.style.height = `${d.size * (0.32 + 0.2 * (1 - k))}px`;
+          sh.style.opacity = String(0.12 + 0.48 * k);
+          sh.style.filter = `blur(${2 + (1 - k) * 9}px)`;
           sh.style.transform = `translate3d(${d.x - d.size * 0.5}px, ${d.y + d.size * 0.36}px, 0)`;
         }
       });
@@ -78,6 +92,10 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
       tray.setAttribute('data-tray-min-dist', collisionDist(S.size).toFixed(2));
       tray.setAttribute('data-tray-mode', S.mode);
       tray.setAttribute('data-tray-travel', S.travel.toFixed(1));
+      tray.setAttribute('data-tray-max-z', maxZ.toFixed(1));
+      tray.setAttribute('data-tray-max-scale', maxScale.toFixed(3));
+      tray.setAttribute('data-tray-launches', String(S.launches || 0));
+      tray.setAttribute('data-tray-size', String(S.size));
     };
 
     // v19.5: the tray flexes (result panel appears, rotation, viewport changes) — keep physics bounds in sync
@@ -95,14 +113,8 @@ export default function DiceTray3D({ rollId = 0, dice = null, rolling = false, a
         d.x = Math.max(12 + half, Math.min(w - 12 - half, d.x));
         d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
       }
-      // re-separate any dice the clamp pushed together
-      for (let k = 0; k < 8; k++) {
-        for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) resolvePair(S.dice[a], S.dice[b], size);
-        for (const d of S.dice) {
-          d.x = Math.max(12 + half, Math.min(w - 12 - half, d.x));
-          d.y = Math.max(12 + half, Math.min(h - 12 - half, d.y));
-        }
-      }
+      // re-separate any dice the clamp pushed together (keeps >= 1.28 × size, inside the walls)
+      separateAll(S, 12);
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
     ro?.observe(tray);

@@ -181,7 +181,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
 
   return (
     <div className="qs-wrap" data-qs-spin data-stage={stage} data-dir={locked ? spin.dir : ''} data-count={locked ? spin.count : ''} data-seat={stage === 'done' ? spin.seat : ''} data-spin-no={spinNo} data-spin-total={spinTotal}>
-      <div className="ntp-wheel-progress" data-spin-progress>🎡 {t('ntp.spinOf', { i: spinNo, n: spinTotal })}</div>
+      <div className="ntp-wheel-progress" data-spin-progress>🎡 <span data-spin-penalty>{t('ntp.spinOf', { i: spinNo, n: spinTotal })}{penaltyText ? ` · ${penaltyText}` : ''}</span></div>
       {prev.length > 0 && (
         <p className="ntp-wheel-prev" data-prev-winners>
           {prev.map((w, i) => <span key={i}>🍺 {w.dir === 'left' ? '←' : '→'}{w.count}</span>)}
