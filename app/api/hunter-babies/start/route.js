@@ -5,7 +5,7 @@ import { getUser, audit, throttle } from '@/lib/auth';
 import { resolveRoomStar, publicStar, publicPics, loadPrev, hasQuiet, signTicket } from '@/lib/partystar';
 import { ownerOf, ownerFirst } from '@/lib/profile';
 import { animalById } from '@/lib/hunter-babies/animals';
-import { MIN_PLAYERS, MAX_PLAYERS, QUIET_SHIELD_MULT, QUIET_RESCUE_MULT } from '@/lib/hunter-babies/engine';
+import { MIN_PLAYERS, MAX_PLAYERS, QUIET_SHIELD_MULT, QUIET_RESCUE_MULT, cleanDuration } from '@/lib/hunter-babies/engine';
 
 // HUNTER & BABIES start: one lightweight request before the round.
 // Validates 2–4 players, checks admin game switch, resolves quiet special-player default advantage
@@ -71,9 +71,11 @@ export const POST = route(async (req) => {
     }
   }
 
+  const durationSec = cleanDuration(body.durationSec);
   const ticket = room ? null : signTicket({ g: 'hunter-babies', p: names, a: animals, r: star?.round || 0 });
   return json({
     players: names,
+    durationSec,
     genders,
     animals,
     star: publicStar(star),

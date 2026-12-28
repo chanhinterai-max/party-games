@@ -16,7 +16,7 @@ export default function HunterResults({ game, results, end, busy, onAgain, onPla
   return (
     <div className="hunter-results" data-hunter-results>
       <div className="champion" data-champion={winners.join(',')}>
-        <div className="crown" aria-hidden="true">{hasWinner ? '👑' : '🦅'}</div>
+        <div className="crown" aria-hidden="true">{hasWinner ? '👑' : '🎯'}</div>
         {lead && (
           <div className="champ-animal">
             <Face name={lead.name} emoji={lead.animal?.emoji} size={86} />

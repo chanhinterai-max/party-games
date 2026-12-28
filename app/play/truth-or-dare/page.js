@@ -25,6 +25,8 @@ import EndWheel from '@/components/party/EndWheel';
 import useEndWheel from '@/components/party/useEndWheel';
 import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
+import useFullscreenPlay from '@/components/party/useFullscreenPlay';
+import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
 
@@ -41,6 +43,7 @@ export default function TruthOrDare() {
   const [error, setError] = useState('');
   const [missing, setMissing] = useState([]);
   const [room, setRoom] = useState(null);
+  const fs = useFullscreenPlay(!!room);
   const [token, setToken] = useState(null);
   const [busy, setBusy] = useState(false);
   // v5 instant feel: the tapped action drives the UI immediately; the server response fills in content.
@@ -95,6 +98,7 @@ export default function TruthOrDare() {
     }
     const noGender = players.map((p, i) => (p.name.trim() && !p.gender ? i : -1)).filter((i) => i >= 0);
     if (noGender.length) { setMissing(noGender); return setError(t('err.needGender')); }
+    fs.enterFs();
     setBusy(true);
     try {
       const prev = end.prev(); // v12/v12b: same group again (any room) → the last wheel winner is the new Party Star
@@ -226,7 +230,7 @@ export default function TruthOrDare() {
         <div className="topbar" style={{ marginTop: 8 }}>
           <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
           <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
-          <button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button>
+          <span className="row-tight"><FullscreenButton fs={fs} compact /><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
         </div>
         <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
         {reveal && lc && <div className="closed-banner">🐔 {reveal.player}: {lc.emoji} {tx(reveal.text)}</div>}
@@ -275,7 +279,7 @@ export default function TruthOrDare() {
       <div className="topbar" style={{ marginTop: 8 }}>
         <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
         <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
-        <button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button>
+        <span className="row-tight"><FullscreenButton fs={fs} compact /><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
       </div>
       <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
       <div className="heat" data-heat={Math.round(heat * 100)} aria-label={`Heat: ${room.drawn || 0} of ${room.total} turns played`}>

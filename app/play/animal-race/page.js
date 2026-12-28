@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { api } from '@/components/api';
 import PlayerRows from '@/components/party/PlayerRows';
 import useNoSelect from '@/components/party/useNoSelect';
+import useFullscreenPlay from '@/components/party/useFullscreenPlay';
+import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import AnimalList from '@/components/party/AnimalList';
 import StarAnnounce from '@/components/party/StarAnnounce';
@@ -29,13 +31,13 @@ const loadMaps = () => import('@/lib/race/layoutClient');
 // ANIMAL RACE page: setup → meet the animals → heats → final → champion. One server call (start), then the
 // whole game runs on this phone.
 const MODE_KEY = 'partygames.race.mode';
-function Top({ right }) {
+function Top({ right, fs }) {
   const { t } = useI18n();
   return (
   <div className="topbar" style={{ marginTop: 8 }}>
     <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
     <h2>🏁 {t('game.race')}</h2>
-    {right || <span style={{ width: 44 }} />}
+    <span className="row-tight">{fs && <FullscreenButton fs={fs} compact />}{right || null}</span>
   </div>
   );
 }
@@ -51,6 +53,7 @@ export default function AnimalRace() {
   const [planId, setPlanId] = useState(0);  // new map slots for every new plan (rematch)
   const [plan, setPlan] = useState(null);   // { heats: [[names]], results: [], final: null|{...} }
   const [phase, setPhase] = useState('setup'); // setup | meet | race | results | champion
+  const fs = useFullscreenPlay(phase !== 'setup');
   const [cur, setCur] = useState(0);        // index of the race being run (heats..., then final)
   const [mode, setMode] = useState('normal'); // normal | adult
   const [host, setHost] = useState(false);    // v11: opened from an advanced user's Rooms page (?host=1)
@@ -62,6 +65,7 @@ export default function AnimalRace() {
   const pickMode = (m) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch {} };
 
   async function start() {
+    fs.enterFs();
     setError(''); setMissing([]); end.reset();
     const c = checkPlayers(players);
     if (c.error) { setError(err(c.error)); setMissing(c.missing || []); return; }
@@ -136,7 +140,7 @@ export default function AnimalRace() {
   if (phase === 'setup' || !game) {
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
             <div className="label" style={{ margin: 0 }}>{t('setup.whosRacing')}</div>
@@ -167,7 +171,7 @@ export default function AnimalRace() {
     const cnt = (r) => Object.values(game.animals).filter((a) => a.role === r).length;
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         <div className="reveal-stage" data-reveal-stage>
           <h2 className="reveal-title">🐾 {t('meet.title')}</h2>
           <p className="count" style={{ textAlign: 'center' }}>{cnt('human') ? t('meet.countHuman', { predators: cnt('predator'), prey: cnt('prey') }) : t('meet.count', { predators: cnt('predator'), prey: cnt('prey') })}</p>
@@ -197,7 +201,7 @@ export default function AnimalRace() {
   if (phase === 'results') {
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         <RaceResults result={res} animals={game.animals} genders={game.genders} title={labelOf(cur)} star={game.star} />
         <div className="section">
           <button className="btn btn-primary" data-act="next-race" onClick={next}>
@@ -212,7 +216,7 @@ export default function AnimalRace() {
   const champ = res.winner; const a = game.animals[champ];
   return (
     <>
-      <Top />
+      <Top fs={fs} />
       <div className="champion" data-champion={champ}>
         <div className="crown" aria-hidden="true">👑</div>
         <div className="champ-animal"><Face name={champ} emoji={a?.role === 'human' ? '🧍' : a?.emoji} size={96} /></div>

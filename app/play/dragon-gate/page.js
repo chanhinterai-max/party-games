@@ -6,6 +6,8 @@ import { api } from '@/components/api';
 import PlayerRows from '@/components/party/PlayerRows';
 import PlayerTag from '@/components/party/PlayerTag';
 import useNoSelect from '@/components/party/useNoSelect';
+import useFullscreenPlay from '@/components/party/useFullscreenPlay';
+import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import StarAnnounce from '@/components/party/StarAnnounce';
 import StarBadge from '@/components/party/StarBadge';
@@ -27,13 +29,13 @@ import SpinWheel from '@/components/party/SpinWheel';
 
 const Confetti = dynamic(() => import('@/components/play/Confetti'), { ssr: false });
 
-function Top({ right }) {
+function Top({ right, fs }) {
   const { t } = useI18n();
   return (
   <div className="topbar" style={{ marginTop: 8 }}>
     <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
     <h2>🃏 {t('game.gate')}</h2>
-    {right || <span style={{ width: 44 }} />}
+    <span className="row-tight">{fs && <FullscreenButton fs={fs} compact />}{right || null}</span>
   </div>
   );
 }
@@ -49,6 +51,7 @@ export default function DragonGate() {
   const [busy, setBusy] = useState(false);
   const [deckPick, setDeckPick] = useState(null); // null = use the default for this count
   const [game, setGame] = useState(null);
+  const fs = useFullscreenPlay(!!game);
   const [bet, setBet] = useState(MIN_BET);
   const [style, setStyle] = useState('coins');
   const [drinkSpin, setDrinkSpin] = useState(null); // v16 Get Drink & Hint wheel while it animates
@@ -91,6 +94,7 @@ export default function DragonGate() {
 
   // keep = proof of the finished game ({ ticket } or { room }) → the server continues from its remaining pile.
   async function start(keep = null) {
+    fs.enterFs();
     setError(''); setMissing([]); end.reset(); setFlash(null); setLuckSpin(null); setDrinkSpin(null); setAnimalDone(false);
     const c = checkPlayers(players);
     if (c.error) { setError(err(c.error)); setMissing(c.missing || []); return; }
@@ -140,7 +144,7 @@ export default function DragonGate() {
   if (!game) {
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
             <div className="label" style={{ margin: 0 }}>{t('setup.whosShooting')}</div>
@@ -207,7 +211,7 @@ export default function DragonGate() {
     const drinkers = g.drinkers || [];
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         {drinkers.length > 0 && (
           <div className="dg-drink" data-drinkers={drinkers.join(',')} role="alert">
             <div className="dg-drink-faces">
@@ -292,7 +296,7 @@ export default function DragonGate() {
 
   return (
     <>
-      <Top right={<button type="button" className="icon-btn" data-act="end-game" disabled={busy} onClick={() => send('end')} title={t('gate.endGameTitle')}>{t('gate.end')}</button>} />
+      <Top fs={fs} right={<button type="button" className="icon-btn" data-act="end-game" disabled={busy} onClick={() => send('end')} title={t('gate.endGameTitle')}>{t('gate.end')}</button>} />
       <div className="dg-table" data-phase={g.phase} data-current={current || ''} data-style={g.style}>
         {!real && (
           <div className="dg-pot" data-pot={g.pot}>

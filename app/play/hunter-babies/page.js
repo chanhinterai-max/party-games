@@ -4,25 +4,39 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api } from '@/components/api';
 import useNoSelect from '@/components/party/useNoSelect';
+import useFullscreenPlay from '@/components/party/useFullscreenPlay';
+import FullscreenButton from '@/components/party/FullscreenButton';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
 import { STORE_PLAYERS, loadPlayers, save } from '@/components/party/store';
 import { HUNTER_ANIMALS, ZONE_PALETTES, animalById } from '@/lib/hunter-babies/animals';
+import { ROUND_DURATION, MIN_DURATION, MAX_DURATION, DURATION_STEP, cleanDuration } from '@/lib/hunter-babies/engine';
 
 const HunterArena = dynamic(() => import('@/components/hunter-babies/HunterArena'), { ssr: false });
 const HunterResults = dynamic(() => import('@/components/hunter-babies/HunterResults'), { ssr: false });
 
-function Top({ right }) {
+function formatTime(sec) {
+  const s = cleanDuration(sec);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return r === 0 ? `${m}:00` : `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function Top({ right, fs }) {
   const { t } = useI18n();
   return (
     <div className="topbar" style={{ marginTop: 8 }}>
       <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
         ← {t('nav.games')}
       </Link>
-      <h2>🦅 {t('game.hunter')}</h2>
-      {right || <span style={{ width: 44 }} />}
+      <h2>🎯 {t('game.hunter')}</h2>
+      <span className="row-tight">
+        {fs && <FullscreenButton fs={fs} compact />}
+        {right || null}
+      </span>
     </div>
   );
 }
@@ -43,6 +57,7 @@ export default function HunterBabiesPage() {
   useNoSelect();
   const { t, tx, err } = useI18n();
   const [count, setCount] = useState(2);
+  const [durationSec, setDurationSec] = useState(ROUND_DURATION);
   const [players, setPlayers] = useState(() => makeDefaultRows(2, null));
   const [openPicker, setOpenPicker] = useState(null);
   const [error, setError] = useState('');
@@ -53,6 +68,7 @@ export default function HunterBabiesPage() {
   const [phase, setPhase] = useState('setup'); // setup | play | results
   const [roundKey, setRoundKey] = useState(0);
 
+  const fs = useFullscreenPlay(phase === 'play');
   useOwnPlayer(host, setPlayers);
   const end = useEndWheel('hunter-babies');
 
@@ -108,12 +124,13 @@ export default function HunterBabiesPage() {
       seen.add(k);
     }
 
+    fs.enterFs();
     setBusy(true);
     try {
       const prev = end.prev();
       const d = await api('/api/hunter-babies/start', {
         method: 'POST',
-        body: { players: filled, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) },
+        body: { players: filled, durationSec, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) },
       });
       end.clear();
       end.reset();
@@ -140,18 +157,13 @@ export default function HunterBabiesPage() {
   }, [game, end]);
 
   if (phase === 'play' && game) {
-    return (
-      <>
-        <Top />
-        <HunterArena key={roundKey} game={game} onFinish={handleFinish} />
-      </>
-    );
+    return <HunterArena key={roundKey} game={game} fs={fs} onFinish={handleFinish} />;
   }
 
   if (phase === 'results' && game && results) {
     return (
       <>
-        <Top />
+        <Top fs={fs} />
         <HunterResults
           game={game}
           results={results}
@@ -166,7 +178,7 @@ export default function HunterBabiesPage() {
 
   return (
     <>
-      <Top />
+      <Top fs={fs} />
       {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostHunter')}</p>}
 
       <div className="section">
@@ -184,6 +196,29 @@ export default function HunterBabiesPage() {
               {n}P
             </button>
           ))}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="hunter-dur-head">
+          <div className="label" style={{ margin: 0 }}>{t('hunter.duration')}</div>
+          <span className="hunter-dur-val" data-duration-val>{formatTime(durationSec)}</span>
+        </div>
+        <input
+          type="range"
+          className="hunter-slider"
+          data-act="duration-slider"
+          min={MIN_DURATION}
+          max={MAX_DURATION}
+          step={DURATION_STEP}
+          value={durationSec}
+          aria-label={t('hunter.duration')}
+          onChange={(e) => setDurationSec(cleanDuration(Number(e.target.value)))}
+        />
+        <div className="hunter-dur-ticks">
+          <span>15s</span>
+          <span>60s</span>
+          <span>2:00</span>
         </div>
       </div>
 
@@ -244,7 +279,7 @@ export default function HunterBabiesPage() {
 
       <div className="section">
         <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>
-          {busy ? t('setup.starting') : t('hunter.start')}
+          {busy ? t('setup.starting') : t('hunter.start', { time: formatTime(durationSec) })}
         </button>
       </div>
 
