@@ -1,12 +1,16 @@
 'use client';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { qrSvgPath } from '@/lib/qrcode';
+import { tOne } from '@/lib/i18n/index.js';
+import { romanizeThai } from '@/lib/i18n/thai-pronounce.js';
+import { ringScale } from '@/workers/farmers-dinner/sim.js';
 
-// Farmer's Dinner stage 1: live room, joining and the lobby circle. Reached by URL only.
+// Farmer's Dinner stage 2: live room, lobby circle, and server-driven movement after Start. Reached by URL only.
 const WORKER = process.env.NEXT_PUBLIC_FD_WORKER || 'https://farmers-dinner.party-animal-chan.workers.dev';
 const WS_BASE = WORKER.replace(/^http/, 'ws');
 const DEVICE_KEY = 'partygames.fd.device.v1';
@@ -29,18 +33,55 @@ function Qr({ url }) {
   const qr = useMemo(() => { try { return qrSvgPath(url, 4); } catch { return null; } }, [url]);
   if (!qr) return null;
   return (
-    <svg className="fd-qr" viewBox={`0 0 ${qr.dim} ${qr.dim}`} shapeRendering="crispEdges" role="img" aria-label={url} data-fd-qr={url}>
+    <svg className="fd-qr" viewBox={'0 0 ' + qr.dim + ' ' + qr.dim} shapeRendering="crispEdges" role="img" aria-label={url} data-fd-qr={url}>
       <rect width={qr.dim} height={qr.dim} fill="#ffffff" />
       <path d={qr.d} fill="#000000" />
     </svg>
   );
 }
 
-function Circle({ room, t }) {
+function AnimalLabel({ p, langs, n, onThai }) {
+  const names = langs.map((l) => tOne('fd.animal.' + p.animal, l)).filter(Boolean);
+  const primary = names[0] || p.animal;
+  const second = names[1] && names[1] !== primary ? names[1] : '';
+  const thai = langs.includes('th') ? tOne('fd.animal.' + p.animal, 'th') : '';
+  const size = n >= 10 ? ' tiny' : n >= 7 ? ' small' : '';
+  return (
+    <button type="button" className={'fd-label' + size} data-fd-label={p.animal}
+      onClick={(e) => { e.stopPropagation(); if (thai) onThai(thai); }}
+      onPointerDown={(e) => e.stopPropagation()}>
+      <span className="fd-label-main">{primary}</span>
+      {second ? <span className="fd-label-sub">{second}</span> : null}
+      {p.name ? <span className="fd-label-player">{p.name}</span> : null}
+    </button>
+  );
+}
+
+function PronPopup({ thai, onClose, t }) {
+  if (!thai || typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="thai-pron-overlay" data-thai-pron-overlay onClick={onClose}>
+      <div className="thai-pron-card" role="dialog" aria-modal="true" aria-label={t('pron.title')} data-thai-pron-card onClick={(e) => e.stopPropagation()}>
+        <div className="thai-pron-head">
+          <span className="thai-pron-title">{t('pron.title')}</span>
+          <button type="button" className="thai-pron-close" data-thai-pron-close aria-label={t('pron.close')} onClick={onClose}>✕</button>
+        </div>
+        <div className="thai-pron-thai" lang="th" data-thai-pron-thai>{thai}</div>
+        <div className="thai-pron-roman" data-thai-pron-roman>{romanizeThai(thai)}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Circle({ room, t, langs, play, nodesRef, onThai }) {
   const n = room.players.length;
+  const locked = room.snap?.n || n;
+  const scale = play ? ringScale(locked) : 1;
   return (
     <div className="fd-circle-wrap">
-      <div className="fd-circle" data-fd-circle={n}>
+      <div className={'fd-circle' + (n >= 10 ? ' crowded' : '')} data-fd-circle={n} data-fd-scale={scale.toFixed(2)}
+        style={{ transform: 'scale(' + scale + ')' }}>
         <div className="fd-track" aria-hidden="true" />
         <div className="fd-farmer" data-fd-farmer aria-label="farmer">🧑‍🌾</div>
         {room.players.map((p, i) => {
@@ -48,17 +89,18 @@ function Circle({ room, t }) {
           const x = 50 + 40 * Math.cos(a);
           const y = 50 + 40 * Math.sin(a);
           return (
-            <div key={p.seat} className={'fd-animal' + (p.you ? ' me' : '') + (p.online ? '' : ' off')}
-              style={{ left: x + '%', top: y + '%' }} data-fd-animal={p.animal} data-fd-seat={p.seat}
+            <div key={p.seat} ref={(el) => { if (nodesRef) nodesRef.current[p.seat] = el; }}
+              className={'fd-animal' + (p.you ? ' me' : '') + (p.online ? '' : ' off')}
+              style={play ? undefined : { left: x + '%', top: y + '%' }} data-fd-animal={p.animal} data-fd-seat={p.seat}
               data-fd-you={p.you ? '1' : undefined} data-fd-name={p.name || undefined}>
               <span className="fd-emoji">{p.emoji}</span>
-              {p.name ? <span className="fd-name">{p.name}</span> : null}
               {p.host ? <span className="fd-host" aria-hidden="true">👑</span> : null}
+              <AnimalLabel p={p} langs={langs} n={n} onThai={onThai} />
             </div>
           );
         })}
       </div>
-      <div className="fd-count" data-fd-count={room.count}>{t('fd.players', { n: room.count, max: room.max })}</div>
+      {!play && <div className="fd-count" data-fd-count={room.count}>{t('fd.players', { n: room.count, max: room.max })}</div>}
     </div>
   );
 }
@@ -71,21 +113,34 @@ function FarmersDinner() {
   const [mode, setMode] = useState('quick');
   const [hostName, setHostName] = useState('');
   const [joinName, setJoinName] = useState('');
-  const [info, setInfo] = useState(null); // GET /rooms/CODE
+  const [info, setInfo] = useState(null);
   const [room, setRoom] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(false);
   const [origin, setOrigin] = useState('');
+  const [stamina, setStamina] = useState(100);
+  const [alert, setAlert] = useState(0);
+  const [pron, setPron] = useState('');
   const wsRef = useRef(null);
-  const wantJoin = useRef(null); // name to send once the socket opens
+  const wantJoin = useRef(null);
   const closedByUs = useRef(false);
+  const snaps = useRef([]);
+  const nodesRef = useRef({});
+  const bumps = useRef({});
+  const held = useRef(null);
+  const roomRef = useRef(null);
+  roomRef.current = room;
 
   useEffect(() => { setDevice(deviceId()); setOrigin(window.location.origin); }, []);
 
   const errText = (e) => t('fd.err.' + e) === 'fd.err.' + e ? t('fd.err.generic') : t('fd.err.' + e);
 
-  // Joiner landing on ?room=CODE: learn the mode first.
+  const pushSnap = (snap) => {
+    if (!snap) return;
+    snaps.current = [...snaps.current.slice(-4), { at: performance.now(), snap }];
+  };
+
   useEffect(() => {
     if (!codeParam || !device) return undefined;
     let stop = false;
@@ -109,8 +164,13 @@ function FarmersDinner() {
       ws.onmessage = (ev) => {
         if (ev.data === 'pong') return;
         let m; try { m = JSON.parse(ev.data); } catch { return; }
-        if (m.type === 'state') { setRoom(m.room); setError(''); }
-        else if (m.type === 'error') setError(m.error);
+        if (m.type === 'state') {
+          setRoom(m.room);
+          setError('');
+          if (m.room?.snap) pushSnap(m.room.snap);
+        } else if (m.type === 'snap') {
+          pushSnap(m);
+        } else if (m.type === 'error') setError(m.error);
         else if (m.type === 'left') { setLeft(true); }
         else if (m.type === 'closed') { setRoom(null); setInfo({ error: 'not_found' }); closedByUs.current = true; }
       };
@@ -122,7 +182,6 @@ function FarmersDinner() {
     open();
   }, [device]);
 
-  // Heartbeat keeps the connection healthy through proxies; answered by the Durable Object without waking it.
   useEffect(() => {
     const id = setInterval(() => { const ws = wsRef.current; if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
     return () => clearInterval(id);
@@ -130,7 +189,6 @@ function FarmersDinner() {
 
   useEffect(() => () => { closedByUs.current = true; try { wsRef.current?.close(); } catch {} }, []);
 
-  // Quick joiners: no input, join straight away. Also reconnect a seated device after a refresh.
   const autoTried = useRef(false);
   useEffect(() => {
     if (!codeParam || !info || info.error || !device || autoTried.current || left) return;
@@ -138,7 +196,6 @@ function FarmersDinner() {
     connect(codeParam, info.mode === 'quick' ? { name: '' } : null);
   }, [codeParam, info, device, left, connect]);
 
-  // Named joiners who are already seated (refresh) get their state from sync; the form shows only if not seated.
   const send = (msg) => { const ws = wsRef.current; if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
 
   async function create() {
@@ -155,6 +212,71 @@ function FarmersDinner() {
     } catch { setError('offline'); }
     finally { setBusy(false); }
   }
+
+  const playing = room?.phase === 'playing';
+  useEffect(() => {
+    if (!playing) return undefined;
+    let raf = 0;
+    const lerp = (a, b, f) => {
+      let d = b - a;
+      if (d > 0.5) d -= 1;
+      if (d < -0.5) d += 1;
+      let v = a + d * f;
+      if (v < 0) v += 1;
+      if (v >= 1) v -= 1;
+      return v;
+    };
+    const frame = () => {
+      const buf = snaps.current;
+      const current = roomRef.current;
+      if (buf.length && current) {
+        const delay = 120;
+        const target = performance.now() - delay;
+        let i = buf.length - 1;
+        while (i > 0 && buf[i].at > target) i--;
+        const A = buf[i];
+        const B = buf[Math.min(buf.length - 1, i + 1)];
+        const span = Math.max(1, B.at - A.at);
+        const f = A === B ? 1 : Math.max(0, Math.min(1.2, (target - A.at) / span));
+        const prev = new Map(A.snap.a.map((row) => [row[0], row]));
+        const me = current.players.find((p) => p.you);
+        for (const row of B.snap.a) {
+          const seat = row[0];
+          const from = prev.get(seat) || row;
+          const u = lerp(from[1], row[1], f);
+          const ang = -Math.PI / 2 + u * Math.PI * 2;
+          const el = nodesRef.current[seat];
+          if (el) {
+            el.style.left = (50 + 40 * Math.cos(ang)) + '%';
+            el.style.top = (50 + 40 * Math.sin(ang)) + '%';
+            el.dataset.fdPos = u.toFixed(4);
+            if (bumps.current[seat] !== undefined && row[3] > bumps.current[seat]) {
+              el.classList.remove('bump');
+              void el.offsetWidth;
+              el.classList.add('bump');
+            }
+            bumps.current[seat] = row[3];
+          }
+          if (me && me.seat === seat) setStamina((old) => (old === row[2] ? old : row[2]));
+        }
+        setAlert((old) => (old === B.snap.alert ? old : B.snap.alert));
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  const press = (v) => {
+    if (held.current === v) return;
+    held.current = v;
+    send({ type: 'input', v });
+  };
+  const release = (v) => {
+    if (held.current !== v) return;
+    held.current = null;
+    send({ type: 'input', v: 'cruise' });
+  };
 
   function leave() {
     send({ type: 'leave' });
@@ -199,37 +321,62 @@ function FarmersDinner() {
     body = <div className="fd-panel" data-fd-screen="missing"><p className="fd-big" data-fd-error>{errText(info.error)}</p><Link className="btn btn-primary" href={PATH}>{t('fd.back')}</Link></div>;
   } else if (room?.seated) {
     const link = origin + PATH + '?room=' + room.code;
-    const playing = room.phase !== 'lobby';
+    const inLobby = room.phase === 'lobby';
     body = (
-      <div className="fd-lobby" data-fd-screen={playing ? room.phase : 'lobby'} data-fd-room={room.code}>
+      <div className="fd-lobby" data-fd-screen={room.phase} data-fd-room={room.code}>
         <div className="fd-roomline">
           <div className="fd-codebox">
             <span className="fd-code-label">{t('fd.roomCode')}</span>
             <b className="fd-code" data-fd-code>{room.code}</b>
           </div>
-          {!playing && <Qr url={link} />}
+          {inLobby && <Qr url={link} />}
+          {playing && <button type="button" className="fd-leave-mini" data-fd-leave onClick={leave}>{t('fd.leave')}</button>}
         </div>
-        <Circle room={room} t={t} />
+        {playing && (
+          <div className="fd-alert" data-fd-alert={alert}>
+            <span>{t('fd.alert')}</span>
+            <div className="fd-alert-bar"><i style={{ width: alert + '%' }} /></div>
+          </div>
+        )}
+        <Circle room={room} t={t} langs={langs} play={playing} nodesRef={nodesRef} onThai={setPron} />
         {playing ? (
-          <div className="fd-starting" data-fd-starting>{room.phase === 'ended' ? t('fd.ended') : t('fd.starting')}</div>
+          <div className="fd-stamina" data-fd-stamina={stamina}>
+            <span>{t('fd.stamina')}</span>
+            <div className="fd-stamina-bar"><i style={{ width: stamina + '%' }} /></div>
+          </div>
+        ) : room.phase === 'ended' ? (
+          <div className="fd-starting" data-fd-starting>{t('fd.ended')}</div>
         ) : (
-          <p className="fd-note">{room.count < room.min ? t('fd.waiting') : t('fd.scan')}</p>
+          <p className="fd-note" data-fd-note>{room.count < room.min ? t('fd.need4') : t('fd.scan')}</p>
         )}
         {error && <p className="fd-error" data-fd-error>{errText(error)}</p>}
-        <div className="fd-actions">
-          {room.isHost && !playing && (
-            <button type="button" className="btn btn-primary" data-fd-start disabled={room.count < room.min} onClick={() => send({ type: 'start' })}>▶ {t('fd.start')}</button>
-          )}
-          <button type="button" className="btn btn-ghost" data-fd-leave onClick={leave}>{t('fd.leave')}</button>
-        </div>
+        {playing ? (
+          <div className="fd-controls">
+            <button type="button" className="btn fd-slow" data-fd-slow
+              onPointerDown={(e) => { e.preventDefault(); press('slow'); }}
+              onPointerUp={() => release('slow')} onPointerCancel={() => release('slow')} onPointerLeave={() => release('slow')}>🐢 {t('fd.slower')}</button>
+            <button type="button" className="btn fd-fast" data-fd-fast
+              onPointerDown={(e) => { e.preventDefault(); press('fast'); }}
+              onPointerUp={() => release('fast')} onPointerCancel={() => release('fast')} onPointerLeave={() => release('fast')}>🐇 {t('fd.faster')}</button>
+          </div>
+        ) : (
+          <div className="fd-actions">
+            {room.isHost && inLobby && (
+              <button type="button" className="btn btn-primary" data-fd-start disabled={room.count < room.min} onClick={() => send({ type: 'start' })}>▶ {t('fd.start')}</button>
+            )}
+            <button type="button" className="btn btn-ghost" data-fd-leave onClick={leave}>{t('fd.leave')}</button>
+          </div>
+        )}
       </div>
     );
-  } else if (info && !info.error && info.mode === 'named' && room && !room.seated) {
+  } else if (info && !info.error && room && !room.seated && (info.mode === 'named' || room.phase === 'playing')) {
     body = (
       <div className="fd-panel" data-fd-screen="join">
         <p className="fd-note">{t('fd.roomCode')} <b data-fd-code>{code}</b></p>
-        <input className="fd-input" data-fd-join-name maxLength={24} value={joinName} placeholder={t('fd.yourName')} aria-label={t('fd.yourName')} onChange={(e) => setJoinName(e.target.value)} />
-        <button type="button" className="btn btn-primary" data-fd-join disabled={!joinName.trim()} onClick={() => { setError(''); send({ type: 'join', name: joinName }); }}>🙌 {t('fd.join')}</button>
+        {info.mode === 'named' ? (
+          <input className="fd-input" data-fd-join-name maxLength={24} value={joinName} placeholder={t('fd.yourName')} aria-label={t('fd.yourName')} onChange={(e) => setJoinName(e.target.value)} />
+        ) : null}
+        <button type="button" className="btn btn-primary" data-fd-join disabled={info.mode === 'named' && !joinName.trim()} onClick={() => { setError(''); send({ type: 'join', name: joinName }); }}>🙌 {t('fd.join')}</button>
         {error && <p className="fd-error" data-fd-error>{errText(error)}</p>}
       </div>
     );
@@ -237,7 +384,7 @@ function FarmersDinner() {
     body = <div className="fd-panel" data-fd-screen="loading"><p className="fd-note">{error ? errText(error) : t('fd.connecting')}</p></div>;
   }
 
-  return <div className="fd-stage" data-fd>{title}{body}</div>;
+  return <div className="fd-stage" data-fd>{title}{body}<PronPopup thai={pron} onClose={() => setPron('')} t={t} /></div>;
 }
 
 export default function Page() {

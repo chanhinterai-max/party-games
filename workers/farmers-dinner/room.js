@@ -1,7 +1,7 @@
 // Farmer's Dinner — stage 1 room state (pure logic, shared by the Durable Object and the unit tests).
 // A room is a plain JSON object stored in the Durable Object's SQLite storage.
 
-export const MIN_PLAYERS = 2;
+export const MIN_PLAYERS = 4; // stage 2: a game needs at least 4 players to start
 export const MAX_PLAYERS = 12;
 export const MAX_NAME = 24;
 export const IDLE_MS = 2 * 60 * 60 * 1000; // about 2 hours idle → the room deletes itself
@@ -65,7 +65,8 @@ export function joinRoom(room, { device, name = '' }, now = Date.now(), rng = Ma
     room.lastActive = now;
     return { room, player: existing, rejoined: true };
   }
-  if (room.phase !== 'lobby') return { room, error: 'already_started' };
+  // Stage 2: a phone that joins late enters the running game (up to 12 players).
+  if (room.phase !== 'lobby' && room.phase !== 'playing') return { room, error: 'already_started' };
   if (room.players.length >= MAX_PLAYERS) return { room, error: 'full' };
   const clean = room.mode === 'named' ? cleanName(name) : '';
   if (room.mode === 'named' && !clean) return { room, error: 'need_name' };
@@ -99,6 +100,7 @@ export function leaveRoom(room, device, now = Date.now()) {
 
 export function startRoom(room, device, now = Date.now()) {
   if (room.host !== device) return { room, error: 'not_host' };
+  // Stage 2: a phone that joins late enters the running game (up to 12 players).
   if (room.phase !== 'lobby') return { room, error: 'already_started' };
   if (room.players.length < MIN_PLAYERS) return { room, error: 'need_players' };
   room.phase = 'playing';

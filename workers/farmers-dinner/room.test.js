@@ -71,15 +71,18 @@ test('leaving frees the seat and animal; host leaving passes host on; last leave
   assert.equal(leaveRoom(room, dev(4)).changed, false);
 });
 
-test('only the host starts, with at least 2 players; no joining after start', () => {
+test('only the host starts, with at least 4 players; late joiners enter the running game', () => {
   const { room } = createRoom({ code: 'ABCD', mode: 'quick', hostDevice: dev(1) });
   assert.equal(startRoom(room, dev(1)).error, 'need_players');
   joinRoom(room, { device: dev(2) });
+  joinRoom(room, { device: dev(3) });
+  assert.equal(startRoom(room, dev(1)).error, 'need_players');
+  joinRoom(room, { device: dev(4) });
   assert.equal(startRoom(room, dev(2)).error, 'not_host');
   assert.equal(startRoom(room, dev(1)).error, undefined);
   assert.equal(room.phase, 'playing');
   assert.equal(startRoom(room, dev(1)).error, 'already_started');
-  assert.equal(joinRoom(room, { device: dev(3) }).error, 'already_started');
+  assert.equal(joinRoom(room, { device: dev(9) }).rejoined, false); // stage 2: late joiners enter the running game
   assert.equal(joinRoom(room, { device: dev(2) }).rejoined, true);
   assert.equal(endRoom(room, dev(2)).error, 'not_host');
   endRoom(room, dev(1));

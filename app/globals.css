@@ -1859,3 +1859,27 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-actions .btn { flex: 1; max-width: 220px; }
 .fd-top .icon-btn { white-space: nowrap; flex: 0 0 auto; }
 .fd-top h2 { flex: 1 1 auto; min-width: 0; font-size: .98rem; line-height: 1.15; }
+
+/* ---- Farmer's Dinner stage 2 ---- */
+.fd-alert { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; font-weight: 800; color: #fde68a; font-size: .85rem; }
+.fd-alert-bar, .fd-stamina-bar { flex: 1; height: 12px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+.fd-alert-bar i, .fd-stamina-bar i { display: block; height: 100%; background: linear-gradient(90deg, #fde047, #f97316); }
+.fd-stamina { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; font-weight: 800; color: #fde68a; }
+.fd-controls { flex: 0 0 auto; display: flex; gap: 10px; }
+.fd-controls .btn { flex: 1; min-height: 72px; font-size: 1.25rem; font-weight: 900; touch-action: none; }
+.fd-slow { background: #1d4ed8; color: white; }
+.fd-fast { background: #db2777; color: white; }
+.fd-leave-mini { border: 0; background: transparent; color: var(--muted, #cbbfe0); font-weight: 800; }
+.fd-animal { flex-direction: column; }
+.fd-label { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); border: 0; background: transparent; color: #fff; padding: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 44px; min-height: 28px; }
+.fd-label-main { font-size: .72rem; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.fd-label-sub { font-size: .6rem; font-weight: 700; white-space: nowrap; opacity: .9; text-shadow: 0 1px 2px #000; }
+.fd-label-player { font-size: .58rem; font-weight: 700; color: #fde68a; white-space: nowrap; max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+.fd-label.small .fd-label-main { font-size: .62rem; }
+.fd-label.small .fd-label-sub { font-size: .52rem; }
+.fd-label.tiny .fd-label-main { font-size: .52rem; }
+.fd-label.tiny .fd-label-sub { font-size: .46rem; }
+.fd-circle.crowded .fd-animal { width: 42px; height: 42px; }
+.fd-circle.crowded .fd-emoji { font-size: 1.45rem; }
+.fd-animal.bump .fd-emoji { animation: fdBump .28s ease; }
+@keyframes fdBump { 0% { transform: scale(1); } 40% { transform: scale(1.28, .72); } 100% { transform: scale(1); } }
