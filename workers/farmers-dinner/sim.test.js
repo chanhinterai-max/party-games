@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startSim, stepSim, setInput, neighbourGaps, ringOrder, snapshot, trackLength, ringScale, zoneArc,
-  GAP, ANIMAL_SIZE, BASE_SPEED, FAST_MULT, SLOW_MULT, STAMINA_MAX, STAMINA_RESUME, TICK_HZ, TAU, ZONE_SPACING,
+  GAP, ANIMAL_SIZE, BASE_SPEED, beltSpeed, FAST_MULT, SLOW_MULT, STAMINA_MAX, STAMINA_RESUME, TICK_HZ, TAU, ZONE_SPACING,
 } from './sim.js';
 
 const DT = 1 / TICK_HZ;
@@ -32,8 +32,7 @@ test('track length grows with players, drawing grows with players, zone covers 2
   for (let n = 4; n <= 16; n++) {
     const spacing = TAU / n;
     const animalsWorth = zoneArc(n) / spacing;
-    assert.ok(Math.abs(animalsWorth - 2) < 1e-9, n + ' zone ' + animalsWorth);
-    assert.ok(Math.abs(animalsWorth - ZONE_SPACING) < 1e-9);
+    assert.ok(animalsWorth >= 2.5 - 1e-9, n + ' zone ' + animalsWorth); // stage 7: at least 2.5 spacings
     const sim = startSim(roomOf(n));
     for (const g of neighbourGaps(sim)) assert.ok(Math.abs(g - GAP) < 1e-9);
   }
@@ -42,18 +41,18 @@ test('track length grows with players, drawing grows with players, zone covers 2
 test('speed limits: cruise, faster, slower never stops', () => {
   const sim = startSim(roomOf(4));
   run(sim, 0.5);
-  for (const a of sim.animals) assert.ok(Math.abs(a.v - BASE_SPEED) < 0.02);
+  for (const a of sim.animals) assert.ok(Math.abs(a.v - beltSpeed(4)) < 0.02);
   setInput(sim, 1, 'fast');
   run(sim, 0.6);
   const fast = sim.animals.find((a) => a.seat === 1);
-  assert.ok(fast.v > BASE_SPEED * 1.5 && fast.v <= BASE_SPEED * FAST_MULT + 1e-6);
+  assert.ok(fast.v > beltSpeed(4) * 1.5 && fast.v <= beltSpeed(4) * FAST_MULT + 1e-6);
   setInput(sim, 1, 'cruise');
   setInput(sim, 2, 'slow');
   run(sim, 1);
   const slow = sim.animals.find((a) => a.seat === 2);
   assert.ok(slow.v > 0.05, 'slower never stops');
-  assert.ok(slow.v < BASE_SPEED);
-  assert.ok(Math.abs(slow.v - BASE_SPEED * SLOW_MULT) < 0.03);
+  assert.ok(slow.v < beltSpeed(4));
+  assert.ok(Math.abs(slow.v - beltSpeed(4) * SLOW_MULT) < 0.03);
   assert.equal(setInput(sim, 1, 'warp'), false);
 });
 
@@ -69,7 +68,7 @@ test('stamina drains while sprinting, locks at zero, and recovers when not sprin
   // Holding Faster after running dry: locked until stamina refills a bit, and speed stays near cruise.
   while (!a.tired) stepSim(sim, DT);
   run(sim, 0.4);
-  assert.ok(a.v < BASE_SPEED * 1.3, 'cannot sprint while tired');
+  assert.ok(a.v < beltSpeed(4) * 1.3, 'cannot sprint while tired');
   setInput(sim, 1, 'cruise');
   run(sim, 0.3);
   assert.ok(a.stamina > 0 && a.stamina < STAMINA_RESUME);

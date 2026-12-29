@@ -19,7 +19,7 @@ test('ring grows smoothly from 43% at 4 players to full size at 16', () => {
   assert.ok(Math.abs(ringScale(8) - 0.62) < 1e-9);
   for (let n = 4; n < 16; n++) assert.ok(ringScale(n + 1) > ringScale(n));
   for (let n = 4; n <= 16; n++) {
-    assert.ok(Math.abs(zoneFrac(n) - 2 / n) < 1e-9);
+    assert.ok(zoneFrac(n) * n >= 2.5 - 1e-9 && zoneFrac(n) >= 0.16);
     // 370px full circle: neighbouring icons fit on the ring.
     const chord = 2 * (370 * 0.4 * ringScale(n)) * Math.sin(Math.PI / n);
     assert.ok(animalSize(n) < chord, n + ' icons overlap');

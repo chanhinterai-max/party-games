@@ -8,7 +8,7 @@ import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { qrSvgPath } from '@/lib/qrcode';
 import { tOne } from '@/lib/i18n/index.js';
 import { romanizeThai } from '@/lib/i18n/thai-pronounce.js';
-import { ringScale, zoneFrac, animalSize, blinkPeriod } from '@/workers/farmers-dinner/sim.js';
+import { ringScale, zoneFrac, animalSize, blinkPeriod, beltLaps } from '@/workers/farmers-dinner/sim.js';
 
 // Farmer's Dinner: live room, lobby circle, and server-driven movement after Start.
 const WORKER = process.env.NEXT_PUBLIC_FD_WORKER || 'https://farmers-dinner.party-animal-chan.workers.dev';
@@ -173,8 +173,14 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
   return (
     <div className="fd-circle-wrap">
       <div ref={circleRef} className={'fd-circle' + (n >= 10 ? ' crowded' : '')} data-fd-circle={n} data-fd-scale={scale.toFixed(2)}
-        style={{ '--fd-scale': scale, '--fd-icon': icon + 'px' }}>
+        style={{ '--fd-scale': scale, '--fd-icon': icon + 'px', '--fd-belt-dur': (1 / beltLaps(locked)).toFixed(2) + 's' }} data-fd-belt={beltLaps(locked)}>
         <div className="fd-track" aria-hidden="true" />
+        <svg className="fd-belt" viewBox="0 0 100 100" data-fd-belt-stripes aria-hidden="true">
+          <circle className="fd-belt-base" cx="50" cy="50" r="40" />
+          <circle className="fd-belt-stripes" cx="50" cy="50" r="40" />
+          <circle className="fd-belt-rail" cx="50" cy="50" r="42.6" />
+          <circle className="fd-belt-rail" cx="50" cy="50" r="37.4" />
+        </svg>
         <ZoneArc n={locked || n} wake={wake} alert={room.snap?.alert || 0} />
         <Farmer act={room.snap?.act} peek={peek} cd={room.snap?.cd || 0} />
         <CatchNet n={locked || n} act={room.snap?.act} />
@@ -209,7 +215,7 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
 
 const RULES_KEY = 'partygames.fd.rules.v1';
 const RULE_LINES = [
-  ['🐇', 'fd.rule.speed'],
+  ['🛞', 'fd.rule.speed'],
   ['⚡', 'fd.rule.stamina'],
   ['💥', 'fd.rule.bump'],
   ['📈', 'fd.rule.alert'],
@@ -442,6 +448,8 @@ function FarmersDinner() {
         const last = hits.length ? hits[hits.length - 1][0] : 0;
         if (last && last !== bumps.current.hit) {
           const fresh = hits.filter((h) => h[0] > (bumps.current.hit || 0));
+          const pop = document.querySelector('[data-fd-meter-pop]');
+          if (pop && fresh.length) { pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show'); }
           bumps.current.hit = last;
           const layer = document.querySelector('[data-fd-bursts]');
           const mine = current.players.find((p) => p.you);
@@ -542,6 +550,7 @@ function FarmersDinner() {
           <div className="fd-alert" data-fd-alert={alert}>
             <span>{t('fd.alert')}</span>
             <div className="fd-alert-bar"><i style={{ width: alert + '%' }} /></div>
+            <span className="fd-meter-pop" data-fd-meter-pop aria-hidden="true">+</span>
           </div>
         )}
         {(playing || room.phase === 'reveal') && (

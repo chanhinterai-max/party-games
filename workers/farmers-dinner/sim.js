@@ -14,7 +14,12 @@ export const STAMINA_DRAIN = 40; // per second while sprinting; a full bar lasts
 export const STAMINA_RECOVER = 18; // per second otherwise
 export const STAMINA_RESUME = 25; // after running dry, sprint is locked until stamina refills to this
 export const BOUNCE_BACK = 1.15; // the chaser is pushed back by this fraction of the overlap speed
-export const NUDGE_FORWARD = 0.48; // the animal ahead gets a strong knock forward
+export const NUDGE_FORWARD = 0; // stage 7: a bump no longer pushes the animal ahead forward
+export const REAR_KNOCK = 0.35; // the rear animal is knocked back a little (never backwards overall)
+export const MIN_SPEED_FRAC = 0.12; // nobody ever stops or goes backwards: floor relative to the belt
+export const STAMINA_DRAIN_SLOW = 20; // per second while holding Slower (about half of Faster)
+export const BUMP_ALERT = 0.012; // each bump adds 1.2% to the shared alert meter
+export const BUMP_COOLDOWN = 1.0; // seconds before the same pair can add alert again
 export const IMPULSE_DECAY = 2.6; // per second, impulses fade back to the cruising speed
 export const ZONE_SPACING = 2; // kept for older callers; zone width is ZONE_SPAN spacings
 
@@ -49,7 +54,7 @@ export function startSim(room, now = Date.now()) {
   const animals = players.map((p, i) => ({
     seat: p.seat,
     s: (i * L) / n,
-    v: BASE_SPEED,
+    v: beltSpeed(n),
     stamina: STAMINA_MAX * perkOf(p),
     input: 'cruise',
     tired: false,
@@ -91,7 +96,7 @@ export function syncSeats(sim, room) {
       const gap = (b.s - a.s + sim.L) % sim.L || sim.L;
       if (gap > bestGap) { bestGap = gap; best = (a.s + gap / 2) % sim.L; }
     }
-    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: BASE_SPEED, stamina: STAMINA_MAX * perkOf(p), input: 'cruise', tired: false, bump: 0, perk: perkOf(p), ...(p.bot ? { bot: true, botTimer: 0 } : {}) });
+    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: beltSpeed(sim.n), stamina: STAMINA_MAX * perkOf(p), input: 'cruise', tired: false, bump: 0, perk: perkOf(p), ...(p.bot ? { bot: true, botTimer: 0 } : {}) });
   }
   // Keep the ring sized to the current participants, preserving each animal's angle.
   const n = room.players.length;
@@ -113,11 +118,30 @@ function staminaMax(a) {
   return STAMINA_MAX * (a.perk || 1);
 }
 
-function desiredSpeed(a) {
+// The ring is a conveyor belt: belt speed (track units/s) carries everyone forward.
+export function beltLaps(playerCount) {
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return Math.round((0.09 + (n - 4) * 0.004) * 10000) / 10000; // laps per second at cruise
+}
+export function beltSpeed(playerCount) {
+  return beltLaps(playerCount) * trackLength(Math.max(1, playerCount || 1));
+}
+
+// Effort actually applied: when tired, Faster and Slower both stop working (cruise only).
+function effortOf(a) {
+  if (a.tired) return 'cruise';
+  if (a.input === 'fast' && a.stamina > 0) return 'fast';
+  if (a.input === 'slow' && a.stamina > 0) return 'slow';
+  return 'cruise';
+}
+
+function desiredSpeed(a, sim) {
   const perk = a.perk || 1;
-  if (a.input === 'slow') return BASE_SPEED * SLOW_MULT;
-  if (a.input === 'fast' && !a.tired && a.stamina > 0) return BASE_SPEED * FAST_MULT * perk;
-  return BASE_SPEED * perk;
+  const belt = beltSpeed(sim ? sim.n : 4);
+  const e = effortOf(a);
+  if (e === 'slow') return belt * SLOW_MULT;
+  if (e === 'fast') return belt * FAST_MULT * perk;
+  return belt * perk;
 }
 
 function orderAround(sim) {
@@ -127,6 +151,9 @@ function orderAround(sim) {
 // One simulation step. dt in seconds.
 export function stepSim(sim, dt, rng = Math.random) {
   const L = sim.L;
+  sim.clock = (sim.clock || 0) + dt;
+  const frozen = (sim.countdown || 0) > 0 || (sim.act && sim.act !== 'run');
+  const belt = beltSpeed(sim.n);
   for (const a of sim.animals) {
     if (a.bot) {
       a.botTimer = (a.botTimer || 0) - dt;
@@ -136,18 +163,19 @@ export function stepSim(sim, dt, rng = Math.random) {
         a.botTimer = 1.5 + rng() * 2.5;
       }
     }
-    const sprinting = a.input === 'fast' && !a.tired && a.stamina > 0;
-    if (sprinting) {
-      a.stamina = Math.max(0, a.stamina - STAMINA_DRAIN * dt);
+    const effort = effortOf(a);
+    if (effort === 'fast' || effort === 'slow') {
+      a.stamina = Math.max(0, a.stamina - (effort === 'fast' ? STAMINA_DRAIN : STAMINA_DRAIN_SLOW) * dt);
       if (a.stamina <= 0) a.tired = true;
     } else {
       a.stamina = Math.min(staminaMax(a), a.stamina + STAMINA_RECOVER * (a.perk || 1) * dt);
       if (a.tired && a.stamina >= STAMINA_RESUME) a.tired = false;
     }
-    const want = desiredSpeed(a);
+    const want = desiredSpeed(a, sim);
     // v holds the current speed, including collision impulses that decay back to the wanted speed.
     a.v += (want - a.v) * Math.min(1, IMPULSE_DECAY * dt);
-    if ((sim.countdown || 0) > 0 || (sim.act && sim.act !== 'run')) continue; // frozen before GO and during the catch
+    a.v = Math.max(belt * MIN_SPEED_FRAC, a.v);
+    if (frozen) continue; // frozen before GO and during the catch
     a.s = (a.s + a.v * dt) % L;
     if (a.s < 0) a.s += L;
   }
@@ -166,14 +194,13 @@ export function stepSim(sim, dt, rng = Math.random) {
       if (gap < ANIMAL_SIZE) {
         const overlap = ANIMAL_SIZE - gap;
         const closing = rear.v - front.v;
-        // Separate: push the rear back and the front forward, keeping order.
-        rear.s = (rear.s - overlap * 0.5 + L) % L;
-        front.s = (front.s + overlap * 0.5) % L;
+        // Separate: the rear animal is pushed back so they never overlap; the front is not pushed forward.
+        rear.s = (rear.s - overlap + L) % L;
         if (closing > 0) {
-          rear.v = rear.v - (1 + BOUNCE_BACK) * closing * 0.5 - BOUNCE_BACK * 0.15;
-          front.v = front.v + NUDGE_FORWARD + closing * 0.15;
+          rear.v = Math.max(belt * MIN_SPEED_FRAC, rear.v - (1 + BOUNCE_BACK) * closing * 0.5 - REAR_KNOCK * belt);
+          // The animal ahead keeps its own speed: no forward boost from being bumped.
         } else {
-          rear.v = Math.min(rear.v, front.v);
+          rear.v = Math.max(belt * MIN_SPEED_FRAC, Math.min(rear.v, front.v));
         }
         rear.bump++;
         front.bump++;
@@ -184,6 +211,16 @@ export function stepSim(sim, dt, rng = Math.random) {
           sim.hitSeq = (sim.hitSeq || 0) + 1;
           sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000 });
           if (sim.hits.length > 6) sim.hits.shift();
+          // Each bump raises the shared alert meter (instead of speeding up the animal ahead).
+          if (!frozen && !sim.result) {
+            const key = rear.seat + ':' + front.seat;
+            sim.bumpAt = sim.bumpAt || {};
+            if (sim.bumpAt[key] === undefined || sim.clock - sim.bumpAt[key] >= BUMP_COOLDOWN) {
+              sim.bumpAt[key] = sim.clock;
+              sim.meter = Math.min(1, (sim.meter || 0) + BUMP_ALERT);
+              sim.bumpSeq = (sim.bumpSeq || 0) + 1;
+            }
+          }
         }
         gap = ANIMAL_SIZE;
       }
@@ -225,13 +262,15 @@ export function snapshot(sim, now = Date.now()) {
     actT: Math.round((sim.actT || 0) * 100) / 100,
     cd: Math.round((sim.countdown || 0) * 10) / 10,
     hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u]),
+    bumps: sim.bumpSeq || 0,
+    belt: beltLaps(sim.n),
     a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round((a.stamina / staminaMax(a)) * 100), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
   };
 }
 
 // ---- Stage 3: awareness meter, farmer peek/wake, capture zone ----
-export const METER_BASE = 0.030; // per second, even when everyone is slow
-export const METER_SPEED = 0.055; // extra per second at full sprint speed
+export const METER_BASE = 0.020; // per second, even when everyone is slow
+export const METER_SPEED = 0.036; // extra per second at full sprint speed
 export const PEEK_AT = 0.80;
 export const WAKE_MIN = 0.90; // wake at a random meter value between 90% and 100%
 export const WAKE_MAX = 1.0;
@@ -244,14 +283,27 @@ export const READY_S = 0.9; // farmer raises the net
 export const THROW_S = 2.0; // net flies out and spreads before the reveal
 
 function gaitOf(a) {
-  if (a.input === 'slow') return 2;
-  if (a.input === 'fast' && !a.tired && a.stamina > 0) return 1;
-  return 0;
+  const e = effortOf(a);
+  return e === 'fast' ? 1 : e === 'slow' ? 2 : 0;
 }
 
 // Zone width as a fraction of the lap.
+// Stage 7: the zone covers more neighbour-spacings as the table grows (2.5 at 4 → 3.5 at 16),
+// and never less than 16% of the lap, so it is not a sliver at 16 players.
+export const ZONE_MIN_FRAC = 0.16;
+export function zoneSpacings(playerCount) {
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return 2.5 + ((n - 4) / 12) * 1.0;
+}
 export function zoneFrac(playerCount) {
-  return Math.min(0.6, ZONE_SPAN / Math.max(1, playerCount || 1));
+  const n = Math.max(1, playerCount || 1);
+  return Math.min(0.7, Math.max(ZONE_MIN_FRAC, zoneSpacings(n) / n));
+}
+
+// Alert meter fill-rate scale: rises with the player count (1.0 at 4 → 1.45 at 16).
+export function meterScale(playerCount) {
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return 1 + ((n - 4) / 12) * 0.45;
 }
 
 export function beginRound(sim, rng = Math.random, round = 1) {
@@ -266,7 +318,9 @@ export function beginRound(sim, rng = Math.random, round = 1) {
   sim.pending = null;
   sim.countdown = COUNTDOWN_S;
   sim.hits = [];
-  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = staminaMax(a); a.tired = false; a.v = BASE_SPEED * (a.perk || 1); }
+  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = staminaMax(a); a.tired = false; a.v = beltSpeed(sim.n) * (a.perk || 1); }
+  sim.bumpAt = {};
+  sim.bumpSeq = 0;
   return sim;
 }
 
@@ -295,10 +349,10 @@ export function stepMeter(sim, dt) {
   if (sim.result) return null;
   if (sim.act && sim.act !== 'run') return stepCatch(sim, dt);
   if ((sim.countdown || 0) > 0) return null;
-  const maxV = BASE_SPEED * FAST_MULT;
+  const maxV = beltSpeed(sim.n) * FAST_MULT;
   const avg = sim.animals.reduce((s, a) => s + Math.max(0, a.v), 0) / Math.max(1, sim.animals.length);
   const speedPart = Math.max(0, Math.min(1.2, avg / maxV));
-  sim.meter = Math.min(1, (sim.meter || 0) + (METER_BASE + METER_SPEED * speedPart) * dt);
+  sim.meter = Math.min(1, (sim.meter || 0) + (METER_BASE + METER_SPEED * speedPart) * meterScale(sim.n) * dt);
   sim.peek = sim.meter >= PEEK_AT;
   sim.alert = sim.meter;
   if (sim.meter >= (sim.wakeAt ?? 1)) {

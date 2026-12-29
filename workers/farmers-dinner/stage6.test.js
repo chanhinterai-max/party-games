@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoom, joinRoom, addBot, startRoom, MAX_PLAYERS, MAX_BOTS } from './room.js';
-import { blinkPeriod, startSim, stepSim, BASE_SPEED, FAST_MULT, STAMINA_MAX } from './sim.js';
+import { blinkPeriod, startSim, stepSim, beltSpeed, BASE_SPEED, FAST_MULT, STAMINA_MAX } from './sim.js';
 import { signPerk, verifyPerk } from './perk.js';
 import { DICTS } from '../../lib/i18n/index.js';
 import { readFileSync } from 'node:fs';
@@ -61,11 +61,11 @@ test('advanced perk scales cruise, sprint and stamina', () => {
   assert.equal(a.stamina, STAMINA_MAX * 1.5);
   a.input = 'cruise';
   for (let i = 0; i < 30; i++) stepSim(sim, 1 / 12);
-  assert.ok(a.v > BASE_SPEED * 1.3, 'cruise ' + a.v);
+  assert.ok(a.v > beltSpeed(sim.n) * 1.3, 'cruise ' + a.v);
   a.input = 'fast';
   a.stamina = STAMINA_MAX * 1.5;
   for (let i = 0; i < 8; i++) stepSim(sim, 1 / 12);
-  assert.ok(a.v > BASE_SPEED * FAST_MULT * 1.2, 'fast ' + a.v);
+  assert.ok(a.v > beltSpeed(sim.n) * FAST_MULT * 1.2, 'fast ' + a.v);
 });
 
 test('admin perk settings clamp to 1.0-2.0 and rules strings exist', async () => {

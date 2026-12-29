@@ -9,10 +9,10 @@ import { createRoom, joinRoom, nextRound, applyCatch } from './room.js';
 const DT = 1 / 12;
 const roomOf = (n) => ({ players: Array.from({ length: n }, (_, i) => ({ seat: i + 1 })) });
 
-test('zone is 2 neighbour-spacings and shrinks as the player count grows', () => {
-  assert.equal(zoneFrac(4), 0.5);
+test('zone covers at least 2.5 neighbour-spacings and its fraction shrinks as the player count grows', () => {
+  assert.equal(zoneFrac(4), 0.625);
   assert.ok(zoneFrac(12) < zoneFrac(8) && zoneFrac(8) < zoneFrac(4));
-  for (let n = 4; n <= 16; n++) assert.ok(Math.abs(zoneArc(n) / (TAU / n) - 2) < 1e-9);
+  for (let n = 4; n <= 16; n++) assert.ok(zoneArc(n) / (TAU / n) >= 2.5 - 1e-9);
 });
 
 test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {

@@ -779,6 +779,15 @@ flowchart LR
   /api/farmers-dinner/perk signs a short-lived token with FD_PERK_SECRET; the Worker verifies it on join or with a perk message. The client cannot choose the multiplier.
   A Rules sheet opens from the header, the lobby, and the join screen, and shows once on a phone's first visit.
 
+
+- Stage 7: the ring is a conveyor belt. Animated stripes on the track move clockwise, and the belt carries every animal forward.
+  Cruise/belt speed in laps per second rises with the player count (0.090 at 4 to 0.138 at 16). Slower is 0.25x the belt but never stops; speed is floored at 12% of the belt.
+  Slower drains stamina at 20/s (half of Faster's 40/s). When stamina is empty, Faster and Slower both stop working until it refills to 25.
+  The alert meter fill rate scales with the player count (x1.0 at 4 to x1.45 at 16). At cruise with no bumps, every animal completes at least 2 laps before the earliest wake (90%).
+  The capture zone covers 2.5 neighbour-spacings at 4 up to 3.5 at 16, and at least 16% of the lap.
+  A bump no longer pushes the animal ahead forward. The rear animal is pushed back so they do not overlap, and each bump adds 1.2% to the shared alert meter (same pair at most once per second), with a "+" pop on the meter.
+  Snapshots also carry bumps (alert-bump counter) and belt (laps per second).
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/farmers-dinner"]
@@ -786,7 +795,7 @@ flowchart LR
   PerkAPI -->|signed token| Page
   Page -->|WebSocket + token| Worker["farmers-dinner Worker"]
   Worker --> DO["DinnerRoom Durable Object"]
-  DO --> Sim["sim: humans, bots, perk, meter, zone, catch"]
+  DO --> Sim["sim: conveyor belt, humans, bots, perk, meter, bump alert, zone, catch"]
   Admin["Admin Game settings"] --> Settings["settings.farmers_dinner_perk"]
   Settings --> PerkAPI
   Sim -->|snapshots| Page
