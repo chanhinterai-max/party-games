@@ -66,13 +66,13 @@ export function joinRoom(room, { device, name = '' }, now = Date.now(), rng = Ma
     return { room, player: existing, rejoined: true };
   }
   // Stage 2: a phone that joins late enters the running game (up to 12 players).
-  if (room.phase !== 'lobby' && room.phase !== 'playing') return { room, error: 'already_started' };
+  if (room.phase !== 'lobby' && room.phase !== 'playing' && room.phase !== 'reveal') return { room, error: 'already_started' };
   if (room.players.length >= MAX_PLAYERS) return { room, error: 'full' };
   const clean = room.mode === 'named' ? cleanName(name) : '';
   if (room.mode === 'named' && !clean) return { room, error: 'need_name' };
   const animal = pickAnimal(room, rng);
   if (!animal) return { room, error: 'full' };
-  const player = { device: id, seat: room.nextSeat++, name: clean, animal, joinedAt: now };
+  const player = { device: id, seat: room.nextSeat++, name: clean, animal, joinedAt: now, drinks: 0, bottoms: 0 };
   room.players.push(player);
   room.lastActive = now;
   return { room, player, rejoined: false };
@@ -91,7 +91,7 @@ export function leaveRoom(room, device, now = Date.now()) {
     return { room, changed: true, empty: true };
   }
   if (room.host === device) room.host = room.players[0].device;
-  if (room.phase === 'playing' && room.players.length < MIN_PLAYERS) {
+  if ((room.phase === 'playing' || room.phase === 'reveal') && room.players.length < MIN_PLAYERS) {
     room.phase = 'ended';
     room.endedAt = now;
   }
@@ -106,6 +106,28 @@ export function startRoom(room, device, now = Date.now()) {
   room.phase = 'playing';
   room.lastActive = now;
   return { room };
+}
+
+// Host starts the next round after a wake. Needs at least 4 players still seated.
+export function nextRound(room, device, now = Date.now()) {
+  if (room.host !== device) return { room, error: 'not_host' };
+  if (room.phase !== 'reveal') return { room, error: 'not_reveal' };
+  if (room.players.length < MIN_PLAYERS) return { room, error: 'need_players' };
+  room.phase = 'playing';
+  room.round = (room.round || 1) + 1;
+  room.lastActive = now;
+  return { room };
+}
+
+export function applyCatch(room, result) {
+  const caught = new Set(result?.caught || []);
+  for (const p of room.players) {
+    if (!caught.has(p.seat)) continue;
+    p.drinks = (p.drinks || 0) + 1;
+    if (result.bottoms) p.bottoms = (p.bottoms || 0) + 1;
+  }
+  room.phase = 'reveal';
+  return room;
 }
 
 export function endRoom(room, device, now = Date.now()) {
@@ -145,6 +167,8 @@ export function publicRoom(room, device, connected = new Set()) {
     you: p.device === device,
     host: p.device === room.host,
     online: connected.has(p.device),
+    drinks: p.drinks || 0,
+    bottoms: p.bottoms || 0,
   }));
   return {
     code: room.code,
@@ -156,6 +180,7 @@ export function publicRoom(room, device, connected = new Set()) {
     you: players.find((p) => p.you) ? device && true : false,
     isHost: room.host === device,
     seated: players.some((p) => p.you),
+    round: room.round || 1,
     players,
   };
 }

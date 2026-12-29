@@ -16,7 +16,7 @@ export const STAMINA_RESUME = 25; // after running dry, sprint is locked until s
 export const BOUNCE_BACK = 0.55; // the chaser is pushed back by this fraction of the overlap speed
 export const NUDGE_FORWARD = 0.22; // the animal ahead gets a small push forward
 export const IMPULSE_DECAY = 2.6; // per second, impulses fade back to the cruising speed
-export const ZONE_SPACING = 1.5; // stage 3 capture zone covers about 1.5 animals' worth of spacing
+export const ZONE_SPACING = 2; // kept for older callers; zone width is ZONE_SPAN spacings
 
 export const TAU = Math.PI * 2;
 
@@ -32,8 +32,7 @@ export function ringScale(playerCount) {
 
 // Stage 3: capture zone arc in radians. About 1.5 neighbour-spacings, so it shrinks as the ring grows.
 export function zoneArc(playerCount) {
-  const n = Math.max(1, playerCount || 1);
-  return (ZONE_SPACING * TAU) / n;
+  return zoneFrac(playerCount) * TAU;
 }
 
 export function startSim(room, now = Date.now()) {
@@ -167,7 +166,73 @@ export function snapshot(sim, now = Date.now()) {
     type: 'snap',
     t: now,
     n: sim.n,
-    alert: Math.round(sim.alert * 100),
+    alert: Math.round((sim.meter || 0) * 100),
+    peek: sim.peek ? 1 : 0,
+    zone: Math.round(zoneFrac(sim.n) * 1000) / 1000,
+    result: sim.result ? { caught: sim.result.caught, bottoms: sim.result.bottoms ? 1 : 0, guaranteed: sim.result.guaranteed ? 1 : 0, round: sim.result.round } : null,
     a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round(a.stamina), a.bump, a.tired ? 1 : 0]),
   };
+}
+
+// ---- Stage 3: awareness meter, farmer peek/wake, capture zone ----
+export const METER_BASE = 0.030; // per second, even when everyone is slow
+export const METER_SPEED = 0.055; // extra per second at full sprint speed
+export const PEEK_AT = 0.80;
+export const WAKE_MIN = 0.90; // wake at a random meter value between 90% and 100%
+export const WAKE_MAX = 1.0;
+export const BOTTOMS_AT = 3; // 3 or more caught → Bottoms up
+export const ZONE_CENTER = 0; // fixed zone centred at the top of the ring (lap fraction 0)
+export const ZONE_SPAN = 2; // zone width in neighbour-spacings
+
+// Zone width as a fraction of the lap.
+export function zoneFrac(playerCount) {
+  return Math.min(0.6, ZONE_SPAN / Math.max(1, playerCount || 1));
+}
+
+export function beginRound(sim, rng = Math.random, round = 1) {
+  sim.meter = 0;
+  sim.alert = 0;
+  sim.peek = false;
+  sim.wakeAt = WAKE_MIN + (WAKE_MAX - WAKE_MIN) * rng();
+  sim.round = round;
+  sim.result = null;
+  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = STAMINA_MAX; a.tired = false; }
+  return sim;
+}
+
+function lapDist(a, b) {
+  const d = Math.abs(a - b) % 1;
+  return Math.min(d, 1 - d);
+}
+
+export function inZone(sim, a) {
+  return lapDist(a.s / sim.L, ZONE_CENTER) <= zoneFrac(sim.n) / 2 + 1e-9;
+}
+
+// Caught seats. If the zone is empty at wake, the closest animal(s) to the zone are caught instead,
+// so at least one animal is always caught.
+export function catchAtWake(sim) {
+  const inside = sim.animals.filter((a) => inZone(sim, a)).map((a) => a.seat);
+  if (inside.length) return { caught: inside, guaranteed: false };
+  const half = zoneFrac(sim.n) / 2;
+  const dist = sim.animals.map((a) => ({ seat: a.seat, d: lapDist(a.s / sim.L, ZONE_CENTER) - half }));
+  const best = Math.min(...dist.map((x) => x.d));
+  return { caught: dist.filter((x) => x.d <= best + 1e-6).map((x) => x.seat), guaranteed: true };
+}
+
+// Advance the shared meter; returns 'wake' when the farmer wakes.
+export function stepMeter(sim, dt) {
+  if (sim.result) return null;
+  const maxV = BASE_SPEED * FAST_MULT;
+  const avg = sim.animals.reduce((s, a) => s + Math.max(0, a.v), 0) / Math.max(1, sim.animals.length);
+  const speedPart = Math.max(0, Math.min(1.2, avg / maxV));
+  sim.meter = Math.min(1, (sim.meter || 0) + (METER_BASE + METER_SPEED * speedPart) * dt);
+  sim.peek = sim.meter >= PEEK_AT;
+  sim.alert = sim.meter;
+  if (sim.meter >= (sim.wakeAt ?? 1)) {
+    const c = catchAtWake(sim);
+    sim.result = { caught: c.caught, guaranteed: c.guaranteed, bottoms: c.caught.length >= BOTTOMS_AT, round: sim.round || 1 };
+    return 'wake';
+  }
+  return null;
 }

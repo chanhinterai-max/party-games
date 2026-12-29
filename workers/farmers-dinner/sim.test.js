@@ -32,7 +32,7 @@ test('track length grows with players, drawing scales down, zone covers about 1.
   for (let n = 4; n <= 12; n++) {
     const spacing = TAU / n;
     const animalsWorth = zoneArc(n) / spacing;
-    assert.ok(animalsWorth >= 1 && animalsWorth <= 2, n + ' zone ' + animalsWorth);
+    assert.ok(Math.abs(animalsWorth - 2) < 1e-9, n + ' zone ' + animalsWorth);
     assert.equal(animalsWorth, ZONE_SPACING);
     const sim = startSim(roomOf(n));
     for (const g of neighbourGaps(sim)) assert.ok(Math.abs(g - GAP) < 1e-9);

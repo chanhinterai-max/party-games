@@ -4,9 +4,9 @@
 // by itself if the object is evicted, and it is restarted on the next connection or message.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  cleanCode, cleanDevice, makeCode, createRoom, joinRoom, leaveRoom, startRoom, endRoom, touch, nextAlarm, publicRoom,
+  cleanCode, cleanDevice, makeCode, createRoom, joinRoom, leaveRoom, startRoom, endRoom, nextRound, applyCatch, touch, nextAlarm, publicRoom,
 } from './room.js';
-import { startSim, stepSim, setInput, syncSeats, snapshot, TICK_HZ } from './sim.js';
+import { startSim, stepSim, setInput, syncSeats, snapshot, beginRound, stepMeter, TICK_HZ } from './sim.js';
 
 const ALLOWED = [/^https:\/\/party-games-one-pi\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const cors = (origin) => ({
@@ -67,7 +67,7 @@ export class DinnerRoom extends DurableObject {
     this.ctx.blockConcurrencyWhile(async () => {
       const room = await this.ctx.storage.get('room');
       if (room) this.room = room;
-      if (room?.phase === 'playing' && this.connected().size) this.startLoop();
+      if (room?.phase === 'playing' && room.sim && !room.sim.result && this.connected().size) this.startLoop();
     });
   }
 
@@ -109,7 +109,7 @@ export class DinnerRoom extends DurableObject {
 
   view(room, device, online) {
     const v = publicRoom(room, device, online);
-    if (room.sim && room.phase === 'playing') v.snap = snapshot(room.sim);
+    if (room.sim && (room.phase === 'playing' || room.phase === 'reveal')) v.snap = snapshot(room.sim);
     return v;
   }
 
@@ -135,7 +135,7 @@ export class DinnerRoom extends DurableObject {
     const loop = async () => {
       this.timer = null;
       const room = await this.load();
-      if (!room || room.phase !== 'playing' || !room.sim) return;
+      if (!room || room.phase !== 'playing' || !room.sim || room.sim.result) return;
       if (!this.connected().size) {
         await this.save(room); // pause: nobody connected, let the object hibernate
         return;
@@ -144,6 +144,13 @@ export class DinnerRoom extends DurableObject {
       const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
       last = now;
       stepSim(room.sim, dt || TICK_MS / 1000);
+      const woke = stepMeter(room.sim, dt || TICK_MS / 1000);
+      if (woke === 'wake') {
+        applyCatch(room, room.sim.result);
+        await this.save(room);
+        this.broadcast(room);
+        return;
+      }
       this.broadcastSnap(room);
       if (now - this.lastTouch > 60000) { room.lastActive = now; this.lastTouch = now; }
       if (now - this.lastPersist > PERSIST_MS) await this.save(room);
@@ -169,7 +176,7 @@ export class DinnerRoom extends DurableObject {
     if (!device) server.send(JSON.stringify({ type: 'error', error: 'bad_device' }));
     else if (!room) server.send(JSON.stringify({ type: 'error', error: 'not_found' }));
     else server.send(JSON.stringify({ type: 'state', room: this.view(room, device, this.connected()) }));
-    if (room?.phase === 'playing' && room.sim) this.startLoop();
+    if (room?.phase === 'playing' && room.sim && !room.sim.result) this.startLoop();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -196,6 +203,7 @@ export class DinnerRoom extends DurableObject {
     else if (msg.type === 'leave') result = leaveRoom(room, device);
     else if (msg.type === 'start') result = startRoom(room, device);
     else if (msg.type === 'end') result = endRoom(room, device);
+    else if (msg.type === 'next') result = nextRound(room, device);
     else if (msg.type === 'sync') { /* just resend */ }
     else return;
     if (result.error) {
@@ -203,8 +211,13 @@ export class DinnerRoom extends DurableObject {
       return;
     }
     room = touch(result.room);
-    if (msg.type === 'start' && room.phase === 'playing') startSim(room);
-    if (room.phase === 'playing' && room.sim && (msg.type === 'join' || msg.type === 'leave')) syncSeats(room.sim, room);
+    if (msg.type === 'start' && room.phase === 'playing') { room.round = 1; beginRound(startSim(room), Math.random, 1); }
+    if (msg.type === 'next' && room.phase === 'playing') {
+      if (!room.sim) startSim(room);
+      else syncSeats(room.sim, room);
+      beginRound(room.sim, Math.random, room.round || 2);
+    }
+    if ((room.phase === 'playing' || room.phase === 'reveal') && room.sim && (msg.type === 'join' || msg.type === 'leave')) syncSeats(room.sim, room);
     if (room.phase !== 'playing') {
       this.stopLoop();
       if (room.phase === 'ended') room.sim = null;

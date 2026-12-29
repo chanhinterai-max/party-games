@@ -13,6 +13,7 @@ const GAME_KEYS = {
   'dragon-gate': { name: 'game.gate', desc: 'game.gateDesc' },
   'hunter-babies': { name: 'game.hunter', desc: 'game.hunterDesc' },
   'nam-tao-pu-pla': { name: 'game.namtao', desc: 'game.namtaoDesc' },
+  'farmers-dinner': { name: 'game.farmers', desc: 'game.farmersDesc' },
 };
 
 export default function Home({ games, blurb }) {

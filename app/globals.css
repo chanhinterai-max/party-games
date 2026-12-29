@@ -1883,3 +1883,22 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-circle.crowded .fd-emoji { font-size: 1.45rem; }
 .fd-animal.bump .fd-emoji { animation: fdBump .28s ease; }
 @keyframes fdBump { 0% { transform: scale(1); } 40% { transform: scale(1.28, .72); } 100% { transform: scale(1); } }
+.fd-zone { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fd-zone path { fill: none; stroke: rgba(251, 191, 36, 0.38); stroke-width: 9; stroke-linecap: round; }
+.fd-zone.peek path { stroke: rgba(251, 191, 36, 0.95); stroke-width: 12; filter: drop-shadow(0 0 6px #fbbf24); }
+.fd-zone.wake path { stroke: #f97316; stroke-width: 13; animation: fdWake .45s ease 3; }
+@keyframes fdWake { 50% { stroke: #fff7d6; } }
+.fd-drama { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; background: rgba(8, 4, 16, 0.88); }
+.fd-drama.caught { animation: fdShake .45s ease 3; background: rgba(127, 29, 29, 0.92); }
+.fd-drama-word { font-size: 2.6rem; font-weight: 900; color: #fecaca; }
+.fd-drama-word.safe { color: #86efac; }
+.fd-drama-sub { font-weight: 800; }
+.fd-caught-names { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.fd-caught-one { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.08); border-radius: 12px; padding: 6px 10px; }
+.fd-tally { list-style: none; padding: 0; margin: 0; font-weight: 700; }
+@keyframes fdShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.fd-lobby { position: relative; }
+.fd-top h2 { white-space: nowrap; font-size: .9rem; }
+
+/* fd home title: keep 中+ไทย bilingual titles on one line in the half-width tile */
+[data-game="farmers-dinner"] .name { font-size: .78rem; white-space: nowrap; }
