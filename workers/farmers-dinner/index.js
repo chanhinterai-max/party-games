@@ -4,7 +4,7 @@
 // by itself if the object is evicted, and it is restarted on the next connection or message.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  cleanCode, cleanDevice, makeCode, createRoom, joinRoom, leaveRoom, startRoom, endRoom, nextRound, applyCatch, touch, nextAlarm, publicRoom,
+  cleanCode, cleanDevice, makeCode, addBot, removeBot, createRoom, joinRoom, leaveRoom, startRoom, endRoom, nextRound, applyCatch, touch, nextAlarm, publicRoom,
 } from './room.js';
 import { startSim, stepSim, setInput, syncSeats, snapshot, beginRound, stepMeter, TICK_HZ } from './sim.js';
 
@@ -201,7 +201,9 @@ export class DinnerRoom extends DurableObject {
     let result = { room };
     if (msg.type === 'join') result = joinRoom(room, { device, name: msg.name });
     else if (msg.type === 'leave') result = leaveRoom(room, device);
-    else if (msg.type === 'start') result = startRoom(room, device);
+    else if (msg.type === 'start') result = startRoom(room, device, Date.now(), msg.bots === true);
+    else if (msg.type === 'addBot') result = addBot(room, device);
+    else if (msg.type === 'removeBot') result = removeBot(room, device);
     else if (msg.type === 'end') result = endRoom(room, device);
     else if (msg.type === 'next') result = nextRound(room, device);
     else if (msg.type === 'sync') { /* just resend */ }

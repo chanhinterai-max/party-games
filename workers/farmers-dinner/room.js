@@ -1,15 +1,16 @@
+import { BOTTOMS_AT as BOTTOMS_BOT_THRESHOLD } from './sim.js';
 // Farmer's Dinner — stage 1 room state (pure logic, shared by the Durable Object and the unit tests).
 // A room is a plain JSON object stored in the Durable Object's SQLite storage.
 
 export const MIN_PLAYERS = 4; // stage 2: a game needs at least 4 players to start
-export const MAX_PLAYERS = 12;
+export const MAX_PLAYERS = 16;
 export const MAX_NAME = 24;
 export const IDLE_MS = 2 * 60 * 60 * 1000; // about 2 hours idle → the room deletes itself
 export const ENDED_GRACE_MS = 60 * 1000; // after the game ends, keep the room briefly so phones see "ended"
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 export const CODE_LENGTH = 4;
 
-// 16 animals, so a full room of 12 always has a free one.
+// 16 distinct animals, one for each player in a full room.
 export const ANIMALS = [
   { id: 'rabbit', emoji: '🐰' }, { id: 'fox', emoji: '🦊' }, { id: 'panda', emoji: '🐼' }, { id: 'frog', emoji: '🐸' },
   { id: 'pig', emoji: '🐷' }, { id: 'monkey', emoji: '🐵' }, { id: 'tiger', emoji: '🐯' }, { id: 'koala', emoji: '🐨' },
@@ -65,11 +66,17 @@ export function joinRoom(room, { device, name = '' }, now = Date.now(), rng = Ma
     room.lastActive = now;
     return { room, player: existing, rejoined: true };
   }
-  // Stage 2: a phone that joins late enters the running game (up to 12 players).
+  // Stage 2: a phone that joins late enters the running game (up to 16 players).
   if (room.phase !== 'lobby' && room.phase !== 'playing' && room.phase !== 'reveal') return { room, error: 'already_started' };
   if (room.players.length >= MAX_PLAYERS) return { room, error: 'full' };
   const clean = room.mode === 'named' ? cleanName(name) : '';
   if (room.mode === 'named' && !clean) return { room, error: 'need_name' };
+  // In the lobby, a human who joins takes the place of a bot that was only filling the room.
+  if (room.phase === 'lobby') {
+    for (let i = room.players.length - 1; i >= 0; i--) {
+      if (room.players[i].bot) { room.players.splice(i, 1); break; }
+    }
+  }
   const animal = pickAnimal(room, rng);
   if (!animal) return { room, error: 'full' };
   const player = { device: id, seat: room.nextSeat++, name: clean, animal, joinedAt: now, drinks: 0, bottoms: 0 };
@@ -85,12 +92,14 @@ export function leaveRoom(room, device, now = Date.now()) {
   if (i < 0) return { room, changed: false };
   room.players.splice(i, 1);
   room.lastActive = now;
-  if (!room.players.length) {
+  const humans = room.players.filter((p) => !p.bot);
+  if (!humans.length) {
+    room.players = [];
     room.phase = 'ended';
     room.endedAt = now;
     return { room, changed: true, empty: true };
   }
-  if (room.host === device) room.host = room.players[0].device;
+  if (room.host === device) room.host = humans[0].device;
   if ((room.phase === 'playing' || room.phase === 'reveal') && room.players.length < MIN_PLAYERS) {
     room.phase = 'ended';
     room.endedAt = now;
@@ -98,10 +107,50 @@ export function leaveRoom(room, device, now = Date.now()) {
   return { room, changed: true };
 }
 
-export function startRoom(room, device, now = Date.now()) {
+function appendBot(room, now, rng) {
+  const animal = pickAnimal(room, rng);
+  if (!animal) return false;
+  const seat = room.nextSeat++;
+  // ':' is rejected by cleanDevice, so no phone can take a bot's seat.
+  room.players.push({ device: 'bot:' + seat, seat, name: '', animal, joinedAt: now, drinks: 0, bottoms: 0, bot: true });
+  return true;
+}
+
+function botActionError(room, device) {
+  if (room.host !== device) return 'not_host';
+  if (room.phase !== 'lobby') return 'already_started';
+  return null;
+}
+
+// Bots only fill a lobby up to the 4-player minimum.
+export function addBot(room, device, now = Date.now(), rng = Math.random) {
+  const error = botActionError(room, device);
+  if (error) return { room, error };
+  if (room.players.length >= MIN_PLAYERS) return { room, error: 'no_bot_needed' };
+  if (!appendBot(room, now, rng)) return { room, error: 'full' };
+  room.lastActive = now;
+  return { room };
+}
+
+export function removeBot(room, device, now = Date.now()) {
+  const error = botActionError(room, device);
+  if (error) return { room, error };
+  for (let i = room.players.length - 1; i >= 0; i--) {
+    if (room.players[i].bot) { room.players.splice(i, 1); break; }
+  }
+  room.lastActive = now;
+  return { room };
+}
+
+export function startRoom(room, device, now = Date.now(), fillBots = false, rng = Math.random) {
   if (room.host !== device) return { room, error: 'not_host' };
-  // Stage 2: a phone that joins late enters the running game (up to 12 players).
+  // Stage 2: a phone that joins late enters the running game (up to 16 players).
   if (room.phase !== 'lobby') return { room, error: 'already_started' };
+  if (fillBots === true) {
+    while (room.players.length < MIN_PLAYERS) {
+      if (!appendBot(room, now, rng)) return { room, error: 'full' };
+    }
+  }
   if (room.players.length < MIN_PLAYERS) return { room, error: 'need_players' };
   room.phase = 'playing';
   room.lastActive = now;
@@ -121,8 +170,11 @@ export function nextRound(room, device, now = Date.now()) {
 
 export function applyCatch(room, result) {
   const caught = new Set(result?.caught || []);
+  // Bots can be caught, but only humans drink; count humans for Bottoms up.
+  const humansCaught = room.players.filter((p) => !p.bot && caught.has(p.seat)).length;
+  if (result && room.players.some((p) => p.bot)) result.bottoms = humansCaught >= BOTTOMS_BOT_THRESHOLD;
   for (const p of room.players) {
-    if (!caught.has(p.seat)) continue;
+    if (p.bot || !caught.has(p.seat)) continue;
     p.drinks = (p.drinks || 0) + 1;
     if (result.bottoms) p.bottoms = (p.bottoms || 0) + 1;
   }
@@ -166,9 +218,10 @@ export function publicRoom(room, device, connected = new Set()) {
     emoji: (ANIMALS.find((a) => a.id === p.animal) || {}).emoji || '🐾',
     you: p.device === device,
     host: p.device === room.host,
-    online: connected.has(p.device),
-    drinks: p.drinks || 0,
-    bottoms: p.bottoms || 0,
+    online: p.bot ? true : connected.has(p.device),
+    bot: !!p.bot,
+    drinks: p.bot ? 0 : (p.drinks || 0),
+    bottoms: p.bot ? 0 : (p.bottoms || 0),
   }));
   return {
     code: room.code,

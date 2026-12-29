@@ -24,13 +24,20 @@ export function trackLength(playerCount) {
   return Math.max(1, playerCount) * GAP;
 }
 
-// Visual scale of the ring on the phone: 4 players = 1, more players draw smaller so it still fits.
+// Visual scale of the ring on the phone: 4 players (or fewer in lobby) = 43%, 16 players = full size.
 export function ringScale(playerCount) {
-  const n = Math.max(4, playerCount || 4);
-  return Math.max(0.78, Math.min(1, 1 - (n - 4) * 0.025));
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return Math.round((0.43 + ((n - 4) / 12) * 0.57) * 10000) / 10000;
 }
 
-// Stage 3: capture zone arc in radians. About 1.5 neighbour-spacings, so it shrinks as the ring grows.
+// Animal diameter in px. Small rings keep substantial icons so the few animals sit close together;
+// full rings use compact icons so all 16 fit without overlapping.
+export function animalSize(playerCount) {
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return Math.round(44 - ((n - 4) / 12) * 10);
+}
+
+// Capture zone arc in radians: two neighbour-spacings, for 4 to 16 players.
 export function zoneArc(playerCount) {
   return zoneFrac(playerCount) * TAU;
 }
@@ -47,6 +54,7 @@ export function startSim(room, now = Date.now()) {
     input: 'cruise',
     tired: false,
     bump: 0,
+    ...(p.bot ? { bot: true, botTimer: 0 } : {}),
   }));
   room.sim = { n, L, t: now, tick: 0, animals, alert: 0 };
   return room.sim;
@@ -78,7 +86,15 @@ export function syncSeats(sim, room) {
       const gap = (b.s - a.s + sim.L) % sim.L || sim.L;
       if (gap > bestGap) { bestGap = gap; best = (a.s + gap / 2) % sim.L; }
     }
-    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: BASE_SPEED, stamina: STAMINA_MAX, input: 'cruise', tired: false, bump: 0 });
+    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: BASE_SPEED, stamina: STAMINA_MAX, input: 'cruise', tired: false, bump: 0, ...(p.bot ? { bot: true, botTimer: 0 } : {}) });
+  }
+  // Keep the ring sized to the current participants, preserving each animal's angle.
+  const n = room.players.length;
+  if (n >= 1 && n !== sim.n && n >= Math.min(4, sim.n)) {
+    const L = trackLength(n);
+    for (const a of sim.animals) a.s = (a.s / sim.L) * L;
+    sim.n = n;
+    sim.L = L;
   }
 }
 
@@ -93,9 +109,17 @@ function orderAround(sim) {
 }
 
 // One simulation step. dt in seconds.
-export function stepSim(sim, dt) {
+export function stepSim(sim, dt, rng = Math.random) {
   const L = sim.L;
   for (const a of sim.animals) {
+    if (a.bot) {
+      a.botTimer = (a.botTimer || 0) - dt;
+      if (a.botTimer <= 0) {
+        const r = rng();
+        a.input = r < 0.3 ? 'fast' : r < 0.55 ? 'slow' : 'cruise';
+        a.botTimer = 1.5 + rng() * 2.5;
+      }
+    }
     const sprinting = a.input === 'fast' && !a.tired && a.stamina > 0;
     if (sprinting) {
       a.stamina = Math.max(0, a.stamina - STAMINA_DRAIN * dt);

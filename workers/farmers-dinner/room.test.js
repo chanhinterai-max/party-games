@@ -31,11 +31,11 @@ test('named rooms need a name, trimmed and at most 24 characters', () => {
   assert.equal(joinRoom(q, { device: dev(2) }).error, undefined);
 });
 
-test('animals are random but never repeated; room holds 2 to 12 players', () => {
+test('animals are random but never repeated; room holds 2 to 16 players', () => {
   const { room } = createRoom({ code: 'ABCD', mode: 'quick', hostDevice: dev(1), rng: () => 0 });
   for (let i = 2; i <= MAX_PLAYERS; i++) assert.equal(joinRoom(room, { device: dev(i) }, Date.now(), () => 0).error, undefined);
-  assert.equal(room.players.length, 12);
-  assert.equal(new Set(room.players.map((p) => p.animal)).size, 12);
+  assert.equal(room.players.length, 16);
+  assert.equal(new Set(room.players.map((p) => p.animal)).size, 16);
   assert.equal(joinRoom(room, { device: dev(99) }).error, 'full');
   const a = createRoom({ code: 'ABCD', mode: 'quick', hostDevice: dev(1), rng: seq([0.1]) }).room.players[0].animal;
   const b = createRoom({ code: 'ABCD', mode: 'quick', hostDevice: dev(1), rng: seq([0.9]) }).room.players[0].animal;

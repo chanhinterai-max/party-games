@@ -1902,3 +1902,25 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 
 /* fd home title: keep 中+ไทย bilingual titles on one line in the half-width tile */
 [data-game="farmers-dinner"] .name { font-size: .78rem; white-space: nowrap; }
+
+/* Farmer's Dinner: dynamic ring for 4–16 participants, and bots. */
+.fd-circle { width: calc(min(100cqw, 420px, 100cqh - 36px) * var(--fd-scale, 1)); flex: 0 0 auto; transition: width .25s ease; }
+.fd-track { border-width: calc(5px + 5px * var(--fd-scale, 1)); box-shadow: inset 0 0 0 2px #6b9a45, 0 0 0 2px #6b9a45; }
+.fd-farmer { font-size: calc(1.25rem + 1.75rem * var(--fd-scale, 1)); }
+.fd-circle .fd-animal, .fd-circle.crowded .fd-animal { width: var(--fd-icon, 44px); height: var(--fd-icon, 44px); }
+.fd-circle .fd-emoji, .fd-circle.crowded .fd-emoji { font-size: calc(var(--fd-icon, 44px) * .6); }
+.fd-zone .fd-zone-tint { fill: rgba(251, 191, 36, .20); stroke: none; }
+.fd-zone.peek .fd-zone-tint { fill: rgba(251, 191, 36, .28); }
+.fd-zone path { stroke-width: calc(22px - 13px * var(--fd-scale, 1)); stroke-linecap: butt; }
+.fd-zone.peek path { stroke-width: calc(25px - 13px * var(--fd-scale, 1)); }
+.fd-zone.wake path { stroke-width: calc(26px - 13px * var(--fd-scale, 1)); }
+.fd-animal .fd-bot { position: absolute; top: -8px; right: -7px; font-size: .85rem; line-height: 1; background: #1a1030; border-radius: 50%; }
+.fd-bots { flex: 0 0 auto; display: flex; gap: 8px; justify-content: center; }
+.fd-bots .btn { flex: 1; max-width: 220px; padding: 8px 10px; font-size: .9rem; }
+.fd-actions .btn { font-size: clamp(.78rem, 3.4vw, 1rem); padding-left: 6px; padding-right: 6px; line-height: 1.15; }
+.fd-circle.crowded .fd-label, .fd-circle .fd-animal > .fd-label { top: 50%; left: 50%; right: auto; bottom: auto; width: max-content; min-width: 0; min-height: 0; transform: translate(-50%, -50%); }
+.fd-circle:not(.crowded) { margin: 30px 0 34px; }
+.fd-tally { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; width: 100%; max-width: 340px; font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; }
+.fd-caught-names { gap: 4px; }
+.fd-caught-one { padding: 3px 7px; font-size: .85rem; }
+.fd-drama { gap: 8px; padding: 12px; }

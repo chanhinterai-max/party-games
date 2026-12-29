@@ -12,7 +12,7 @@ const roomOf = (n) => ({ players: Array.from({ length: n }, (_, i) => ({ seat: i
 test('zone is 2 neighbour-spacings and shrinks as the player count grows', () => {
   assert.equal(zoneFrac(4), 0.5);
   assert.ok(zoneFrac(12) < zoneFrac(8) && zoneFrac(8) < zoneFrac(4));
-  for (let n = 4; n <= 12; n++) assert.ok(Math.abs(zoneArc(n) / (TAU / n) - 2) < 1e-9);
+  for (let n = 4; n <= 16; n++) assert.ok(Math.abs(zoneArc(n) / (TAU / n) - 2) < 1e-9);
 });
 
 test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {
@@ -52,7 +52,7 @@ test('wake catches animals in the zone, and at least one animal even if the zone
 });
 
 test('a full round always ends with at least one caught animal', () => {
-  for (let n = 4; n <= 12; n++) {
+  for (let n = 4; n <= 16; n++) {
     const sim = beginRound(startSim(roomOf(n)), () => (n % 3) / 3);
     let guard = 0;
     while (!sim.result && guard++ < 4000) {

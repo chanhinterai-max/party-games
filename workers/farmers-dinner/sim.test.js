@@ -23,17 +23,17 @@ function run(sim, seconds, each) {
   }
 }
 
-test('track length grows with players, drawing scales down, zone covers about 1.5 spacings', () => {
+test('track length grows with players, drawing grows with players, zone covers 2 spacings', () => {
   assert.equal(trackLength(4), 4 * GAP);
   assert.equal(trackLength(12), 12 * GAP);
   assert.ok(trackLength(12) > trackLength(4));
-  assert.equal(ringScale(4), 1);
-  assert.ok(ringScale(12) < ringScale(8) && ringScale(8) < ringScale(4));
-  for (let n = 4; n <= 12; n++) {
+  assert.equal(ringScale(16), 1);
+  assert.ok(ringScale(4) < ringScale(8) && ringScale(8) < ringScale(16));
+  for (let n = 4; n <= 16; n++) {
     const spacing = TAU / n;
     const animalsWorth = zoneArc(n) / spacing;
     assert.ok(Math.abs(animalsWorth - 2) < 1e-9, n + ' zone ' + animalsWorth);
-    assert.equal(animalsWorth, ZONE_SPACING);
+    assert.ok(Math.abs(animalsWorth - ZONE_SPACING) < 1e-9);
     const sim = startSim(roomOf(n));
     for (const g of neighbourGaps(sim)) assert.ok(Math.abs(g - GAP) < 1e-9);
   }

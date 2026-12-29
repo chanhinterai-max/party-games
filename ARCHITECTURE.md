@@ -735,16 +735,34 @@ flowchart TD
   Setting --> Home["Home: default is translated; custom shown as typed"]
 ```
 
+## Farmer's Dinner (current)
 
-## Farmer's Dinner (stage 1)
-
-- Page: /play/farmers-dinner (URL only, not on Home). Host picks Quick or Named and creates a room.
-  The room code and a QR (lib/qrcode.js) link to /play/farmers-dinner?room=CODE.
+- Page: /play/farmers-dinner, also reachable from Home (Farmer's Dinner card after the other games; Nam Tao stays first).
+  Host picks Quick or Named and creates a room. The room code and a QR (lib/qrcode.js) link to
+  /play/farmers-dinner?room=CODE.
 - Sync: Cloudflare Worker farmers-dinner at https://farmers-dinner.party-animal-chan.workers.dev,
-  source in workers/farmers-dinner/. One SQLite-backed Durable Object per room, WebSockets accepted
-  with the hibernation API (acceptWebSocket), ping/pong auto-response.
-- Room logic (room.js): 2-12 players, random free animal, Named names up to 24 characters,
-  reconnect by per-device id (localStorage key partygames.fd.device.v1), leave, host Start -> playing.
-  A dropped socket keeps the seat. Alarm deletes room storage about 2 hours after the last activity,
-  or 1 minute after the room ends.
-- Stage 1 stops at the lobby circle; Start only changes the room to playing (Starting...).
+  source in workers/farmers-dinner/. One SQLite-backed Durable Object (DinnerRoom) per room, WebSockets
+  accepted with the hibernation API (acceptWebSocket), ping/pong auto-response.
+- Room logic (room.js): 4-16 participants, 16 distinct animals with EN/中/ไทย names. Named names up to
+  24 characters. Reconnect by per-device id (localStorage key partygames.fd.device.v1). Late joiners enter
+  a running game. In the lobby the host can add or remove bots, or start with bots, to fill the room to 4;
+  a human joining the lobby replaces a bot. Bots never become host, never drink, and are not in the drink
+  tally. The room ends when the last human leaves. A dropped socket keeps the seat. Alarm deletes room
+  storage about 2 hours after the last activity, or 1 minute after the room ends.
+- Simulation (sim.js): 12 Hz authoritative movement, Faster/Slower with stamina, bumps without passing.
+  Bots choose random speeds on the server. Phones interpolate snapshots. The loop pauses when nobody is connected.
+- Ring size (ringScale): lobby and play use the participant count. 4 players = 43% of the maximum radius,
+  growing linearly to 100% at 16. The fixed capture zone at the top spans two neighbour-spacings.
+- Rounds: shared awareness meter rises with movement speed; the farmer peeks at 80% and wakes randomly
+  between 90% and 100%. Everyone in the zone is caught; if it is empty, the closest animal(s) are caught.
+  Each caught human drinks 1 sip; 3 or more caught humans = Bottoms up. Host starts the next round.
+- Tests: workers/farmers-dinner/room.test.js, sim.test.js, stage3.test.js, stage4.test.js.
+
+```mermaid
+flowchart LR
+  Home --> Page["/play/farmers-dinner"]
+  Page -->|WebSocket| Worker["farmers-dinner Worker"]
+  Worker --> DO["DinnerRoom Durable Object"]
+  DO --> Sim["sim: humans, bots, meter, zone, catch"]
+  Sim -->|snapshots| Page
+```
