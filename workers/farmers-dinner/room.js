@@ -58,28 +58,32 @@ function pickAnimal(room, rng) {
 }
 
 // Join, or reconnect when this device is already seated (same animal, same seat).
-export function joinRoom(room, { device, name = '' }, now = Date.now(), rng = Math.random) {
+export function joinRoom(room, { device, name = '', perk = 1 }, now = Date.now(), rng = Math.random) {
   const id = cleanDevice(device);
   if (!id) return { room, error: 'bad_device' };
   const existing = room.players.find((p) => p.device === id);
   if (existing) {
     room.lastActive = now;
+    if (perk && perk !== 1) existing.perk = perk;
     return { room, player: existing, rejoined: true };
   }
   // Stage 2: a phone that joins late enters the running game (up to 16 players).
   if (room.phase !== 'lobby' && room.phase !== 'playing' && room.phase !== 'reveal') return { room, error: 'already_started' };
-  if (room.players.length >= MAX_PLAYERS) return { room, error: 'full' };
   const clean = room.mode === 'named' ? cleanName(name) : '';
   if (room.mode === 'named' && !clean) return { room, error: 'need_name' };
-  // In the lobby, a human who joins takes the place of a bot that was only filling the room.
-  if (room.phase === 'lobby') {
-    for (let i = room.players.length - 1; i >= 0; i--) {
-      if (room.players[i].bot) { room.players.splice(i, 1); break; }
+  // A human joining a full lobby takes a bot's seat. If there is room, bots stay.
+  if (room.players.length >= MAX_PLAYERS) {
+    let replaced = false;
+    if (room.phase === 'lobby') {
+      for (let i = room.players.length - 1; i >= 0; i--) {
+        if (room.players[i].bot) { room.players.splice(i, 1); replaced = true; break; }
+      }
     }
+    if (!replaced) return { room, error: 'full' };
   }
   const animal = pickAnimal(room, rng);
   if (!animal) return { room, error: 'full' };
-  const player = { device: id, seat: room.nextSeat++, name: clean, animal, joinedAt: now, drinks: 0, bottoms: 0 };
+  const player = { device: id, seat: room.nextSeat++, name: clean, animal, joinedAt: now, drinks: 0, bottoms: 0, perk: perk && perk > 1 ? perk : 1 };
   room.players.push(player);
   room.lastActive = now;
   return { room, player, rejoined: false };
@@ -122,11 +126,14 @@ function botActionError(room, device) {
   return null;
 }
 
-// Bots only fill a lobby up to the 4-player minimum.
+export const MAX_BOTS = 15; // host may add up to 15 bots; the room still caps at 16 players
+
+// Host can add bots up to 15, and never past 16 players, at any human count.
 export function addBot(room, device, now = Date.now(), rng = Math.random) {
   const error = botActionError(room, device);
   if (error) return { room, error };
-  if (room.players.length >= MIN_PLAYERS) return { room, error: 'no_bot_needed' };
+  const bots = room.players.filter((p) => p.bot).length;
+  if (bots >= MAX_BOTS || room.players.length >= MAX_PLAYERS) return { room, error: 'full' };
   if (!appendBot(room, now, rng)) return { room, error: 'full' };
   room.lastActive = now;
   return { room };

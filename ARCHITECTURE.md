@@ -772,3 +772,22 @@ flowchart LR
   Each round starts with a server countdown (about 3.2s: 3-2-1 GO). After the farmer wakes, the server runs
   wake (0.8s), ready/net wind-up (0.9s) and throw (2.0s) before the reveal, and snapshots carry act, cd, hits and pending caught seats.
   The caught drink screen lists the caught animals in the selected languages, with the Thai ? pronunciation button.
+
+- Stage 6: the capture segment is drawn on the single track circle and blinks red. Blink period goes from about 1.6s at low alert to about 0.15s near the maximum. A red "Capture area" banner sits under the Alert meter. The thrown net is a mesh sector that lands over the whole capture segment.
+  The host can add up to 15 bots (16 players total). Start with bots still fills only to 4. A human joining a full lobby replaces a bot; otherwise bots stay.
+  Signed-in advanced players and admins get a quiet stamina and speed multiplier, default 1.5×, stored as settings key farmers_dinner_perk and editable in Admin → Game settings → Farmer's Dinner.
+  /api/farmers-dinner/perk signs a short-lived token with FD_PERK_SECRET; the Worker verifies it on join or with a perk message. The client cannot choose the multiplier.
+  A Rules sheet opens from the header, the lobby, and the join screen, and shows once on a phone's first visit.
+
+```mermaid
+flowchart LR
+  Home --> Page["/play/farmers-dinner"]
+  Page -->|session cookie| PerkAPI["/api/farmers-dinner/perk"]
+  PerkAPI -->|signed token| Page
+  Page -->|WebSocket + token| Worker["farmers-dinner Worker"]
+  Worker --> DO["DinnerRoom Durable Object"]
+  DO --> Sim["sim: humans, bots, perk, meter, zone, catch"]
+  Admin["Admin Game settings"] --> Settings["settings.farmers_dinner_perk"]
+  Settings --> PerkAPI
+  Sim -->|snapshots| Page
+```

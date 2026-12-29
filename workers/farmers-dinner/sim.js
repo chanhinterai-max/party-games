@@ -50,11 +50,12 @@ export function startSim(room, now = Date.now()) {
     seat: p.seat,
     s: (i * L) / n,
     v: BASE_SPEED,
-    stamina: STAMINA_MAX,
+    stamina: STAMINA_MAX * perkOf(p),
     input: 'cruise',
     tired: false,
     bump: 0,
     ...(p.bot ? { bot: true, botTimer: 0 } : {}),
+    perk: perkOf(p),
   }));
   room.sim = { n, L, t: now, tick: 0, animals, alert: 0, hits: [], act: 'run', countdown: COUNTDOWN_S };
   return room.sim;
@@ -77,6 +78,10 @@ export function syncSeats(sim, room) {
   const seats = new Set(room.players.map((p) => p.seat));
   sim.animals = sim.animals.filter((a) => seats.has(a.seat));
   for (const p of room.players) {
+    const a = bySeat(sim, p.seat);
+    if (a) a.perk = perkOf(p);
+  }
+  for (const p of room.players) {
     if (bySeat(sim, p.seat)) continue;
     // Place the newcomer in the largest gap.
     const sorted = sim.animals.slice().sort((a, b) => a.s - b.s);
@@ -86,7 +91,7 @@ export function syncSeats(sim, room) {
       const gap = (b.s - a.s + sim.L) % sim.L || sim.L;
       if (gap > bestGap) { bestGap = gap; best = (a.s + gap / 2) % sim.L; }
     }
-    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: BASE_SPEED, stamina: STAMINA_MAX, input: 'cruise', tired: false, bump: 0, ...(p.bot ? { bot: true, botTimer: 0 } : {}) });
+    sim.animals.push({ seat: p.seat, s: sorted.length ? best : 0, v: BASE_SPEED, stamina: STAMINA_MAX * perkOf(p), input: 'cruise', tired: false, bump: 0, perk: perkOf(p), ...(p.bot ? { bot: true, botTimer: 0 } : {}) });
   }
   // Keep the ring sized to the current participants, preserving each animal's angle.
   const n = room.players.length;
@@ -98,10 +103,21 @@ export function syncSeats(sim, room) {
   }
 }
 
+export function perkOf(p) {
+  const m = Number(p && p.perk);
+  if (!Number.isFinite(m) || m <= 1) return 1;
+  return Math.min(2, m);
+}
+
+function staminaMax(a) {
+  return STAMINA_MAX * (a.perk || 1);
+}
+
 function desiredSpeed(a) {
+  const perk = a.perk || 1;
   if (a.input === 'slow') return BASE_SPEED * SLOW_MULT;
-  if (a.input === 'fast' && !a.tired && a.stamina > 0) return BASE_SPEED * FAST_MULT;
-  return BASE_SPEED;
+  if (a.input === 'fast' && !a.tired && a.stamina > 0) return BASE_SPEED * FAST_MULT * perk;
+  return BASE_SPEED * perk;
 }
 
 function orderAround(sim) {
@@ -125,7 +141,7 @@ export function stepSim(sim, dt, rng = Math.random) {
       a.stamina = Math.max(0, a.stamina - STAMINA_DRAIN * dt);
       if (a.stamina <= 0) a.tired = true;
     } else {
-      a.stamina = Math.min(STAMINA_MAX, a.stamina + STAMINA_RECOVER * dt);
+      a.stamina = Math.min(staminaMax(a), a.stamina + STAMINA_RECOVER * (a.perk || 1) * dt);
       if (a.tired && a.stamina >= STAMINA_RESUME) a.tired = false;
     }
     const want = desiredSpeed(a);
@@ -209,7 +225,7 @@ export function snapshot(sim, now = Date.now()) {
     actT: Math.round((sim.actT || 0) * 100) / 100,
     cd: Math.round((sim.countdown || 0) * 10) / 10,
     hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u]),
-    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round(a.stamina), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
+    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round((a.stamina / staminaMax(a)) * 100), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
   };
 }
 
@@ -250,7 +266,7 @@ export function beginRound(sim, rng = Math.random, round = 1) {
   sim.pending = null;
   sim.countdown = COUNTDOWN_S;
   sim.hits = [];
-  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = STAMINA_MAX; a.tired = false; a.v = BASE_SPEED; }
+  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = staminaMax(a); a.tired = false; a.v = BASE_SPEED * (a.perk || 1); }
   return sim;
 }
 
@@ -309,4 +325,10 @@ function stepCatch(sim, dt) {
     return 'reveal';
   }
   return null;
+}
+
+// Capture-zone blink period in seconds: about 1.6s at low alert, about 0.15s near the maximum.
+export function blinkPeriod(alert) {
+  const a = Math.max(0, Math.min(100, Number(alert) || 0)) / 100;
+  return Math.round((1.6 - a * (1.6 - 0.15)) * 1000) / 1000;
 }

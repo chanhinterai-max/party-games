@@ -55,9 +55,10 @@ test('host adds and removes bots, only up to 4 total', () => {
   addBot(room, dev(1));
   assert.equal(room.players.length, 4);
   assert.equal(room.players.filter((p) => p.bot).length, 2);
-  assert.equal(addBot(room, dev(1)).error, 'no_bot_needed');
+  assert.equal(addBot(room, dev(1)).error, undefined);
+  assert.equal(room.players.length, 5);
   assert.equal(startRoom(room, dev(1)).error, undefined);
-  assert.equal(room.players.length, 4);
+  assert.equal(room.players.length, 5);
   assert.equal(removeBot(room, dev(1)).error, 'already_started');
 });
 
@@ -79,8 +80,8 @@ test('a human joining the lobby replaces a bot; last human leaving ends the room
   joinRoom(room, { device: dev(2) }); // missing name must not remove the bot
   assert.equal(room.players.filter((p) => p.bot).length, 1);
   joinRoom(room, { device: dev(2), name: 'Ben' });
-  assert.equal(room.players.length, 1 + 1);
-  assert.equal(room.players.filter((p) => p.bot).length, 0);
+  assert.equal(room.players.length, 3);
+  assert.equal(room.players.filter((p) => p.bot).length, 1);
   addBot(room, dev(1));
   leaveRoom(room, dev(1));
   assert.equal(room.host, dev(2));

@@ -13,8 +13,9 @@ const RaceSettingsPanel = dynamic(() => import('./RaceSettingsPanel'), { ssr: fa
 const PartyStarPanel = dynamic(() => import('./PartyStarPanel'), { ssr: false, loading: Lazy });
 const RaceSpeedEditor = dynamic(() => import('../RaceSpeedEditor'), { ssr: false, loading: Lazy });
 const NamTaoPanel = dynamic(() => import('./NamTaoPanel'), { ssr: false, loading: Lazy });
+const FarmersDinnerPanel = dynamic(() => import('./FarmersDinnerPanel'), { ssr: false, loading: Lazy });
 
-const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['namtao', '🎲 Nam Tao Pu Pla'], ['star', '⭐ Star player']];
+const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['namtao', '🎲 Nam Tao Pu Pla'], ['star', '⭐ Star player'], ['farmers', "🌾 Farmer's Dinner"]];
 
 export default function GameSettings() {
   const [tab, setTab] = useState('tod');
@@ -40,6 +41,10 @@ export default function GameSettings() {
       ) : tab === 'star' ? (
         <div data-gs-panel="star">
           <PartyStarPanel />
+        </div>
+      ) : tab === 'farmers' ? (
+        <div data-gs-panel="farmers">
+          <FarmersDinnerPanel />
         </div>
       ) : (
         <div data-gs-panel="race">

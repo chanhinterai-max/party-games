@@ -7,6 +7,7 @@ import {
   cleanCode, cleanDevice, makeCode, addBot, removeBot, createRoom, joinRoom, leaveRoom, startRoom, endRoom, nextRound, applyCatch, touch, nextAlarm, publicRoom,
 } from './room.js';
 import { startSim, stepSim, setInput, syncSeats, snapshot, beginRound, stepMeter, TICK_HZ } from './sim.js';
+import { verifyPerk } from './perk.js';
 
 const ALLOWED = [/^https:\/\/party-games-one-pi\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const cors = (origin) => ({
@@ -203,13 +204,24 @@ export class DinnerRoom extends DurableObject {
     }
 
     let result = { room };
-    if (msg.type === 'join') result = joinRoom(room, { device, name: msg.name });
+    if (msg.type === 'join') {
+      const perk = await verifyPerk(this.env.FD_PERK_SECRET, msg.perk, device);
+      result = joinRoom(room, { device, name: msg.name, perk });
+    }
     else if (msg.type === 'leave') result = leaveRoom(room, device);
     else if (msg.type === 'start') result = startRoom(room, device, Date.now(), msg.bots === true);
     else if (msg.type === 'addBot') result = addBot(room, device);
     else if (msg.type === 'removeBot') result = removeBot(room, device);
     else if (msg.type === 'end') result = endRoom(room, device);
     else if (msg.type === 'next') result = nextRound(room, device);
+    else if (msg.type === 'perk') {
+      const perk = await verifyPerk(this.env.FD_PERK_SECRET, msg.perk, device);
+      const seated = room.players.find((x) => x.device === device);
+      if (seated) {
+        seated.perk = perk;
+        if (room.sim) syncSeats(room.sim, room);
+      }
+    }
     else if (msg.type === 'sync') { /* just resend */ }
     else return;
     if (result.error) {

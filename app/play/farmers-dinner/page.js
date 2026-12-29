@@ -8,7 +8,7 @@ import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { qrSvgPath } from '@/lib/qrcode';
 import { tOne } from '@/lib/i18n/index.js';
 import { romanizeThai } from '@/lib/i18n/thai-pronounce.js';
-import { ringScale, zoneFrac, animalSize } from '@/workers/farmers-dinner/sim.js';
+import { ringScale, zoneFrac, animalSize, blinkPeriod } from '@/workers/farmers-dinner/sim.js';
 
 // Farmer's Dinner: live room, lobby circle, and server-driven movement after Start.
 const WORKER = process.env.NEXT_PUBLIC_FD_WORKER || 'https://farmers-dinner.party-animal-chan.workers.dev';
@@ -74,41 +74,66 @@ function PronPopup({ thai, onClose, t }) {
   );
 }
 
-function Farmer({ act, peek, cd, t }) {
+function Farmer({ act, peek, cd }) {
   const phase = cd > 0 ? 'count' : (act && act !== 'run' ? act : (peek ? 'peek' : 'sleep'));
-  const face = '🧑‍🌾';
   return (
     <div className={'fd-farmer fd-farmer-' + phase} data-fd-farmer={phase} aria-hidden="true">
       {(phase === 'sleep' || phase === 'count') && <span className="fd-zzz">z z z</span>}
-      <span className="fd-farmer-face">{face}</span>{(phase === 'wake' || phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-angry">💢</span>}{phase === 'peek' && <span className="fd-angry">👀</span>}
-      {(phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-net" data-fd-net={phase} aria-hidden="true"><svg viewBox="0 0 64 64" width="54" height="54"><circle cx="32" cy="32" r="28" fill="rgba(255,255,255,.18)" stroke="#f8fafc" stroke-width="3"/><path d="M8 32h48M32 8v48M14 14l36 36M50 14L14 50" stroke="#e2e8f0" stroke-width="2"/></svg></span>}
+      <span className="fd-farmer-face">🧑‍🌾</span>
+      {phase === 'peek' && <span className="fd-angry">👀</span>}
+      {(phase === 'wake' || phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-angry">💢</span>}
+      {phase === 'ready' && <span className="fd-net-ready" data-fd-net="ready">🕸️</span>}
     </div>
   );
 }
 
-function ZoneArc({ n, peek, wake, label }) {
-  const frac = zoneFrac(Math.max(4, n || 4));
-  const r = 40;
+function arcPath(r, frac) {
   const a0 = -Math.PI / 2 - frac * Math.PI;
   const a1 = -Math.PI / 2 + frac * Math.PI;
   const x0 = 50 + r * Math.cos(a0), y0 = 50 + r * Math.sin(a0);
   const x1 = 50 + r * Math.cos(a1), y1 = 50 + r * Math.sin(a1);
   const large = frac > 0.5 ? 1 : 0;
-  const d = 'M ' + x0 + ' ' + y0 + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1;
+  return { a0, a1, d: 'M ' + x0 + ' ' + y0 + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1 };
+}
+
+function sectorPath(r, frac) {
+  const { a0, a1 } = arcPath(r, frac);
+  const x0 = 50 + r * Math.cos(a0), y0 = 50 + r * Math.sin(a0);
+  const x1 = 50 + r * Math.cos(a1), y1 = 50 + r * Math.sin(a1);
+  const large = frac > 0.5 ? 1 : 0;
+  return 'M 50 50 L ' + x0 + ' ' + y0 + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1 + ' Z';
+}
+
+// The capture segment is painted on the one track circle and blinks red.
+function ZoneArc({ n, wake, alert }) {
+  const frac = zoneFrac(Math.max(4, n || 4));
+  const { d } = arcPath(40, frac);
+  const period = blinkPeriod(alert);
   return (
-    <svg className={'fd-zone' + (peek ? ' peek' : '') + (wake ? ' wake' : '')} viewBox="0 0 100 100" data-fd-zone={frac.toFixed(3)} aria-hidden="true">
+    <svg className={'fd-zone' + (wake ? ' wake' : '')} viewBox="0 0 100 100" data-fd-zone={frac.toFixed(3)} data-fd-blink={period.toFixed(3)}
+      style={{ '--fd-blink': period + 's' }} aria-hidden="true">
+      <path className="fd-zone-glow" d={d} />
+    </svg>
+  );
+}
+
+// A mesh net shaped as the capture sector. It flies out from the farmer and lands over the whole segment.
+function CatchNet({ n, act }) {
+  if (act !== 'throw' && act !== 'reveal') return null;
+  const frac = zoneFrac(Math.max(4, n || 4));
+  const d = sectorPath(46, frac);
+  return (
+    <svg className="fd-catchnet" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)} aria-hidden="true">
       <defs>
-        <pattern id="fdDanger" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-          <rect width="6" height="6" fill="#f59e0b" />
-          <rect width="3" height="6" fill="#7f1d1d" />
+        <pattern id="fdMesh" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L5 5 M5 0 L0 5" stroke="#f8fafc" strokeWidth="0.7" />
         </pattern>
+        <clipPath id="fdNetClip"><path d={d} /></clipPath>
       </defs>
-      <polygon className="fd-zone-tint" points={'50,50 ' + Array.from({ length: 17 }, (_, i) => {
-        const a = a0 + ((a1 - a0) * i) / 16;
-        return (50 + r * Math.cos(a)).toFixed(2) + ',' + (50 + r * Math.sin(a)).toFixed(2);
-      }).join(' ')} />
-      <path className="fd-zone-stripe" d={d} />
-      <path d={d} />
+      <g className="fd-catchnet-fly">
+        <path d={d} fill="rgba(248,250,252,.22)" stroke="#f8fafc" strokeWidth="1.4" />
+        <rect x="0" y="0" width="100" height="100" fill="url(#fdMesh)" clipPath="url(#fdNetClip)" />
+      </g>
     </svg>
   );
 }
@@ -149,10 +174,10 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
     <div className="fd-circle-wrap">
       <div ref={circleRef} className={'fd-circle' + (n >= 10 ? ' crowded' : '')} data-fd-circle={n} data-fd-scale={scale.toFixed(2)}
         style={{ '--fd-scale': scale, '--fd-icon': icon + 'px' }}>
-        <ZoneArc n={locked || n} peek={peek} wake={wake} />
         <div className="fd-track" aria-hidden="true" />
-        <div className={'fd-reach' + (peek ? ' peek' : '') + (wake ? ' wake' : '')} data-fd-reach>{t('fd.reach')}</div>
-        <Farmer act={room.snap?.act} peek={peek} cd={room.snap?.cd || 0} t={t} />
+        <ZoneArc n={locked || n} wake={wake} alert={room.snap?.alert || 0} />
+        <Farmer act={room.snap?.act} peek={peek} cd={room.snap?.cd || 0} />
+        <CatchNet n={locked || n} act={room.snap?.act} />
         <div className="fd-bursts" data-fd-bursts />
         {play && (room.snap?.cd || 0) > 0 && (
           <div className="fd-countgo" data-fd-countgo>{room.snap.cd > 2.4 ? '3' : room.snap.cd > 1.6 ? '2' : room.snap.cd > 0.8 ? '1' : t('fd.go')}</div>
@@ -181,6 +206,45 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
   );
 }
 
+
+const RULES_KEY = 'partygames.fd.rules.v1';
+const RULE_LINES = [
+  ['🐇', 'fd.rule.speed'],
+  ['⚡', 'fd.rule.stamina'],
+  ['💥', 'fd.rule.bump'],
+  ['📈', 'fd.rule.alert'],
+  ['🔴', 'fd.rule.zone'],
+  ['🕸️', 'fd.rule.net'],
+  ['🍺', 'fd.rule.drink'],
+];
+
+function RulesSheet({ langs, t, first, onClose }) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="fd-rules-overlay" data-fd-rules onClick={onClose}>
+      <div className="fd-rules-card" role="dialog" aria-modal="true" aria-label={t('fd.rules')} onClick={(e) => e.stopPropagation()}>
+        <div className="fd-rules-head">
+          <b>📖 {langs.map((l, i) => <span key={l} className={i ? 'fd-rules-sub' : 'fd-rules-main'}>{tOne('fd.rules', l)}</span>)}</b>
+          <button type="button" className="fd-rules-x" data-fd-rules-close aria-label={t('pron.close')} onClick={onClose}>✕</button>
+        </div>
+        <ul className="fd-rules-list">
+          {RULE_LINES.map(([icon, key]) => (
+            <li key={key}>
+              <span className="fd-rules-icon" aria-hidden="true">{icon}</span>
+              <span className="fd-rules-text">
+                {langs.map((l, i) => <span key={l} className={i ? 'fd-rules-sub' : 'fd-rules-main'}>{tOne(key, l)}</span>)}
+              </span>
+              {langs.includes('th') ? <ThaiPronounceButton text={tOne(key, 'th')} /> : null}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn btn-primary" data-fd-rules-got onClick={onClose}>{first ? t('fd.gotIt') : t('fd.close')}</button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function FarmersDinner() {
   const { t, langs } = useI18n();
   const params = useSearchParams();
@@ -198,6 +262,7 @@ function FarmersDinner() {
   const [stamina, setStamina] = useState(100);
   const [alert, setAlert] = useState(0);
   const [pron, setPron] = useState('');
+  const [rules, setRules] = useState(null);
   const [snap, setSnap] = useState(null);
   const vibrated = useRef(0);
   const wsRef = useRef(null);
@@ -211,6 +276,15 @@ function FarmersDinner() {
   roomRef.current = room;
 
   useEffect(() => { setDevice(deviceId()); setOrigin(window.location.origin); }, []);
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(RULES_KEY)) setRules('first');
+    } catch {}
+  }, []);
+  const closeRules = () => {
+    try { localStorage.setItem(RULES_KEY, '1'); } catch {}
+    setRules(null);
+  };
 
   const errText = (e) => t('fd.err.' + e) === 'fd.err.' + e ? t('fd.err.generic') : t('fd.err.' + e);
 
@@ -235,9 +309,16 @@ function FarmersDinner() {
     const open = () => {
       const ws = new WebSocket(WS_BASE + '/rooms/' + code + '/ws?device=' + encodeURIComponent(device));
       wsRef.current = ws;
-      ws.onopen = () => {
-        if (wantJoin.current) { ws.send(JSON.stringify({ type: 'join', name: wantJoin.current.name || '' })); wantJoin.current = null; }
+      ws.onopen = async () => {
+        let perk;
+        try {
+          const pr = await fetch('/api/farmers-dinner/perk?device=' + encodeURIComponent(device), { credentials: 'same-origin' });
+          const pd = await pr.json().catch(() => ({}));
+          if (pd && pd.token) perk = pd.token;
+        } catch {}
+        if (wantJoin.current) { ws.send(JSON.stringify({ type: 'join', name: wantJoin.current.name || '', perk })); wantJoin.current = null; }
         else ws.send(JSON.stringify({ type: 'sync' }));
+        if (perk) ws.send(JSON.stringify({ type: 'perk', perk }));
       };
       ws.onmessage = (ev) => {
         if (ev.data === 'pong') return;
@@ -413,7 +494,7 @@ function FarmersDinner() {
     <div className="topbar fd-top">
       <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
       <h2>🌾 {t('fd.title')} <ThaiPronounceButton text={langs.includes('th') ? 'มื้อค่ำชาวนา' : ''} /></h2>
-      <span style={{ width: 44 }} />
+      <button type="button" className="fd-rules-btn" data-fd-rules-open onClick={() => setRules('open')}>📖 {t('fd.rules')}</button>
     </div>
   );
 
@@ -461,6 +542,16 @@ function FarmersDinner() {
           <div className="fd-alert" data-fd-alert={alert}>
             <span>{t('fd.alert')}</span>
             <div className="fd-alert-bar"><i style={{ width: alert + '%' }} /></div>
+          </div>
+        )}
+        {(playing || room.phase === 'reveal') && (
+          <div className="fd-capture-banner" data-fd-banner style={{ '--fd-blink': blinkPeriod(alert) + 's' }}>
+            <span className="fd-capture-warn" aria-hidden="true">⚠️</span>
+            <span className="fd-capture-words">
+              {langs.map((l, i) => <span key={l} className={i ? 'fd-capture-sub' : 'fd-capture-main'}>{tOne('fd.capture', l)}</span>)}
+            </span>
+            {langs.includes('th') ? <ThaiPronounceButton text={tOne('fd.capture', 'th')} /> : null}
+            <span className="fd-capture-arrow" aria-hidden="true" />
           </div>
         )}
         {room.phase === 'reveal' && snap?.result && (() => {
@@ -512,9 +603,9 @@ function FarmersDinner() {
         ) : (
           <p className="fd-note" data-fd-note>{room.count < room.min && !(inLobby && room.isHost) ? t('fd.need4') : t('fd.scan')}</p>
         )}
-        {inLobby && room.isHost && room.players.filter((p) => !p.bot).length < room.min && (
+        {inLobby && room.isHost && (
           <div className="fd-bots">
-            {room.count < room.min && <button type="button" className="btn btn-ghost" data-fd-add-bot onClick={() => send({ type: 'addBot' })}>🤖 + {t('fd.addBot')}</button>}
+            {room.count < room.max && room.players.filter((p) => p.bot).length < 15 && <button type="button" className="btn btn-ghost" data-fd-add-bot onClick={() => send({ type: 'addBot' })}>🤖 + {t('fd.addBot')}</button>}
             {room.players.some((p) => p.bot) && <button type="button" className="btn btn-ghost" data-fd-remove-bot onClick={() => send({ type: 'removeBot' })}>− {t('fd.removeBot')}</button>}
           </div>
         )}
@@ -522,9 +613,11 @@ function FarmersDinner() {
         {playing ? (
           <div className="fd-controls">
             <button type="button" className="btn fd-slow" data-fd-slow
+              onContextMenu={(e) => e.preventDefault()}
               onPointerDown={(e) => { e.preventDefault(); press('slow'); }}
               onPointerUp={() => release('slow')} onPointerCancel={() => release('slow')} onPointerLeave={() => release('slow')}>🐢 {t('fd.slower')}</button>
             <button type="button" className="btn fd-fast" data-fd-fast
+              onContextMenu={(e) => e.preventDefault()}
               onPointerDown={(e) => { e.preventDefault(); press('fast'); }}
               onPointerUp={() => release('fast')} onPointerCancel={() => release('fast')} onPointerLeave={() => release('fast')}>🐇 {t('fd.faster')}</button>
           </div>
@@ -536,6 +629,7 @@ function FarmersDinner() {
             <button type="button" className="btn btn-ghost" data-fd-leave onClick={leave}>{t('fd.leave')}</button>
           </div>
         )}
+        {inLobby && <button type="button" className="btn btn-ghost fd-rules-lobby" data-fd-rules-lobby onClick={() => setRules('open')}>📖 {t('fd.rules')}</button>}
       </div>
     );
   } else if (info && !info.error && room && !room.seated && (info.mode === 'named' || room.phase === 'playing')) {
@@ -546,6 +640,7 @@ function FarmersDinner() {
           <input className="fd-input" data-fd-join-name maxLength={24} value={joinName} placeholder={t('fd.yourName')} aria-label={t('fd.yourName')} onChange={(e) => setJoinName(e.target.value)} />
         ) : null}
         <button type="button" className="btn btn-primary" data-fd-join disabled={info.mode === 'named' && !joinName.trim()} onClick={() => { setError(''); send({ type: 'join', name: joinName }); }}>🙌 {t('fd.join')}</button>
+        <button type="button" className="btn btn-ghost" data-fd-rules-join onClick={() => setRules('open')}>📖 {t('fd.rules')}</button>
         {error && <p className="fd-error" data-fd-error>{errText(error)}</p>}
       </div>
     );
@@ -553,7 +648,7 @@ function FarmersDinner() {
     body = <div className="fd-panel" data-fd-screen="loading"><p className="fd-note">{error ? errText(error) : t('fd.connecting')}</p></div>;
   }
 
-  return <div className="fd-stage" data-fd>{title}{body}<PronPopup thai={pron} onClose={() => setPron('')} t={t} /></div>;
+  return <div className="fd-stage" data-fd>{title}{body}<PronPopup thai={pron} onClose={() => setPron('')} t={t} />{rules ? <RulesSheet langs={langs} t={t} first={rules === 'first'} onClose={closeRules} /> : null}</div>;
 }
 
 export default function Page() {
