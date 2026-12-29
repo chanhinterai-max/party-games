@@ -51,7 +51,7 @@ function AnimalLabel({ p, langs, n, onThai }) {
       onClick={(e) => { e.stopPropagation(); if (thai) onThai(thai); }}
       onPointerDown={(e) => e.stopPropagation()}>
       <span className="fd-label-main">{primary}</span>
-      {second ? <span className="fd-label-sub">{second}</span> : null}
+      {second && !(n >= 13 && !p.you) ? <span className="fd-label-sub">{second}</span> : null}
       {p.name ? <span className="fd-label-player">{p.name}</span> : null}
     </button>
   );
@@ -153,7 +153,7 @@ function placeLabel(el, u, count, index) {
   if (!w || !h) { w = label.offsetWidth; h = label.offsetHeight; label.dataset.w = w; label.dataset.h = h; }
   const icon = el.offsetWidth || 40;
   let d = icon / 2 + 3 + Math.abs(vx) * w / 2 + Math.abs(vy) * h / 2;
-  if (alternate && !outward && count >= 13) d += 2;
+  if (alternate && !outward && count >= 13) d += 6;
   label.style.transform = 'translate(-50%, -50%) translate(' + (vx * d).toFixed(1) + 'px, ' + (vy * d).toFixed(1) + 'px)';
 }
 
