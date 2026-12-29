@@ -7,9 +7,8 @@ import { useI18n } from '@/components/i18n/LanguageProvider';
 import { t as tCore, normalizeLangs, joinBi } from '@/lib/i18n/index.js';
 import { renderCardText, renderSurpriseText, phraseOf } from '@/lib/i18n/content.js';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
-import QuickSpin from '@/components/nam-tao-pu-pla/QuickSpin';
 import { Face } from '@/components/party/pics';
-import { drawCard, finishCard, chicken, surpriseDone, landSpin, changeLevel } from '@/lib/truth-or-dare/quick';
+import { drawCard, finishCard, chicken, surpriseDone, changeLevel } from '@/lib/truth-or-dare/quick';
 
 const Timer = dynamic(() => import('@/components/play/Timer'), { ssr: false });
 const SurpriseBody = dynamic(() => import('@/components/play/SurpriseBody'), { ssr: false });
@@ -39,6 +38,29 @@ function SeatTag({ id, animals, langs, bold }) {
     <span className="ptag" data-ptag={id}>
       {a?.emoji ? <span className="ptag-emoji" role="img" aria-label={a.name || 'animal'}><Face name={id} emoji={a.role === 'human' ? '🧍' : a.emoji} size={20} /></span> : null}{N}
     </span>
+  );
+}
+
+// v20.3 compact seating plan: seats around a ring, the current seat highlighted, the card's target seat marked.
+function SeatRing({ players, seat, target }) {
+  const n = players.length;
+  const R = 40, C = 60;
+  return (
+    <svg viewBox="0 0 120 120" className="tq-ring" data-tq-ring data-seat={seat + 1} data-target={target == null ? '' : target + 1} aria-hidden="true">
+      <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" strokeDasharray="3 3" />
+      {players.map((p, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        const x = C + R * Math.cos(a), y = C + R * Math.sin(a);
+        const cur = i === seat, tg = target != null && i === target;
+        return (
+          <g key={p} className={`tq-ring-seat ${cur ? 'cur' : ''} ${tg ? 'target' : ''}`} data-ring-seat={i + 1}>
+            <circle cx={x} cy={y} r={n > 10 ? 8 : 10} fill={cur ? '#f59e0b' : tg ? '#ec4899' : '#1f1633'} stroke={cur ? '#fde68a' : tg ? '#fbcfe8' : 'rgba(255,255,255,0.45)'} strokeWidth={cur || tg ? 2.5 : 1.2} />
+            <text x={x} y={y + 3.2} textAnchor="middle" fontSize={n > 10 ? 7.5 : 9} fontWeight="900" fill={cur ? '#3b1d04' : '#fff'}>{i + 1}</text>
+            {tg && <text x={x} y={y - 12} textAnchor="middle" fontSize="9">🎯</text>}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -125,14 +147,10 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
     );
   }
 
-  const spin = g.phase === 'spin' && g.nextSpin;
-  const n = g.players.length;
-  const nextSeat = spin ? g.nextSpin.seat : null;
-  const badge = spin ? {
-    text: n <= 2 ? t('tod.acrossNext') : t('tod.seatNext', { n: nextSeat + 1 }),
-    thai: n <= 2 ? tCore('tod.acrossNext', ['th']) : tCore('tod.seatNext', ['th'], { n: nextSeat + 1 }),
-    icon: '👉',
-  } : null;
+  const targetSeat = card && card.target ? card.target.seat : null;
+  const targetInfo = card && card.target ? card.target : null;
+  const dirKey = (d) => (d === 'left' ? 'ntp.left' : d === 'right' ? 'ntp.right' : 'tod.across');
+  const seatNo = (i) => tCore('ntp.seatN', [primary], { n: i + 1 });
 
   return (
     <div className="tq-stage" data-quick-tod={g.phase} data-seat={g.seat + 1}>
@@ -147,23 +165,6 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
         <div className="virus-banner" data-virus={g.virus.turnsLeft}>🦠 {tx(g.virus.src || g.virus.text)} <b>· {g.virus.turnsLeft === 1 ? t('tod.virusLeftOne') : t('tod.virusLeft', { n: g.virus.turnsLeft })}</b></div>
       )}
 
-      {spin ? (
-        <div className="tq-spin" data-quick-spin>
-          <QuickSpin
-            key={`${g.turnsDone}-${g.seat}`}
-            n={n}
-            rollerSeat={g.seat}
-            spin={g.nextSpin}
-            spinNo={1}
-            spinTotal={1}
-            badgeOverride={badge}
-            progressText={t('tod.whoNext')}
-            nextLabel={`${seatLabel(g.players[nextSeat])} →`}
-            onDone={() => setG((s) => landSpin(s))}
-          />
-        </div>
-      ) : (
-        <>
           <div className="turn">
             {sp ? (
               <><div className="pass">{t('tod.everyone')}</div><div className="who">✨ {t('tod.surpriseCard')}</div></>
@@ -221,11 +222,20 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
               </button>
             ))}
           </div>
-          <div className="tq-seats" aria-label="Chicken-outs">
-            {g.players.map((p) => <span key={p} className={p === current ? 'on' : ''}><SeatTag id={p} animals={g.animals} langs={langs} /> · {g.sips[p] || 0} 🐔</span>)}
+          <div className="tq-plan" data-tq-plan>
+            <SeatRing players={g.players} seat={g.seat} target={targetSeat} />
+            <div className="tq-plan-text">
+              {targetInfo ? (
+                <div className="tq-target" data-tq-target={targetSeat + 1} data-dir={targetInfo.dir}>
+                  <span>{seatNo(g.seat)} ➡️ {seatNo(targetSeat)} ({t(dirKey(targetInfo.dir))})</span>
+                  <ThaiPronounceButton text={`${tCore('ntp.seatN', ['th'], { n: g.seat + 1 })} ${tCore('ntp.seatN', ['th'], { n: targetSeat + 1 })} ${tCore(dirKey(targetInfo.dir), ['th'])}`} />
+                </div>
+              ) : null}
+              <div className="tq-seats" aria-label="Chicken-outs">
+                {g.players.map((p, i) => <span key={p} className={i === g.seat ? 'on' : i === targetSeat ? 'tg' : ''}><SeatTag id={p} animals={g.animals} langs={langs} /> · {g.sips[p] || 0} 🐔</span>)}
+              </div>
+            </div>
           </div>
-        </>
-      )}
       {reveal && (
         <div className="modal-back" onClick={() => setReveal(null)}>
           <div className="modal" role="dialog" aria-label={t('tod.chicken')} data-reveal={reveal.category} onClick={(e) => e.stopPropagation()}>

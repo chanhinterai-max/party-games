@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/dragon-gate/*.test.js lib/hunter-babies/*.test.js lib/nam-tao-pu-pla/*.test.js lib/spin-wheel.test.js lib/i18n/*.test.js lib/qrcode.test.js lib/nam-tao-pu-pla/dicePhysics.test.js lib/daily-quotes.test.js lib/truth-or-dare/*.test.js lib/dragon-gate/quick.test.js"
+    "test": "node --test lib/dragon-gate/*.test.js lib/hunter-babies/*.test.js lib/nam-tao-pu-pla/*.test.js lib/spin-wheel.test.js lib/i18n/*.test.js lib/qrcode.test.js lib/nam-tao-pu-pla/dicePhysics.test.js lib/daily-quotes.test.js lib/truth-or-dare/*.test.js lib/dragon-gate/quick.test.js lib/race/quick.test.js"
   },
   "engines": {
     "node": ">=22"

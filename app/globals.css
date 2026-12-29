@@ -1703,3 +1703,53 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 @media (prefers-reduced-motion: reduce) { .qg-pot.pulse, .qr-stamp.post, .qr-stamp.out { animation: none !important; } }
 .tq-stage .tq-turn-word { white-space: nowrap; }
 .tq-stage .turn .who .tq-turn-word { margin-left: 0.15em; }
+
+/* ---- v20.3 Home: ? pronunciation on the daily quote text and each game name ---- */
+.daily-quote-text .thai-pron-btn { margin-left: 6px; vertical-align: middle; }
+.tile .name .thai-pron-btn.home-name-pron { margin-left: 6px; vertical-align: middle; }
+
+/* ---- v20.3 Truth or Dare Quick Start: compact seating plan ---- */
+.tq-plan { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 0; }
+.tq-ring { width: min(118px, 15dvh); height: min(118px, 15dvh); flex: 0 0 auto; overflow: visible; }
+.tq-ring-seat.cur circle { filter: drop-shadow(0 0 6px #fbbf24); }
+.tq-ring-seat.target circle { filter: drop-shadow(0 0 6px #f472b6); animation: qrFlashLose 0.7s ease-in-out infinite alternate; }
+.tq-plan-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.tq-target { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: clamp(0.95rem, 4.4vw, 1.2rem); color: #fbcfe8; background: #0b0614cc; border: 2px solid #f472b6; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.tq-seats .tg { color: #fbcfe8; }
+.tq-seats .on { color: #fde68a; font-weight: 900; }
+
+/* ---- v20.3 Dragon Gate Quick Start: guess + whiskey glasses ---- */
+.qg-pool { flex: 0 0 auto; text-align: center; }
+.qg-glasses { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; margin-top: 2px; }
+.qg-glass { position: relative; width: clamp(46px, 16vw, 70px); display: flex; flex-direction: column; align-items: center; }
+.qg-glasses.n-4 .qg-glass, .qg-glasses.n-5 .qg-glass, .qg-glasses.n-6 .qg-glass { width: clamp(36px, 12vw, 52px); }
+.qg-glass svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.qg-liquid { transition: y 0.8s cubic-bezier(.3,.8,.4,1), height 0.8s cubic-bezier(.3,.8,.4,1); }
+.qg-surface { transition: cy 0.8s cubic-bezier(.3,.8,.4,1); }
+.qg-glass.full svg { filter: drop-shadow(0 0 10px #f59e0b); }
+.qg-glass-n { font-size: 0.72rem; font-weight: 800; color: #fde68a; margin-top: -2px; }
+.qg-pool.added .qg-glass:last-child { animation: qgPotPulse 0.55s ease-in-out 2; }
+.qg-guess { justify-content: flex-end; }
+.qg-guess-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qg-guess-btn { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 1.9rem; font-weight: 900; border-radius: 18px; color: #fff; border: 2px solid rgba(255,255,255,.35); }
+.qg-guess-btn span { font-size: clamp(0.85rem, 4vw, 1.1rem); line-height: 1.1; }
+.qg-guess-btn.miss { background: linear-gradient(160deg, #475569, #1e293b); }
+.qg-guess-btn.goal { background: linear-gradient(160deg, #16a34a, #065f46); }
+.qg-guess-btn.post { background: linear-gradient(160deg, #dc2626, #7f1d1d); }
+.qg-guessed { font-weight: 800; color: #fde68a; font-size: 0.95rem; }
+
+/* ---- v20.3 Hunter & Babies Quick Start: result overlay on the play board ---- */
+.hq-layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.hq-layer .qr-corner { pointer-events: none; }
+.hq-corner.hq-tl, .hq-corner.hq-top { left: 8px; top: 44px; align-items: flex-start; }
+.hq-corner.hq-top { left: 50%; transform: translateX(-50%); align-items: center; top: 40px; }
+.hq-corner.hq-tr { right: 8px; top: 44px; align-items: flex-end; }
+.hq-corner.hq-bl { left: 8px; bottom: 10px; align-items: flex-start; }
+.hq-corner.hq-br { right: 8px; bottom: 10px; align-items: flex-end; }
+.hq-corner.hq-bottom { left: 50%; transform: translateX(-50%); bottom: 10px; align-items: center; }
+.hq-actions { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+.hq-actions .btn { white-space: nowrap; }
+.hq-actions .btn-ghost { background: #0b0614dd; border: 2px solid #fbbf24; color: #fff; }
+.qg-result .qg-stamp { margin-bottom: 10px; }
+.qg-result { gap: 12px; }
+.qg-line { margin-top: 4px; line-height: 1.3; }

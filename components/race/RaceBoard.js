@@ -67,7 +67,7 @@ function arrange(racers, lay, pair) {
   return { list: out, crossed: true };
 }
 
-export default function RaceBoard({ racers: given, label, onDone, mode = 'normal', rng, slot = 'x', tune, pair = null, quickResult = null, quickActions = null, quickFinal = false }) {
+export default function RaceBoard({ racers: given, label, onDone, mode = 'normal', rng, slot = 'x', tune, pair = null, quickResult = null, quickActions = null, quickFinal = false, hideHunterBanner = false }) {
   const { t } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
@@ -342,7 +342,7 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
       else { setSky(0); setFreeze(null); }
       if (!ic && W.cue) ic = Math.floor(nowAbs / 220) % 2 ? W.cue : null;
       setIcon(ic);
-      setBanner(nowAbs < banUntil && race.phase === 'race' ? (banWave === 0 ? `🤠 ${tRef.current('race.hunterComing')}` : `🤠 ${tRef.current('race.hunterAnother')}`) : null);
+      setBanner(!hideHunterBanner && nowAbs < banUntil && race.phase === 'race' ? (banWave === 0 ? `🤠 ${tRef.current('race.hunterComing')}` : `🤠 ${tRef.current('race.hunterAnother')}`) : null);
       // pool ripple (one cheap ring) + the winner's jump & splash
       { const rp = (nowAbs % 2400) / 2400; g.strokeStyle = `rgba(255,255,255,${0.35 * (1 - rp)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(lay.goal.x, lay.goal.y, 8 + rp * (RACE.goalRadius - 10), 0, Math.PI * 2); g.stroke(); }
       if (finishedAt) {

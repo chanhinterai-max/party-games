@@ -5,6 +5,7 @@ import { useI18n } from '@/components/i18n/LanguageProvider';
 import ShareQr from '@/components/party/ShareQr';
 import { getDailyQuote } from '@/lib/daily-quotes';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 
 const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
@@ -79,10 +80,11 @@ export default function Home({ games, blurb }) {
       <header className="hero">
         <h1>{t('brand.name')}</h1>
         <div className="daily-quote" data-daily-quote={quote ? quote.index : ''}>
-          <span className="daily-quote-label">✨ {t('home.quoteOfDay')}<ThaiPronounceButton text={quote?.th} className="dq-pron" /></span>
+          <span className="daily-quote-label">✨ {t('home.quoteOfDay')}</span>
           {quote && (
             <p className="daily-quote-text">
               {quoteLangs.map((l) => <span key={l} lang={l === 'zh' ? 'zh-Hant' : l} className={`dq-${l}`}>{quote[l]}</span>)}
+              <ThaiPronounceButton text={quote.th} className="dq-pron" />
             </p>
           )}
         </div>
@@ -110,7 +112,7 @@ export default function Home({ games, blurb }) {
             <Link key={g.id} href={g.href} className={`tile ${g.featured ? 'featured' : ''}`} data-game={g.id}>
               <div className="emoji">{g.emoji}</div>
               <div>
-                <div className="name">{name}</div>
+                <div className="name">{name}{keys && <ThaiPronounceButton text={tCore(keys.name, ['th'])} className="home-name-pron" />}</div>
                 <div className="desc">{desc} · {t('home.playersRange', { min: g.minPlayers, max: g.maxPlayers })}</div>
               </div>
               <span className="play">▶ {t('home.play')}</span>

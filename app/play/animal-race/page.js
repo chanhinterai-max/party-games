@@ -17,6 +17,7 @@ import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics, Face } from '@/components/party/pics';
 import { STORE_PLAYERS, MAX, blank, save, loadPlayers, checkPlayers } from '@/components/party/store';
 import { makeHeats, needsFinal } from '@/lib/race/heats';
+import { furthestFromGoal } from '@/lib/race/engine';
 import { t as tCore } from '@/lib/i18n/index.js';
 
 // v20.2 Quick Start: seats S1..Sn (no names); labels are shown in the primary language only.
@@ -127,9 +128,9 @@ export default function AnimalRace() {
   const isFinal = (i) => plan && (plan.hasFinal ? i === plan.heats.length : true);
   const labelOf = (i) => (isFinal(i) ? `👑 ${t('race.final')}` : t('race.heatOf', { n: i + 1, total: plan.heats.length }));
 
-  function onDone(result) {
+  function onDone(result, race) {
     setPlan((p) => ({ ...p, results: [...p.results, result] }));
-    if (game?.quick) { setQuickRes(result); return; }
+    if (game?.quick) { setQuickRes(race ? { ...result, drinkers: furthestFromGoal(race) } : result); return; }
     setPhase('results'); window.scrollTo(0, 0);
   }
   function next() {
@@ -256,7 +257,7 @@ export default function AnimalRace() {
         </>
       ) : null;
       return <RaceBoard key={`qrace-${planId}-${cur}`} slot={slotOf(cur)} racers={racersOf(names)} label={labelOf(cur)} onDone={onDone} mode={mode} tune={game.tune} pair={null}
-        quickResult={quickRes} quickActions={actions} quickFinal={last} />;
+        quickResult={quickRes} quickActions={actions} quickFinal={last} hideHunterBanner />;
     }
     return <RaceBoard key={`race-${cur}-${plan.results.length}`} slot={slotOf(cur)} racers={racersOf(names)} label={labelOf(cur)} onDone={onDone} mode={mode} tune={game.tune} pair={pair} />;
   }

@@ -11,6 +11,7 @@ import { t as tCore } from '@/lib/i18n/index.js';
 import useEndWheel from '@/components/party/useEndWheel';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { STORE_PLAYERS, loadPlayers, save } from '@/components/party/store';
 import { HUNTER_ANIMALS, ZONE_PALETTES, animalById } from '@/lib/hunter-babies/animals';
 import { ROUND_DURATION, MIN_DURATION, MAX_DURATION, DURATION_STEP, cleanDuration } from '@/lib/hunter-babies/engine';
@@ -175,7 +176,8 @@ export default function HunterBabiesPage() {
 
   const handleFinish = useCallback((res) => {
     setResults(res);
-    setPhase('results');
+    // v20.3 Quick Start: stay on the play screen and overlay the result there.
+    if (!(game && game.quick)) setPhase('results');
     if (game && !game.quick && res?.order?.length) {
       end.finish({ order: res.order, room: game.room, ticket: game.ticket, players: game.players });
     }
@@ -183,7 +185,20 @@ export default function HunterBabiesPage() {
   }, [game, end]);
 
   if (phase === 'play' && game) {
-    return <HunterArena key={roundKey} game={game} fs={fs} onFinish={handleFinish} />;
+    return (
+      <>
+        <HunterArena key={roundKey} game={game} fs={fs} onFinish={handleFinish} />
+        {game.quick && results && (
+          <HunterQuickResult
+            game={game}
+            results={results}
+            busy={busy}
+            onRestart={startQuick}
+            onPlayers={() => { setGame(null); setResults(null); setPhase('setup'); }}
+          />
+        )}
+      </>
+    );
   }
 
   if (phase === 'results' && game && results) {
@@ -321,5 +336,44 @@ export default function HunterBabiesPage() {
         <p style={{ margin: 0 }}>🍺 <b>{t('hunter.ruleInstant')}</b> · {t('hunter.ruleEnd')}</p>
       </aside>
     </>
+  );
+}
+
+// v20.3 Hunter & Babies Quick Start result: flashing WIN / LOSE + drink stamps on each seat's corner of the play board.
+function HunterQuickResult({ game, results, busy, onRestart, onPlayers }) {
+  const { t } = useI18n();
+  const { rows, winners, drinkers } = results;
+  const n = rows.length;
+  const corner = (i) => {
+    if (n === 2) return i === 0 ? 'top' : 'bottom';
+    if (n === 3) return ['top', 'br', 'bl'][i];
+    return ['tl', 'tr', 'bl', 'br'][i];
+  };
+  return (
+    <div className="hq-layer" data-hunter-quick-result role="status">
+      {rows.map((r, i) => {
+        const win = winners.includes(r.name);
+        const lose = drinkers.includes(r.name);
+        if (!win && !lose) return null;
+        return (
+          <div key={r.name} className={`qr-corner hq-corner hq-${corner(i)} ${lose && !win ? 'lose' : 'win'}`} data-hq={win ? (lose ? 'win-drink' : 'win') : 'lose'} data-hq-name={r.name}>
+            {win && <div className="qr-stamp win">🏆 {t('race.winStamp')}</div>}
+            {lose && !win && <div className="qr-stamp lose">{t('race.loseStamp')}</div>}
+            <div className="qr-who">{r.animal?.emoji} {r.name} {r.animal?.babyEmoji || '🐥'}×{r.babies}</div>
+            {lose && (
+              <div className="ntp-pen-stamp tone-fire qr-drink" data-hq-drink>
+                <span>🍺 {t('race.drink')}</span>
+                <ThaiPronounceButton text={`${tCore('ntp.seatN', ['th'], { n: i + 1 })} ${tCore('race.loseStamp', ['th'])} ${tCore('race.drink', ['th'])}`} />
+              </div>
+            )}
+            {win && !lose && <ThaiPronounceButton text={`${tCore('ntp.seatN', ['th'], { n: i + 1 })} ${tCore('race.winStamp', ['th'])}`} />}
+          </div>
+        );
+      })}
+      <div className="hq-actions" data-hq-actions>
+        <button type="button" className="btn btn-primary" data-act="quick-restart" disabled={busy} onClick={onRestart}>🔁 {t('hunter.restart')}</button>
+        <button type="button" className="btn btn-ghost" data-act="quick-players" onClick={onPlayers}>👥 {t('hunter.changePlayers')}</button>
+      </div>
+    </div>
   );
 }
