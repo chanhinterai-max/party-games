@@ -7,14 +7,14 @@ export const SNAPSHOT_EVERY = 1; // broadcast every tick (12 Hz); outgoing messa
 export const GAP = 1; // logical spacing between neighbours at Start
 export const ANIMAL_SIZE = 0.56; // logical diameter of an animal; < GAP so neighbours never touch when evenly spaced
 export const BASE_SPEED = 0.30; // track units per second (about 0.3 gaps per second)
-export const FAST_MULT = 1.9;
-export const SLOW_MULT = 0.45; // slower never stops
+export const FAST_MULT = 2.8; // sprint is clearly faster than cruise
+export const SLOW_MULT = 0.25; // slower is clearly slower, but never stops
 export const STAMINA_MAX = 100;
-export const STAMINA_DRAIN = 30; // per second while sprinting
-export const STAMINA_RECOVER = 16; // per second otherwise
+export const STAMINA_DRAIN = 40; // per second while sprinting; a full bar lasts about 2.5s
+export const STAMINA_RECOVER = 18; // per second otherwise
 export const STAMINA_RESUME = 25; // after running dry, sprint is locked until stamina refills to this
-export const BOUNCE_BACK = 0.55; // the chaser is pushed back by this fraction of the overlap speed
-export const NUDGE_FORWARD = 0.22; // the animal ahead gets a small push forward
+export const BOUNCE_BACK = 1.15; // the chaser is pushed back by this fraction of the overlap speed
+export const NUDGE_FORWARD = 0.48; // the animal ahead gets a strong knock forward
 export const IMPULSE_DECAY = 2.6; // per second, impulses fade back to the cruising speed
 export const ZONE_SPACING = 2; // kept for older callers; zone width is ZONE_SPAN spacings
 
@@ -56,7 +56,7 @@ export function startSim(room, now = Date.now()) {
     bump: 0,
     ...(p.bot ? { bot: true, botTimer: 0 } : {}),
   }));
-  room.sim = { n, L, t: now, tick: 0, animals, alert: 0 };
+  room.sim = { n, L, t: now, tick: 0, animals, alert: 0, hits: [], act: 'run', countdown: COUNTDOWN_S };
   return room.sim;
 }
 
@@ -131,9 +131,11 @@ export function stepSim(sim, dt, rng = Math.random) {
     const want = desiredSpeed(a);
     // v holds the current speed, including collision impulses that decay back to the wanted speed.
     a.v += (want - a.v) * Math.min(1, IMPULSE_DECAY * dt);
+    if ((sim.countdown || 0) > 0 || (sim.act && sim.act !== 'run')) continue; // frozen before GO and during the catch
     a.s = (a.s + a.v * dt) % L;
     if (a.s < 0) a.s += L;
   }
+  if ((sim.countdown || 0) > 0) sim.countdown = Math.max(0, sim.countdown - dt);
 
   // Collisions between neighbours in ring order. Order never changes: nobody passes.
   const ring = orderAround(sim);
@@ -159,6 +161,14 @@ export function stepSim(sim, dt, rng = Math.random) {
         }
         rear.bump++;
         front.bump++;
+        if (closing > 0.02) {
+          let mid = rear.s + (((front.s - rear.s + L) % L) / 2);
+          mid = ((mid % L) + L) % L;
+          sim.hits = sim.hits || [];
+          sim.hitSeq = (sim.hitSeq || 0) + 1;
+          sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000 });
+          if (sim.hits.length > 6) sim.hits.shift();
+        }
         gap = ANIMAL_SIZE;
       }
     }
@@ -194,7 +204,12 @@ export function snapshot(sim, now = Date.now()) {
     peek: sim.peek ? 1 : 0,
     zone: Math.round(zoneFrac(sim.n) * 1000) / 1000,
     result: sim.result ? { caught: sim.result.caught, bottoms: sim.result.bottoms ? 1 : 0, guaranteed: sim.result.guaranteed ? 1 : 0, round: sim.result.round } : null,
-    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round(a.stamina), a.bump, a.tired ? 1 : 0]),
+    pending: !sim.result && sim.pending ? sim.pending.caught : null,
+    act: sim.result ? 'reveal' : (sim.act || 'run'),
+    actT: Math.round((sim.actT || 0) * 100) / 100,
+    cd: Math.round((sim.countdown || 0) * 10) / 10,
+    hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u]),
+    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 10000) / 10000, Math.round(a.stamina), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
   };
 }
 
@@ -207,6 +222,16 @@ export const WAKE_MAX = 1.0;
 export const BOTTOMS_AT = 3; // 3 or more caught → Bottoms up
 export const ZONE_CENTER = 0; // fixed zone centred at the top of the ring (lap fraction 0)
 export const ZONE_SPAN = 2; // zone width in neighbour-spacings
+export const COUNTDOWN_S = 3.2; // 3, 2, 1, GO before animals start moving
+export const WAKE_S = 0.8; // farmer jumps up
+export const READY_S = 0.9; // farmer raises the net
+export const THROW_S = 2.0; // net flies out and spreads before the reveal
+
+function gaitOf(a) {
+  if (a.input === 'slow') return 2;
+  if (a.input === 'fast' && !a.tired && a.stamina > 0) return 1;
+  return 0;
+}
 
 // Zone width as a fraction of the lap.
 export function zoneFrac(playerCount) {
@@ -220,7 +245,12 @@ export function beginRound(sim, rng = Math.random, round = 1) {
   sim.wakeAt = WAKE_MIN + (WAKE_MAX - WAKE_MIN) * rng();
   sim.round = round;
   sim.result = null;
-  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = STAMINA_MAX; a.tired = false; }
+  sim.act = 'run';
+  sim.actT = 0;
+  sim.pending = null;
+  sim.countdown = COUNTDOWN_S;
+  sim.hits = [];
+  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = STAMINA_MAX; a.tired = false; a.v = BASE_SPEED; }
   return sim;
 }
 
@@ -247,6 +277,8 @@ export function catchAtWake(sim) {
 // Advance the shared meter; returns 'wake' when the farmer wakes.
 export function stepMeter(sim, dt) {
   if (sim.result) return null;
+  if (sim.act && sim.act !== 'run') return stepCatch(sim, dt);
+  if ((sim.countdown || 0) > 0) return null;
   const maxV = BASE_SPEED * FAST_MULT;
   const avg = sim.animals.reduce((s, a) => s + Math.max(0, a.v), 0) / Math.max(1, sim.animals.length);
   const speedPart = Math.max(0, Math.min(1.2, avg / maxV));
@@ -255,8 +287,26 @@ export function stepMeter(sim, dt) {
   sim.alert = sim.meter;
   if (sim.meter >= (sim.wakeAt ?? 1)) {
     const c = catchAtWake(sim);
-    sim.result = { caught: c.caught, guaranteed: c.guaranteed, bottoms: c.caught.length >= BOTTOMS_AT, round: sim.round || 1 };
+    sim.pending = { caught: c.caught, guaranteed: c.guaranteed, bottoms: c.caught.length >= BOTTOMS_AT, round: sim.round || 1 };
+    sim.act = 'wake';
+    sim.actT = 0;
+    sim.peek = true;
     return 'wake';
+  }
+  return null;
+}
+
+// Farmer catch sequence, driven by the server so every phone shows the same phase.
+function stepCatch(sim, dt) {
+  sim.actT = (sim.actT || 0) + dt;
+  if (sim.act === 'wake' && sim.actT >= WAKE_S) { sim.act = 'ready'; sim.actT -= WAKE_S; }
+  if (sim.act === 'ready' && sim.actT >= READY_S) { sim.act = 'throw'; sim.actT -= READY_S; }
+  if (sim.act === 'throw' && sim.actT >= THROW_S) {
+    const c = sim.pending || { caught: [], guaranteed: false, bottoms: false, round: sim.round || 1 };
+    sim.result = c;
+    sim.pending = null;
+    sim.act = 'reveal';
+    return 'reveal';
   }
   return null;
 }

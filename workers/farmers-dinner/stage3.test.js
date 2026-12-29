@@ -18,6 +18,7 @@ test('zone is 2 neighbour-spacings and shrinks as the player count grows', () =>
 test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {
   const slow = beginRound(startSim(roomOf(4)), () => 0);
   const fast = beginRound(startSim(roomOf(4)), () => 0);
+  slow.countdown = 0; fast.countdown = 0;
   for (const a of slow.animals) setInput(slow, a.seat, 'slow');
   for (const a of fast.animals) setInput(fast, a.seat, 'fast');
   for (let i = 0; i < 24; i++) { stepSim(slow, DT); stepMeter(slow, DT); stepSim(fast, DT); stepMeter(fast, DT); }

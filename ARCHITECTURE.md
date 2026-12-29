@@ -766,3 +766,9 @@ flowchart LR
   DO --> Sim["sim: humans, bots, meter, zone, catch"]
   Sim -->|snapshots| Page
 ```
+
+- Stage 5: sprint is 2.8× cruise and slower is 0.25× cruise; stamina drains at 40/s while sprinting and recovers at 18/s.
+  Collisions knock the animal ahead forward harder and record hit events for bursts, wobble, shake and vibration.
+  Each round starts with a server countdown (about 3.2s: 3-2-1 GO). After the farmer wakes, the server runs
+  wake (0.8s), ready/net wind-up (0.9s) and throw (2.0s) before the reveal, and snapshots carry act, cd, hits and pending caught seats.
+  The caught drink screen lists the caught animals in the selected languages, with the Thai ? pronunciation button.

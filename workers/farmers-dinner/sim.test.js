@@ -71,7 +71,7 @@ test('stamina drains while sprinting, locks at zero, and recovers when not sprin
   run(sim, 0.4);
   assert.ok(a.v < BASE_SPEED * 1.3, 'cannot sprint while tired');
   setInput(sim, 1, 'cruise');
-  run(sim, 1);
+  run(sim, 0.3);
   assert.ok(a.stamina > 0 && a.stamina < STAMINA_RESUME);
   assert.equal(a.tired, true);
   run(sim, 2);
@@ -115,7 +115,7 @@ test('snapshot is compact and carries stamina and bumps', () => {
   const snap = snapshot(sim, 123);
   assert.equal(snap.type, 'snap');
   assert.equal(snap.a.length, 4);
-  assert.equal(snap.a[0].length, 5);
+  assert.equal(snap.a[0].length, 6);
   assert.equal(snap.n, 4);
-  assert.ok(JSON.stringify(snap).length < 220);
+  assert.ok(JSON.stringify(snap).length < 420);
 });

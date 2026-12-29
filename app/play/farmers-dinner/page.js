@@ -74,7 +74,19 @@ function PronPopup({ thai, onClose, t }) {
   );
 }
 
-function ZoneArc({ n, peek, wake }) {
+function Farmer({ act, peek, cd, t }) {
+  const phase = cd > 0 ? 'count' : (act && act !== 'run' ? act : (peek ? 'peek' : 'sleep'));
+  const face = '🧑‍🌾';
+  return (
+    <div className={'fd-farmer fd-farmer-' + phase} data-fd-farmer={phase} aria-hidden="true">
+      {(phase === 'sleep' || phase === 'count') && <span className="fd-zzz">z z z</span>}
+      <span className="fd-farmer-face">{face}</span>{(phase === 'wake' || phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-angry">💢</span>}{phase === 'peek' && <span className="fd-angry">👀</span>}
+      {(phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-net" data-fd-net={phase} aria-hidden="true"><svg viewBox="0 0 64 64" width="54" height="54"><circle cx="32" cy="32" r="28" fill="rgba(255,255,255,.18)" stroke="#f8fafc" stroke-width="3"/><path d="M8 32h48M32 8v48M14 14l36 36M50 14L14 50" stroke="#e2e8f0" stroke-width="2"/></svg></span>}
+    </div>
+  );
+}
+
+function ZoneArc({ n, peek, wake, label }) {
   const frac = zoneFrac(Math.max(4, n || 4));
   const r = 40;
   const a0 = -Math.PI / 2 - frac * Math.PI;
@@ -85,10 +97,17 @@ function ZoneArc({ n, peek, wake }) {
   const d = 'M ' + x0 + ' ' + y0 + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1;
   return (
     <svg className={'fd-zone' + (peek ? ' peek' : '') + (wake ? ' wake' : '')} viewBox="0 0 100 100" data-fd-zone={frac.toFixed(3)} aria-hidden="true">
+      <defs>
+        <pattern id="fdDanger" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <rect width="6" height="6" fill="#f59e0b" />
+          <rect width="3" height="6" fill="#7f1d1d" />
+        </pattern>
+      </defs>
       <polygon className="fd-zone-tint" points={'50,50 ' + Array.from({ length: 17 }, (_, i) => {
         const a = a0 + ((a1 - a0) * i) / 16;
         return (50 + r * Math.cos(a)).toFixed(2) + ',' + (50 + r * Math.sin(a)).toFixed(2);
       }).join(' ')} />
+      <path className="fd-zone-stripe" d={d} />
       <path d={d} />
     </svg>
   );
@@ -132,7 +151,12 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
         style={{ '--fd-scale': scale, '--fd-icon': icon + 'px' }}>
         <ZoneArc n={locked || n} peek={peek} wake={wake} />
         <div className="fd-track" aria-hidden="true" />
-        <div className="fd-farmer" data-fd-farmer aria-label="farmer">🧑‍🌾</div>
+        <div className={'fd-reach' + (peek ? ' peek' : '') + (wake ? ' wake' : '')} data-fd-reach>{t('fd.reach')}</div>
+        <Farmer act={room.snap?.act} peek={peek} cd={room.snap?.cd || 0} t={t} />
+        <div className="fd-bursts" data-fd-bursts />
+        {play && (room.snap?.cd || 0) > 0 && (
+          <div className="fd-countgo" data-fd-countgo>{room.snap.cd > 2.4 ? '3' : room.snap.cd > 1.6 ? '2' : room.snap.cd > 0.8 ? '1' : t('fd.go')}</div>
+        )}
         {room.players.map((p, i) => {
           const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
           const x = 50 + 40 * Math.cos(a);
@@ -142,7 +166,9 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
               className={'fd-animal' + (p.you ? ' me' : '') + (p.online ? '' : ' off')}
               style={play ? undefined : { left: x + '%', top: y + '%' }} data-fd-animal={p.animal} data-fd-seat={p.seat}
               data-fd-you={p.you ? '1' : undefined} data-fd-name={p.name || undefined}>
+              <span className="fd-trail" aria-hidden="true" />
               <span className="fd-emoji">{p.emoji}</span>
+              <span className="fd-warn" aria-hidden="true">!</span>
               {p.host ? <span className="fd-host" aria-hidden="true">👑</span> : null}
               {p.bot ? <span className="fd-bot" data-fd-bot role="img" aria-label={t('fd.bot')}>🤖</span> : null}
               <AnimalLabel p={p} langs={langs} n={n} onThai={onThai} />
@@ -313,6 +339,14 @@ function FarmersDinner() {
             el.style.top = (50 + 40 * Math.sin(ang)) + '%';
             el.dataset.fdPos = u.toFixed(4);
             placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat));
+            const gait = row[5] === 1 ? 'fast' : row[5] === 2 ? 'slow' : 'cruise';
+            if (el.dataset.fdGait !== gait) el.dataset.fdGait = gait;
+            const zone = B.snap.zone || 0.5;
+            const dist = Math.min(u, 1 - u);
+            const inside = dist <= zone / 2 + 0.001;
+            el.dataset.fdInzone = B.snap.peek && (!B.snap.act || B.snap.act === 'run') && inside ? '1' : '0';
+            if (B.snap.act === 'throw' && (B.snap.pending || []).includes(seat)) el.classList.add('pulled');
+            else el.classList.remove('pulled');
             if (bumps.current[seat] !== undefined && row[3] > bumps.current[seat]) {
               el.classList.remove('bump');
               void el.offsetWidth;
@@ -323,6 +357,33 @@ function FarmersDinner() {
           if (me && me.seat === seat) setStamina((old) => (old === row[2] ? old : row[2]));
         }
         setAlert((old) => (old === B.snap.alert ? old : B.snap.alert));
+        const hits = B.snap.hits || [];
+        const last = hits.length ? hits[hits.length - 1][0] : 0;
+        if (last && last !== bumps.current.hit) {
+          const fresh = hits.filter((h) => h[0] > (bumps.current.hit || 0));
+          bumps.current.hit = last;
+          const layer = document.querySelector('[data-fd-bursts]');
+          const mine = current.players.find((p) => p.you);
+          let involved = false;
+          for (const h of fresh) {
+            if (layer) {
+              const ang = -Math.PI / 2 + h[3] * Math.PI * 2;
+              const star = document.createElement('span');
+              star.className = 'fd-burst';
+              star.textContent = '💥';
+              star.style.left = (50 + 40 * Math.cos(ang)) + '%';
+              star.style.top = (50 + 40 * Math.sin(ang)) + '%';
+              layer.appendChild(star);
+              setTimeout(() => star.remove(), 520);
+            }
+            if (mine && (h[1] === mine.seat || h[2] === mine.seat)) involved = true;
+          }
+          if (involved) {
+            const stage = document.querySelector('[data-fd]');
+            if (stage) { stage.classList.remove('fd-hitshake'); void stage.offsetWidth; stage.classList.add('fd-hitshake'); }
+            try { navigator.vibrate?.(35); } catch {}
+          }
+        }
       }
       raf = requestAnimationFrame(frame);
     };
@@ -420,7 +481,7 @@ function FarmersDinner() {
                   <div className="fd-drama-sub">{t('fd.caughtList')}</div>
                 </>
               )}
-              <div className="fd-caught-names">
+              <div className="fd-caught-names" data-fd-caught-names>
                 {caughtPlayers.map((p) => (
                   <span key={p.seat} className="fd-caught-one" data-fd-caught-animal={p.animal}>
                     <span>{p.emoji}</span>
@@ -440,7 +501,7 @@ function FarmersDinner() {
             </div>
           );
         })()}
-        <Circle room={{ ...room, snap: snap || room.snap }} t={t} langs={langs} play={playing || room.phase === 'reveal'} nodesRef={nodesRef} onThai={setPron} peek={!!snap?.peek && room.phase === 'playing'} wake={room.phase === 'reveal'} />
+        <Circle room={{ ...room, snap: snap || room.snap }} t={t} langs={langs} play={playing || room.phase === 'reveal'} nodesRef={nodesRef} onThai={setPron} peek={!!snap?.peek && room.phase === 'playing' && (!snap?.act || snap.act === 'run')} wake={room.phase === 'reveal' || snap?.act === 'throw'} />
         {playing ? (
           <div className="fd-stamina" data-fd-stamina={stamina}>
             <span>{t('fd.stamina')}</span>

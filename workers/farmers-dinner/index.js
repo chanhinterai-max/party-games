@@ -146,6 +146,10 @@ export class DinnerRoom extends DurableObject {
       stepSim(room.sim, dt || TICK_MS / 1000);
       const woke = stepMeter(room.sim, dt || TICK_MS / 1000);
       if (woke === 'wake') {
+        await this.save(room);
+        this.broadcast(room); // phones switch to the farmer wake animation together
+      }
+      if (woke === 'reveal') {
         applyCatch(room, room.sim.result);
         await this.save(room);
         this.broadcast(room);
