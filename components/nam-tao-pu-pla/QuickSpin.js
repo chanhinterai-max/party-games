@@ -226,7 +226,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
               )}
               <span className="qs-spot-label">{twoPlayers ? t('ntp.acrossDrinks') : `${spin.dir === 'left' ? t('ntp.left') : t('ntp.right')}`}</span>
             </div>
-            <div className="qs-spot-who">🍺 {badge}</div>
+            <div className="qs-spot-who">{badgeOverride?.icon ?? "🍺"} {badge}</div>
             <div className="qs-spot-pen-row">
               {penaltyText && <span className={`ntp-pen-stamp tone-${fire ? 'fire' : 'sip'} qs-badge-pen`} data-spot-penalty>{stampText || penaltyText}</span>}
               <ThaiPronounceButton text={`${badgeThai}${penaltyText ? ` · ${penThai || ''}` : ''}`} />

@@ -119,7 +119,7 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
         </div>
         <div className="section" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           <button className="btn btn-primary" data-act="quick-again" disabled={busy} onClick={onAgain}>🍸 {t('tod.quickAgain')}</button>
-          <button className="btn" data-act="quick-setup" onClick={onExit}>⚡ {t('ntp.quickStart')}</button>
+          <button className="btn btn-ghost" data-act="quick-setup" onClick={onExit}>⚡ {t('ntp.quickStart')}</button>
         </div>
       </div>
     );
@@ -131,6 +131,7 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
   const badge = spin ? {
     text: n <= 2 ? t('tod.acrossNext') : t('tod.seatNext', { n: nextSeat + 1 }),
     thai: n <= 2 ? tCore('tod.acrossNext', ['th']) : tCore('tod.seatNext', ['th'], { n: nextSeat + 1 }),
+    icon: '👉',
   } : null;
 
   return (

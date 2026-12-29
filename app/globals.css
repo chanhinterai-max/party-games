@@ -1663,3 +1663,6 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .tq-spin .qs-ring { width: min(220px, 28dvh); }
 .tq-done { margin: auto; text-align: center; }
 .tq-seats { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; font-size: 0.8rem; }
+.tq-stage .turn .who { font-size: clamp(1.5rem, 7.2vw, 2.4rem); }
+.tq-stage .turn .who .ptag { white-space: normal; }
+.qr-actions .btn-ghost { background: #0b0614dd; border: 2px solid #fbbf24; color: #fff; }

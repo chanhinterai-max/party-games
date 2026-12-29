@@ -252,7 +252,7 @@ export default function AnimalRace() {
           <button type="button" className="btn btn-primary" data-act={last ? 'quick-again' : 'next-race'} disabled={busy} onClick={next}>
             {last ? `🔁 ${t('race.quickAgain')}` : isFinal(cur + 1) ? t('race.finalGo') : t('race.heatGo', { n: cur + 2 })}
           </button>
-          {last && <button type="button" className="btn" data-act="quick-setup" onClick={() => { setGame(null); setPlan(null); setQuickRes(null); setPhase('setup'); }}>🏁 {t('race.players')}</button>}
+          {last && <button type="button" className="btn btn-ghost" data-act="quick-setup" onClick={() => { setGame(null); setPlan(null); setQuickRes(null); setPhase('setup'); }}>🏁 {t('race.players')}</button>}
         </>
       ) : null;
       return <RaceBoard key={`qrace-${planId}-${cur}`} slot={slotOf(cur)} racers={racersOf(names)} label={labelOf(cur)} onDone={onDone} mode={mode} tune={game.tune} pair={null}
