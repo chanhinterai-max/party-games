@@ -6,6 +6,8 @@ import { applyTunables } from '@/lib/race/tunables';
 import { trackPoint } from '@/lib/race/geometry';
 import { createRace, step, tap, rank, isMoving, weatherAt, babyPos } from '@/lib/race/engine';
 import { requestLayout, boardSize, syncViewport } from '@/lib/race/layoutClient';
+import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
+import { t as tCore } from '@/lib/i18n/index.js';
 
 // ANIMAL RACE BOARD — ONE canvas for everything that moves (racers, hunters + spotlights, lasers, tracers, health
 // bars, babies, trees, hearts, rain, night, lightning) on top of a static background canvas drawn once. One
@@ -65,7 +67,7 @@ function arrange(racers, lay, pair) {
   return { list: out, crossed: true };
 }
 
-export default function RaceBoard({ racers: given, label, onDone, mode = 'normal', rng, slot = 'x', tune, pair = null }) {
+export default function RaceBoard({ racers: given, label, onDone, mode = 'normal', rng, slot = 'x', tune, pair = null, quickResult = null, quickActions = null, quickFinal = false }) {
   const { t } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
@@ -359,7 +361,7 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
       }
       if (race.phase === 'done' && !finishedAt) {
         finishedAt = nowAbs; const win = race.lanes[race.winner];
-        flashRef.current.textContent = `🏊 ${win.name}!`; flashRef.current.dataset.show = '1';
+        flashRef.current.textContent = `🏊 ${racers.find((r) => r.name === win.name)?.label || win.name}!`; flashRef.current.dataset.show = '1';
       }
       if (finishedAt && !done && nowAbs - finishedAt > 1400) { done = true; cancelAnimationFrame(raf); onDone(rank(race), race); }
     };
@@ -368,7 +370,7 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
   }, [lay, stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="race-board" ref={boardRef} data-race-board data-crossed={crossed ? '1' : '0'} data-stage={stage} data-mode={mode}>
+    <div className="race-board" ref={boardRef} data-race-board data-crossed={crossed ? '1' : '0'} data-stage={quickResult ? 'quick-result' : stage} data-mode={mode}>
      <div className="race-stage" ref={mapRef} style={lay ? { width: lay.w, height: lay.h } : { width: '100%', height: '100%' }}>
       <canvas className="race-canvas" ref={bgRef} aria-hidden="true" />
       <canvas className="race-canvas" ref={fgRef} aria-hidden="true" />
@@ -384,7 +386,7 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
             return (
               <button key={`b-${i}`} type="button" className={`race-btn role-${r.role}`} data-tap={i} data-hit="0" ref={(el) => { btnRefs.current[i] = el; }}
                 style={{ left: g.btn.x, top: g.btn.y, width: lay.bR ? lay.bR * 2 : RACE.buttonSize, height: lay.bR ? lay.bR * 2 : RACE.buttonSize, transform: `translate(-50%,-50%) rotate(${g.rot}deg)` }}>
-                <span className="e">{r.role === 'human' ? '🧍' : r.pic ? <img className="face-pic" src={r.pic} alt="" width={44} height={44} decoding="async" data-face-pic={r.name} /> : r.emoji}</span><span className="n">{r.name}{r.star ? ' ⭐' : ''}</span>
+                <span className="e">{r.role === 'human' ? '🧍' : r.pic ? <img className="face-pic" src={r.pic} alt="" width={44} height={44} decoding="async" data-face-pic={r.name} /> : r.emoji}</span><span className="n">{r.label || r.name}{r.star ? ' ⭐' : ''}</span>
               </button>
             );
           })}
@@ -402,6 +404,54 @@ export default function RaceBoard({ racers: given, label, onDone, mode = 'normal
         </>
       )}
      </div>
+     {lay && quickResult && <QuickRaceResult lay={lay} racers={racers} result={quickResult} actions={quickActions} final={quickFinal} />}
+    </div>
+  );
+}
+
+// v20.2 Quick Start: the result stays ON the racing screen. A flashing WIN stamp sits on the winner's corner
+// button, a flashing LOSE stamp + the drink call on each last-place corner; the next-step buttons sit in the middle.
+function QuickRaceResult({ lay, racers, result, actions, final }) {
+  const { t } = useI18n();
+  const bR = lay.bR || 54;
+  const seatTh = (name) => { const m = /^S(\d+)$/.exec(name); return m ? tCore('ntp.seatN', ['th'], { n: m[1] }) : name; };
+  const labelOf = (name) => {
+    const r = racers.find((x) => x.name === name);
+    return `${r?.label || name} ${r ? (r.role === 'human' ? '🧍' : r.emoji) : ''}`.trim();
+  };
+  const thaiOf = (name) => {
+    const r = racers.find((x) => x.name === name);
+    return `${seatTh(name)} ${r ? (r.role === 'human' ? '🧍' : r.emoji) : ''}`.trim();
+  };
+  const stamp = (name, kind) => {
+    const i = racers.findIndex((r) => r.name === name);
+    if (i < 0 || !lay.lanes[i]) return null;
+    const b = lay.lanes[i].btn;
+    const left = b.x < lay.w / 2, top = b.y < lay.h / 2;
+    const style = {
+      [left ? 'left' : 'right']: Math.max(4, (left ? b.x : lay.w - b.x) - bR * 0.55),
+      [top ? 'top' : 'bottom']: Math.max(4, (top ? b.y : lay.h - b.y) + bR * 0.8),
+      alignItems: left ? 'flex-start' : 'flex-end',
+    };
+    const lose = kind === 'lose';
+    return (
+      <div key={`${kind}-${name}`} className={`qr-corner ${lose ? 'lose' : 'win'}`} style={style} data-qr={kind} data-qr-name={name}>
+        <div className={`qr-stamp ${lose ? 'lose' : 'win'}`}>{lose ? t('race.loseStamp') : `🏆 ${t('race.winStamp')}`}</div>
+        <div className="qr-who">{labelOf(name)}</div>
+        {lose ? (
+          <div className="ntp-pen-stamp tone-fire qr-drink" data-qr-drink>
+            <span>🍺 {t('race.drink')}</span>
+            <ThaiPronounceButton text={`${thaiOf(name)} ${tCore('race.loseStamp', ['th'])} ${tCore('race.drink', ['th'])}`} />
+          </div>
+        ) : <ThaiPronounceButton text={`${thaiOf(name)} ${tCore('race.winStamp', ['th'])}`} />}
+      </div>
+    );
+  };
+  return (
+    <div className="qr-layer" data-quick-race-result={final ? 'final' : 'heat'}>
+      {stamp(result.winner, 'win')}
+      {result.drinkers.map((n) => stamp(n, 'lose'))}
+      <div className="qr-actions" style={{ left: lay.goal.x, top: lay.goal.y }} data-qr-actions>{actions}</div>
     </div>
   );
 }

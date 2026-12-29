@@ -133,7 +133,7 @@ export function SeatRing({ n, rollerSeat, dir, count, hop, winnerSeat, stage, yo
   );
 }
 
-export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null, penThai = null, bottomsUp = false, stampText = null }) {
+export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev = [], onDone, penaltyText = null, penThai = null, bottomsUp = false, stampText = null, badgeOverride = null, progressText = null, nextLabel = null }) {
   const { t } = useI18n();
   const [stage, setStage] = useState('cruise');
   const [hop, setHop] = useState(0);
@@ -176,13 +176,13 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
   const countSlices = Array.from({ length: Math.max(1, n - 1) }, (_, i) => ({ label: String(i + 1), color: ['#7c3aed', '#0891b2', '#ea580c', '#16a34a', '#ca8a04'][i % 5] }));
   const locked = stage === 'locked' || stage === 'hops' || stage === 'done';
   const dirText = spin.dir === 'left' ? `← ${t('ntp.left')}` : `${t('ntp.right')} →`;
-  const badge = twoPlayers
+  const badge = badgeOverride ? badgeOverride.text : twoPlayers
     ? t('ntp.acrossDrinks')
     : spin.count === 1
       ? t(spin.dir === 'left' ? 'ntp.seatLeftDrinks' : 'ntp.seatRightDrinks')
       : t(spin.dir === 'left' ? 'ntp.seatsLeftDrinks' : 'ntp.seatsRightDrinks', { n: spin.count });
   const TH = ['th'];
-  const badgeThai = twoPlayers
+  const badgeThai = badgeOverride ? badgeOverride.thai : twoPlayers
     ? tCore('ntp.acrossDrinks', TH)
     : spin.count === 1
       ? tCore(spin.dir === 'left' ? 'ntp.seatLeftDrinks' : 'ntp.seatRightDrinks', TH)
@@ -190,7 +190,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
 
   return (
     <div className="qs-wrap" data-qs-spin data-stage={stage} data-dir={locked ? spin.dir : ''} data-count={locked ? spin.count : ''} data-seat={stage === 'done' ? spin.seat : ''} data-spin-no={spinNo} data-spin-total={spinTotal}>
-      <div className="ntp-wheel-progress" data-spin-progress>🎡 <span data-spin-penalty>{t('ntp.spinOf', { i: spinNo, n: spinTotal })}{penaltyText ? ` · ${penaltyText}` : ''}</span></div>
+      <div className="ntp-wheel-progress" data-spin-progress>🎡 <span data-spin-penalty>{progressText || t('ntp.spinOf', { i: spinNo, n: spinTotal })}{penaltyText ? ` · ${penaltyText}` : ''}</span></div>
       {prev.length > 0 && (
         <p className="ntp-wheel-prev" data-prev-winners>
           {prev.map((w, i) => <span key={i}>🍺 {w.dir === 'left' ? '←' : '→'}{w.count}</span>)}
@@ -233,7 +233,7 @@ export default function QuickSpin({ n, rollerSeat, spin, spinNo, spinTotal, prev
             </div>
           </div>
           <button type="button" className="btn btn-primary qs-next-big" data-act="qs-next" onClick={onDone}>
-            {spinNo < spinTotal ? `${t('ntp.nextSpin')} →` : `${t('ntp.nextRoller')} →`}
+            {nextLabel || (spinNo < spinTotal ? `${t('ntp.nextSpin')} →` : `${t('ntp.nextRoller')} →`)}
           </button>
         </>
         );

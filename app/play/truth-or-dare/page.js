@@ -31,6 +31,8 @@ import { tk, t as tCore } from '@/lib/i18n/index.js';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { renderCardText, phraseOf } from '@/lib/i18n/content.js';
 import { STORE_PLAYERS, MIN, MAX, blank, load, save, loadPlayers } from '@/components/party/store';
+import { createQuickGame } from '@/lib/truth-or-dare/quick';
+const QuickTod = dynamic(() => import('@/components/truth-or-dare/QuickTod'), { ssr: false });
 
 const STORE_LEVEL = 'partygames.tod.level';
 const STORE_ROOM = 'partygames.tod.room';
@@ -59,6 +61,11 @@ export default function TruthOrDare() {
   useEffect(() => { setPics(room?.pics); }, [room?.pics]); // v14: host's picture instead of their animal emoji
   const toastTimer = useRef();
   const [petMs, setPetMs] = useState(20000);
+  // v20.2 Quick Start (player count only, seats instead of names, nothing stored on the server)
+  const [setupMode, setSetupMode] = useState('named');
+  const [quickCount, setQuickCount] = useState(4);
+  const [quickGame, setQuickGame] = useState(null);
+  const [quickKey, setQuickKey] = useState(0);
   const petted = useRef({}); // id -> pet start (performance.now())
   const onPetted = useCallback((map) => { petted.current = map; }, []);
 
@@ -86,6 +93,23 @@ export default function TruthOrDare() {
     setToast(msg);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(''), 2600);
+  }
+
+  async function startQuick() {
+    setError('');
+    fs.enterFs();
+    setBusy(true);
+    try {
+      const pack = await api('/api/truth-or-dare/quick', { method: 'POST', body: { count: quickCount, level } });
+      save(STORE_LEVEL, level);
+      setQuickGame(createQuickGame(pack));
+      setQuickKey((k) => k + 1);
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setError(err(e.message));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function start() {
@@ -185,7 +209,16 @@ export default function TruthOrDare() {
   }, [shownCard, reduced]);
   const animals = <RunningAnimals key={room?.code || 'setup'} animals={roomAnimals} onPettedChange={onPetted} petMs={petMs} />;
 
+  if (!room && quickGame) {
+    return (
+      <QuickTod key={quickKey} initial={quickGame} petMs={petMs} busy={busy}
+        onAgain={startQuick}
+        onExit={() => { setQuickGame(null); setSetupMode('quick'); }} />
+    );
+  }
+
   if (!room) {
+    const quick = setupMode === 'quick' && !host;
     const lvl = LEVELS.find((l) => l.id === level);
     return (
       <>
@@ -196,13 +229,31 @@ export default function TruthOrDare() {
           <span style={{ width: 44 }} />
         </div>
         {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostTod')}</p>}
-        <div className="section">
+        {!host && (
+          <div className="ntp-mode-tabs" role="tablist" data-tod-setup-mode={setupMode}>
+            <button type="button" role="tab" className={`mode-btn ${quick ? 'on' : ''}`} aria-selected={quick} data-mode="quick" onClick={() => { setSetupMode('quick'); setError(''); }}>⚡ {t('ntp.quickStart')}</button>
+            <button type="button" role="tab" className={`mode-btn ${!quick ? 'on' : ''}`} aria-selected={!quick} data-mode="named" onClick={() => setSetupMode('named')}>👥 {t('ntp.namedPlayers')}</button>
+          </div>
+        )}
+        {quick && (
+          <div className="section">
+            <div className="label">{t('ntp.playersCount')}: <b data-count-val>{quickCount}</b></div>
+            <div className="ntp-count-row">
+              <button type="button" className="mode-btn" data-act="count-minus" aria-label="-1" onClick={() => setQuickCount((c) => Math.max(MIN, c - 1))}>−</button>
+              <input type="range" className="hunter-slider ntp-count-slider" data-act="count-slider" min={MIN} max={MAX} step={1} value={quickCount}
+                aria-label={t('ntp.playersCount')} onChange={(e) => setQuickCount(Number(e.target.value))} />
+              <button type="button" className="mode-btn" data-act="count-plus" aria-label="+1" onClick={() => setQuickCount((c) => Math.min(MAX, c + 1))}>+</button>
+            </div>
+            <p className="ntp-hint" data-quick-hint>{t('tod.quickHint')}</p>
+          </div>
+        )}
+        {!quick && <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
             <div className="label" style={{ margin: 0 }}>{t('setup.whosPlaying')}</div>
             <div className="count" style={{ textAlign: 'right' }}>{players.length} / {MAX}</div>
           </div>
           <PlayerRows players={players} setPlayers={setPlayers} missing={missing} onFixed={() => { setMissing([]); setError(''); }} />
-        </div>
+        </div>}
         <div className="section">
           <div className="label">{t('level.label')}</div>
           <div className="levels">
@@ -216,7 +267,7 @@ export default function TruthOrDare() {
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
-          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>{busy ? t('setup.starting') : t('setup.start')}</button>
+          <button className="btn btn-primary" data-act="start" disabled={busy} onClick={quick ? startQuick : start}>{busy ? t('setup.starting') : t('setup.start')}</button>
         </div>
         <aside className="note">{t('setup.todNote')}</aside>
       </>
