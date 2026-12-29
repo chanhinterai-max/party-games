@@ -170,7 +170,7 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
             ) : (
               <>
                 <div className="pass">{card ? t('tod.yourCard') : t('tod.passTo')}</div>
-                <div className="who"><SeatTag id={current} animals={g.animals} langs={langs} />{card ? '' : normalizeLangs(langs).map((l) => <span key={l} className="tq-turn-word">{tCore('tod.turn', [l])}</span>).reduce((acc, el, i) => i ? [...acc, ' / ', el] : [el], [])}</div>
+                <div className="who"><SeatTag id={current} animals={g.animals} langs={langs} />{card ? '' : <span className="tq-turn-word">{normalizeLangs(langs).map((l) => tCore('tod.turn', [l]).trim()).filter((x, i, a) => a.indexOf(x) === i).join(' / ')}</span>}</div>
               </>
             )}
           </div>
