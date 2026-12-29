@@ -68,6 +68,7 @@ export default function HunterBabiesPage() {
   const [results, setResults] = useState(null);
   const [phase, setPhase] = useState('setup'); // setup | play | results
   const [roundKey, setRoundKey] = useState(0);
+  const [setupMode, setSetupMode] = useState('named'); // v20.2 quick = player count only, seats
 
   const fs = useFullscreenPlay(phase === 'play');
   useOwnPlayer(host, setPlayers);
@@ -148,10 +149,34 @@ export default function HunterBabiesPage() {
     }
   }
 
+  async function startQuick() {
+    setError('');
+    fs.enterFs();
+    setBusy(true);
+    try {
+      const seats = Array.from({ length: count }, (_, i) => ({
+        name: tCore('ntp.seatN', [langs[0]], { n: i + 1 }),
+        gender: i % 2 === 0 ? 'female' : 'male',
+        animalId: HUNTER_ANIMALS[i % HUNTER_ANIMALS.length].id,
+      }));
+      const d = await api('/api/hunter-babies/start', { method: 'POST', body: { players: seats, durationSec } });
+      end.clear(); end.reset();
+      setGame({ ...d, quick: true, star: null });
+      setResults(null);
+      setRoundKey((k) => k + 1);
+      setPhase('play');
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setError(err(e.message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const handleFinish = useCallback((res) => {
     setResults(res);
     setPhase('results');
-    if (game && res?.order?.length) {
+    if (game && !game.quick && res?.order?.length) {
       end.finish({ order: res.order, room: game.room, ticket: game.ticket, players: game.players });
     }
     window.scrollTo(0, 0);
@@ -170,7 +195,7 @@ export default function HunterBabiesPage() {
           results={results}
           end={end}
           busy={busy}
-          onAgain={start}
+          onAgain={game.quick ? startQuick : start}
           onPlayers={() => { setGame(null); setResults(null); setPhase('setup'); }}
         />
       </>
@@ -181,6 +206,13 @@ export default function HunterBabiesPage() {
     <>
       <Top fs={fs} />
       {host && <p className="host-note" data-host-note>🎛️ {t('setup.hostHunter')}</p>}
+      {!host && (
+        <div className="ntp-mode-tabs" role="tablist" data-hunter-setup-mode={setupMode}>
+          <button type="button" role="tab" className={`mode-btn ${setupMode === 'quick' ? 'on' : ''}`} aria-selected={setupMode === 'quick'} data-mode="quick" onClick={() => { setSetupMode('quick'); setError(''); }}>⚡ {t('ntp.quickStart')}</button>
+          <button type="button" role="tab" className={`mode-btn ${setupMode !== 'quick' ? 'on' : ''}`} aria-selected={setupMode !== 'quick'} data-mode="named" onClick={() => setSetupMode('named')}>👥 {t('ntp.namedPlayers')}</button>
+        </div>
+      )}
+      {setupMode === 'quick' && !host && <p className="ntp-hint" data-quick-hint>{t('hunter.quickHint')}</p>}
 
       <div className="section">
         <div className="label">{t('hunter.playersCount')}</div>
@@ -223,7 +255,7 @@ export default function HunterBabiesPage() {
         </div>
       </div>
 
-      <div className="section">
+      {(setupMode !== 'quick' || host) && <div className="section">
         <div className="label">{t('setup.whosPlaying')}</div>
         <div className="hunter-player-list">
           {players.slice(0, count).map((p, i) => {
@@ -274,12 +306,12 @@ export default function HunterBabiesPage() {
             );
           })}
         </div>
-      </div>
+      </div>}
 
       {error && <div className="error" role="alert">{error}</div>}
 
       <div className="section">
-        <button className="btn btn-primary" data-act="start" disabled={busy} onClick={start}>
+        <button className="btn btn-primary" data-act="start" disabled={busy} onClick={setupMode === 'quick' && !host ? startQuick : start}>
           {busy ? t('setup.starting') : t('hunter.start', { time: formatTime(durationSec) })}
         </button>
       </div>

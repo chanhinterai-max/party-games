@@ -1666,3 +1666,38 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .tq-stage .turn .who { font-size: clamp(1.5rem, 7.2vw, 2.4rem); }
 .tq-stage .turn .who .ptag { white-space: normal; }
 .qr-actions .btn-ghost { background: #0b0614dd; border: 2px solid #fbbf24; color: #fff; }
+
+/* ---- v20.2 Quick Start: Dragon Gate pass-the-phone sip pot ---- */
+.qg-stage { position: fixed; inset: 0; z-index: 5; height: 100dvh; max-height: 100dvh; width: 100%; overflow: hidden; overscroll-behavior: none;
+  display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; background: var(--bg, #0b0614);
+  padding: max(env(safe-area-inset-top, 0px), 8px) max(10px, env(safe-area-inset-right, 0px)) max(env(safe-area-inset-bottom, 0px), 8px) max(10px, env(safe-area-inset-left, 0px)); }
+.qg-stage .topbar { flex: 0 0 auto; margin-top: 0 !important; }
+.qg-pot { flex: 0 0 auto; position: relative; border-radius: 20px; padding: 6px 14px 10px; text-align: center;
+  background: linear-gradient(135deg, #78350f, #9d174d 55%, #581c87); border: 3px solid #fde047; overflow: hidden; }
+.qg-pot-label { font-weight: 900; color: #fde68a; font-size: 0.95rem; }
+.qg-pot-row { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.qg-pot-num { font-size: clamp(2.6rem, 13vw, 4rem); font-weight: 900; line-height: 1; color: #fff7d6; text-shadow: 0 0 18px #f59e0b, 0 4px 0 rgba(0,0,0,.35); }
+.qg-pot-unit { font-weight: 900; color: #fde68a; font-size: 1.1rem; }
+.qg-pot-bar { margin-top: 6px; height: 12px; border-radius: 999px; background: rgba(0,0,0,.35); overflow: hidden; }
+.qg-pot-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fde047, #f97316, #ef4444); transition: width .5s ease; }
+.qg-pot.pulse { animation: qgPotPulse 0.55s ease-in-out 3; }
+@keyframes qgPotPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 rgba(253,224,71,0); } 50% { transform: scale(1.05); box-shadow: 0 0 34px #fde047; } }
+.qg-cards { flex: 0 0 auto; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.qg-third.is-win .dg-card { box-shadow: 0 0 26px #34d399; }
+.qg-third.is-out .dg-card, .qg-third.is-post .dg-card { box-shadow: 0 0 26px #ef4444; }
+.qg-bet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+.qg-bet-label { text-align: center; font-weight: 800; color: #fde68a; }
+.qg-bet-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.qg-bet-row .mode-btn { flex: 0 0 54px; min-height: 48px; font-size: 1.5rem; }
+.qg-bet-row .qg-bet-pot { flex: 0 1 auto; font-size: 0.95rem; padding: 0 12px; }
+.qg-bet-num { font-size: 2.4rem; font-weight: 900; min-width: 48px; text-align: center; }
+.qg-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.qg-shoot { min-height: 60px; font-size: 1.3rem; }
+.qg-result { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; text-align: center; }
+.qg-stamp { font-size: clamp(1.6rem, 8vw, 2.4rem); padding: 10px 18px; }
+.qr-stamp.post, .qr-stamp.out { color: #fff; background: radial-gradient(circle at 35% 30%, #fb7185, #dc2626 55%, #7f1d1d); text-shadow: 0 3px 0 rgba(0,0,0,.35); animation: ntpPop 0.55s cubic-bezier(.2,1.6,.4,1) both, qrFlashLose 0.6s ease-in-out 0.6s infinite alternate; }
+.qr-stamp.pass { color: #1a0b2e; background: linear-gradient(135deg, #e0e7ff, #a5b4fc); }
+.qg-line { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 900; font-size: clamp(1.05rem, 4.8vw, 1.35rem); }
+.qg-pot-change { font-weight: 800; color: #fde68a; }
+.qg-next { min-height: 62px; font-size: 1.3rem; }
+@media (prefers-reduced-motion: reduce) { .qg-pot.pulse, .qr-stamp.post, .qr-stamp.out { animation: none !important; } }

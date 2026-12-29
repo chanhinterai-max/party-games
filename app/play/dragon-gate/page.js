@@ -29,6 +29,7 @@ import LuckWheel from '@/components/dragon-gate/LuckWheel';
 import Drama from '@/components/dragon-gate/Drama';
 import SpinWheel from '@/components/party/SpinWheel';
 
+const QuickGate = dynamic(() => import('@/components/dragon-gate/QuickGate'), { ssr: false });
 const Confetti = dynamic(() => import('@/components/play/Confetti'), { ssr: false });
 
 function Top({ right, fs }) {
@@ -61,6 +62,8 @@ export default function DragonGate() {
   const [luckSpin, setLuckSpin] = useState(null); // { slices, winner, kind } while the wheel animates
   const [host, setHost] = useState(false);
   const [animalDone, setAnimalDone] = useState(false);
+  const [setupMode, setSetupMode] = useState('named'); // v20.2 quick = pass the phone, sip pot
+  const [quickOn, setQuickOn] = useState(false);
   useOwnPlayer(host, setPlayers);
   const end = useEndWheel('dragon-gate');
 
@@ -143,10 +146,30 @@ export default function DragonGate() {
     setLuckSpin(null);
   }
 
+  if (quickOn) {
+    return <QuickGate onExit={() => { setQuickOn(false); setSetupMode('quick'); }} />;
+  }
+
   if (!game) {
+    const quick = setupMode === 'quick' && !host;
     return (
       <>
         <Top fs={fs} />
+        {!host && (
+          <div className="ntp-mode-tabs" role="tablist" data-gate-setup-mode={setupMode}>
+            <button type="button" role="tab" className={`mode-btn ${quick ? 'on' : ''}`} aria-selected={quick} data-mode="quick" onClick={() => { setSetupMode('quick'); setError(''); }}>⚡ {t('ntp.quickStart')}</button>
+            <button type="button" role="tab" className={`mode-btn ${!quick ? 'on' : ''}`} aria-selected={!quick} data-mode="named" onClick={() => setSetupMode('named')}>👥 {t('ntp.namedPlayers')}</button>
+          </div>
+        )}
+        {quick && (
+          <>
+            <p className="ntp-hint" data-quick-hint>{t('gate.qHint')}</p>
+            <div className="section">
+              <button className="btn btn-primary" data-act="quick-start" onClick={() => { fs.enterFs(); setQuickOn(true); }}>🃏 {t('ntp.quickStart')}</button>
+            </div>
+          </>
+        )}
+        {!quick && <>
         <div className="section">
           <div className="row" style={{ alignItems: 'center' }}>
             <div className="label" style={{ margin: 0 }}>{t('setup.whosShooting')}</div>
@@ -196,6 +219,7 @@ export default function DragonGate() {
         <div className="section">
           <button className="btn btn-primary" data-act="start" disabled={busy} onClick={() => start()}>{busy ? t('gate.dealing') : t('gate.openGate')}</button>
         </div>
+        </>}
       </>
     );
   }
