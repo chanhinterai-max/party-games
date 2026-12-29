@@ -788,6 +788,16 @@ flowchart LR
   A bump no longer pushes the animal ahead forward. The rear animal is pushed back so they do not overlap, and each bump adds 1.2% to the shared alert meter (same pair at most once per second), with a "+" pop on the meter.
   Snapshots also carry bumps (alert-bump counter) and belt (laps per second).
 
+
+- Stage 8: speeds are back to stage 6 (cruise BASE_SPEED 0.30 track units/s for every player count, Faster 2.8x, Slower 0.25x).
+  The conveyor belt stays, everyone keeps moving forward, and Slower still drains stamina at half of Faster's rate.
+  The alert meter no longer depends on player count and bumps add nothing to it. At cruise the farmer wakes about 55s (earliest, 90%) to 61s (latest, 100%) after GO; constant sprint wakes at about 43-48s.
+  Bumps are calmer: the rear animal bounces back modestly, the animal ahead gets no boost, and the same pair registers a visible bump at most once per 2.5s.
+  Performance: simulation and snapshots run at 10 Hz (was 12 Hz), snapshots drop the timestamp and round positions to 3 decimals.
+  The phone moves animals with transform inside requestAnimationFrame and re-renders React only when the visible phase changes.
+  At most 2 collision bursts are on screen, each pair at most once per 0.9s; shake and vibration only for your own animal, at most once per 0.6s.
+  Crowded rings (10+) alternate name labels outward and inward so neighbours do not overlap.
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/farmers-dinner"]

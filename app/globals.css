@@ -2209,3 +2209,7 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-belt-stripes { fill: none; stroke: #facc15; stroke-width: 4.2; stroke-dasharray: 1.6 3.4; animation: fdBeltDash var(--fd-belt-dur, 11s) linear infinite; }
 .fd-belt-rail { fill: none; stroke: #9ca3af; stroke-width: 0.7; opacity: .8; }
 @keyframes fdBeltDash { to { stroke-dashoffset: -251.33; } }
+
+/* Stage 8: animals move with transform; no layout transition on left/top. */
+.fd-animal { transition: none; will-change: transform; }
+.fd-animal.pulled { transition: transform .8s; }

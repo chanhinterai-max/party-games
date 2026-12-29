@@ -144,13 +144,16 @@ function placeLabel(el, u, count, index) {
   const label = el.querySelector('.fd-label');
   if (!label) return;
   const a = -Math.PI / 2 + u * Math.PI * 2;
-  const dense = count >= 10;
-  const vx = Math.cos(a) * (dense ? -1 : 1);
-  const vy = Math.sin(a) * (dense ? -1 : 1);
-  const w = label.offsetWidth, h = label.offsetHeight;
-  const icon = el.offsetWidth;
+  // Stage 8: crowded rings alternate labels outward and inward so neighbours never share a side.
+  const alternate = count >= 10;
+  const outward = !alternate || index % 2 === 0;
+  const vx = Math.cos(a) * (outward ? 1 : -1);
+  const vy = Math.sin(a) * (outward ? 1 : -1);
+  let w = Number(label.dataset.w), h = Number(label.dataset.h);
+  if (!w || !h) { w = label.offsetWidth; h = label.offsetHeight; label.dataset.w = w; label.dataset.h = h; }
+  const icon = el.offsetWidth || 40;
   let d = icon / 2 + 3 + Math.abs(vx) * w / 2 + Math.abs(vy) * h / 2;
-  if (count >= 13 && index % 2 === 1) d += h * 0.85;
+  if (alternate && !outward && count >= 13) d += 2;
   label.style.transform = 'translate(-50%, -50%) translate(' + (vx * d).toFixed(1) + 'px, ' + (vy * d).toFixed(1) + 'px)';
 }
 
@@ -275,6 +278,8 @@ function FarmersDinner() {
   const wantJoin = useRef(null);
   const closedByUs = useRef(false);
   const snaps = useRef([]);
+  const snapSig = useRef('');
+  const ringPx = useRef({ w: 0, el: null });
   const nodesRef = useRef({});
   const bumps = useRef({});
   const held = useRef(null);
@@ -335,7 +340,9 @@ function FarmersDinner() {
           if (m.room?.snap) { pushSnap(m.room.snap); setSnap(m.room.snap); }
         } else if (m.type === 'snap') {
           pushSnap(m);
-          setSnap(m);
+          // Positions are drawn by the animation loop; only re-render React when the visible phase changes.
+          const sig = (x) => x ? [x.act, x.cd > 2.4 ? 3 : x.cd > 1.6 ? 2 : x.cd > 0.8 ? 1 : x.cd > 0 ? 0.5 : 0, x.peek, x.result ? 1 : 0, (x.pending || []).join(','), x.n, x.zone].join('|') : '';
+          if (sig(m) !== snapSig.current) { snapSig.current = sig(m); setSnap(m); }
         } else if (m.type === 'error') setError(m.error);
         else if (m.type === 'left') { setLeft(true); }
         else if (m.type === 'closed') { setRoom(null); setInfo({ error: 'not_found' }); closedByUs.current = true; }
@@ -422,8 +429,11 @@ function FarmersDinner() {
           const ang = -Math.PI / 2 + u * Math.PI * 2;
           const el = nodesRef.current[seat];
           if (el) {
-            el.style.left = (50 + 40 * Math.cos(ang)) + '%';
-            el.style.top = (50 + 40 * Math.sin(ang)) + '%';
+            // Move with transform (compositor-friendly) instead of left/top layout.
+            if (!ringPx.current.w || ringPx.current.el !== el.parentElement) { ringPx.current.w = el.parentElement ? el.parentElement.clientWidth : 0; ringPx.current.el = el.parentElement; }
+            const R = (ringPx.current.w || 0) * 0.4;
+            if (el.style.left !== '50%') { el.style.left = '50%'; el.style.top = '50%'; }
+            el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)';
             el.dataset.fdPos = u.toFixed(4);
             placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat));
             const gait = row[5] === 1 ? 'fast' : row[5] === 2 ? 'slow' : 'cruise';
@@ -448,13 +458,17 @@ function FarmersDinner() {
         const last = hits.length ? hits[hits.length - 1][0] : 0;
         if (last && last !== bumps.current.hit) {
           const fresh = hits.filter((h) => h[0] > (bumps.current.hit || 0));
-          const pop = document.querySelector('[data-fd-meter-pop]');
-          if (pop && fresh.length) { pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show'); }
           bumps.current.hit = last;
           const layer = document.querySelector('[data-fd-bursts]');
           const mine = current.players.find((p) => p.you);
           let involved = false;
+          const nowMs = performance.now();
           for (const h of fresh) {
+            const pair = h[1] + ':' + h[2];
+            const shown = bumps.current.pairAt || (bumps.current.pairAt = {});
+            if (shown[pair] && nowMs - shown[pair] < 900) continue;
+            if (layer && layer.childElementCount >= 2) continue; // at most 2 bursts on screen
+            shown[pair] = nowMs;
             if (layer) {
               const ang = -Math.PI / 2 + h[3] * Math.PI * 2;
               const star = document.createElement('span');
@@ -467,7 +481,8 @@ function FarmersDinner() {
             }
             if (mine && (h[1] === mine.seat || h[2] === mine.seat)) involved = true;
           }
-          if (involved) {
+          if (involved && nowMs - (bumps.current.shakeAt || 0) > 600) {
+            bumps.current.shakeAt = nowMs;
             const stage = document.querySelector('[data-fd]');
             if (stage) { stage.classList.remove('fd-hitshake'); void stage.offsetWidth; stage.classList.add('fd-hitshake'); }
             try { navigator.vibrate?.(35); } catch {}
@@ -550,7 +565,6 @@ function FarmersDinner() {
           <div className="fd-alert" data-fd-alert={alert}>
             <span>{t('fd.alert')}</span>
             <div className="fd-alert-bar"><i style={{ width: alert + '%' }} /></div>
-            <span className="fd-meter-pop" data-fd-meter-pop aria-hidden="true">+</span>
           </div>
         )}
         {(playing || room.phase === 'reveal') && (
