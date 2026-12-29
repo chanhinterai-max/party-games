@@ -17,7 +17,7 @@ const COLORS = {
   all: '#ff6b6b',
 };
 
-export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra, real }) {
+export default function LuckWheel({ slices, winner, kind, onDone, title, revealExtra, real, autoScroll = true, revealAside = null }) {
   const { t, sliceLabel, langs } = useI18n();
   const list = (slices || []).map((s) => {
     const label = sliceLabel(s, { real: !!real });
@@ -33,7 +33,7 @@ export default function LuckWheel({ slices, winner, kind, onDone, title, revealE
       subtitle={kind === 'star' ? <p className="count">{t('wheel.starLuckSub')}</p> : null}
       kind={kind === 'drink' ? 'drink' : kind === 'star' ? 'star' : 'luck'}
       className={`dg-luck ${kind === 'star' ? 'star' : ''} ${kind === 'drink' ? 'drink' : ''}`}
-      revealExtra={revealExtra}
+      revealExtra={revealExtra} revealAside={revealAside} autoScroll={autoScroll}
       attrs={{ 'data-luck-wheel': true, 'data-kind': kind || 'normal' }}
     >
       <ul className="wheel-legend" data-no-pct>
