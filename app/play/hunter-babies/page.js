@@ -232,7 +232,7 @@ export default function HunterBabiesPage() {
         </div>
       </div>
 
-      <div className="section">
+      {(setupMode !== 'quick' || host) && <div className="section">
         <div className="hunter-dur-head">
           <div className="label" style={{ margin: 0 }}>{t('hunter.duration')}</div>
           <span className="hunter-dur-val" data-duration-val>{formatTime(durationSec)}</span>
@@ -253,7 +253,7 @@ export default function HunterBabiesPage() {
           <span>60s</span>
           <span>2:00</span>
         </div>
-      </div>
+      </div>}
 
       {(setupMode !== 'quick' || host) && <div className="section">
         <div className="label">{t('setup.whosPlaying')}</div>

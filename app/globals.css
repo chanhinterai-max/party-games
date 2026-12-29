@@ -1701,3 +1701,5 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .qg-pot-change { font-weight: 800; color: #fde68a; }
 .qg-next { min-height: 62px; font-size: 1.3rem; }
 @media (prefers-reduced-motion: reduce) { .qg-pot.pulse, .qr-stamp.post, .qr-stamp.out { animation: none !important; } }
+.tq-stage .tq-turn-word { white-space: nowrap; }
+.tq-stage .turn .who { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 0.25em; }
