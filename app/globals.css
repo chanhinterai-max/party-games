@@ -1821,3 +1821,41 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .dg-card.dg-suited.small .dg-suit { font-size: 1.4rem; }
 .qg-guess-btn.unavailable:disabled { background: #4b4b55; border-color: #777783; color: #d1d1d6; filter: grayscale(1); opacity: .55; cursor: not-allowed; }
 .qg-no-goal { text-align: center; color: #d1d1d6; font-size: .88rem; font-weight: 700; }
+
+/* ---- Farmer's Dinner stage 1: live room lobby ---- */
+.fd-stage { position: fixed; inset: 0; z-index: 5; height: 100dvh; max-height: 100dvh; width: 100%; overflow: hidden; overscroll-behavior: none;
+  display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; background: var(--bg, #0b0614);
+  padding: max(env(safe-area-inset-top, 0px), 8px) max(10px, env(safe-area-inset-right, 0px)) max(env(safe-area-inset-bottom, 0px), 8px) max(10px, env(safe-area-inset-left, 0px)); }
+.fd-stage .topbar { flex: 0 0 auto; margin-top: 0 !important; }
+.fd-top h2 { display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 1.05rem; text-align: center; }
+.fd-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.fd-modes { display: flex; gap: 8px; width: min(360px, 100%); }
+.fd-modes .mode-btn { flex: 1; }
+.fd-note { margin: 0; color: var(--muted, #cbbfe0); font-weight: 700; text-align: center; }
+.fd-big { font-size: 1.4rem; font-weight: 900; margin: 0; }
+.fd-input { width: min(320px, 100%); font-size: 1.1rem; padding: 12px; border-radius: 12px; border: 1px solid #7a4bb8; background: #1a1030; color: inherit; text-align: center; }
+.fd-create { min-width: 220px; }
+.fd-error { color: #fca5a5; font-weight: 800; margin: 0; text-align: center; }
+.fd-lobby { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.fd-roomline { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.fd-codebox { display: flex; flex-direction: column; align-items: center; }
+.fd-code-label { color: var(--muted, #cbbfe0); font-weight: 800; font-size: .85rem; }
+.fd-code { font-size: 2.2rem; letter-spacing: .18em; font-weight: 900; color: #fde68a; line-height: 1; }
+.fd-qr { width: 104px; height: 104px; border-radius: 8px; background: #fff; }
+.fd-circle-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; container-type: size; }
+.fd-circle { position: relative; width: min(100%, 360px, 100cqh - 28px); aspect-ratio: 1; }
+.fd-track { position: absolute; inset: 8%; border-radius: 50%; border: 10px solid #3f6b2a; background: radial-gradient(circle, #2f5a24 0 55%, #274d1e 100%); box-shadow: inset 0 0 0 3px #6b9a45, 0 0 0 3px #6b9a45; }
+.fd-farmer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 3rem; line-height: 1; }
+.fd-animal { position: absolute; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #fff7e6; border: 2px solid #d6b26a; transition: left .3s, top .3s; }
+.fd-animal .fd-emoji { font-size: 1.9rem; line-height: 1; }
+.fd-animal.me { border-color: #fde047; box-shadow: 0 0 0 4px rgba(253, 224, 71, .55), 0 0 26px 8px rgba(253, 224, 71, .75); }
+.fd-animal.off { opacity: .55; }
+.fd-animal .fd-name { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: .68rem; font-weight: 800; white-space: nowrap; max-width: 72px; overflow: hidden; text-overflow: ellipsis; color: #fff; text-shadow: 0 1px 2px #000; }
+.fd-animal .fd-host { position: absolute; top: -12px; right: -6px; font-size: .9rem; }
+.fd-count { font-weight: 900; color: #fde68a; }
+.fd-starting { text-align: center; font-size: 1.6rem; font-weight: 900; color: #fde68a; }
+.fd-actions { flex: 0 0 auto; display: flex; gap: 10px; justify-content: center; }
+.fd-actions .btn { flex: 1; max-width: 220px; }
+.fd-top .icon-btn { white-space: nowrap; flex: 0 0 auto; }
+.fd-top h2 { flex: 1 1 auto; min-width: 0; font-size: .98rem; line-height: 1.15; }

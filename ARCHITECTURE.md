@@ -734,3 +734,17 @@ flowchart TD
   Admin["Admin Drink Responsibly: en + optional zh/th"] --> Setting["settings.home_blurb"]
   Setting --> Home["Home: default is translated; custom shown as typed"]
 ```
+
+
+## Farmer's Dinner (stage 1)
+
+- Page: /play/farmers-dinner (URL only, not on Home). Host picks Quick or Named and creates a room.
+  The room code and a QR (lib/qrcode.js) link to /play/farmers-dinner?room=CODE.
+- Sync: Cloudflare Worker farmers-dinner at https://farmers-dinner.party-animal-chan.workers.dev,
+  source in workers/farmers-dinner/. One SQLite-backed Durable Object per room, WebSockets accepted
+  with the hibernation API (acceptWebSocket), ping/pong auto-response.
+- Room logic (room.js): 2-12 players, random free animal, Named names up to 24 characters,
+  reconnect by per-device id (localStorage key partygames.fd.device.v1), leave, host Start -> playing.
+  A dropped socket keeps the seat. Alarm deletes room storage about 2 hours after the last activity,
+  or 1 minute after the room ends.
+- Stage 1 stops at the lobby circle; Start only changes the room to playing (Starting...).
