@@ -578,9 +578,11 @@ Luck wheel. Pairing perks do not apply.
   true for the private pile at that moment; the phone only gets the text (`hints[]` for this turn, `drink` = last spin).
   A colour hint sets private `hintColor`: a quiet reroll replacement must be the first card of that colour in the pile,
   else the reroll is skipped for that card.
-- **v16.1 ranks only:** card faces show the rank only (A, 2..10, J, Q, K) in one neutral ink colour — no suit symbols
-  or red/black anywhere in Dragon Gate. `publicCard()` sends `{ rank, value, label: rank }`; suits stay in the private
-  pile and reach the table only through a Get Drink & Hint text.
+- **v20.5 suits (replaces v16.1 ranks only):** card faces in Quick Start and Named Players show the rank and suit
+  (for example 7♠ or Q♥): hearts and diamonds red, spades and clubs black. `publicCard()` sends
+  `{ rank, value, suit, glyph, red, label }`; the deck number and the remaining pile stay private.
+- **v20.5 Quick Start dealing:** every dealt gate card stays on the table. Equal or consecutive gates disable Goal
+  and show a short note; the player can guess Miss or Post. Named Players still uses High/Low for those gates.
 
 - **v16.2 wheel GUI (all Dragon Gate wheels + the shared Party Star wheel):** slice labels no longer overlap
   (wrap, smaller type, or just outside the rim — verified for coins/real/star luck, the hint wheel, and a 2- or
@@ -590,7 +592,7 @@ Luck wheel. Pairing perks do not apply.
   `<EndWheel>` / `<StarWheel>` get the same motion and reveal without a layout rewrite.
 
 - **v16.3 deal animation + 10s cruise wheel:** posts and the third card fly in from a small shoe, flip, bounce and
-  glow (staggered when both posts appear; ranks-only faces unchanged). Every wheel starts spinning on its own as
+  glow (staggered when both posts appear; rank-only faces unchanged in that version). Every wheel starts spinning on its own as
   soon as it appears, with a 10s countdown and TAP TO STOP; the result stays until tapped.
 
 - **v16.4 unveil, Pay-or-Luck, floated odds, accelerating wheel, titles, Party Animal:**

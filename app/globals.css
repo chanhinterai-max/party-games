@@ -750,7 +750,7 @@ html.no-select img, html.no-select svg { -webkit-user-drag: none; pointer-events
   display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
 }
 .dg-card.small { width: 62px; height: 88px; }
-/* v16.1: ranks only, one neutral ink colour for every card face */
+/* Default card ink; v20.5 card faces use red or black by suit (see below). */
 .dg-card { color: #2a1a4a; }
 .dg-card .dg-rank { font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
 .dg-card .dg-corner { position: absolute; font-size: 0.72rem; font-weight: 800; line-height: 1.05; display: flex; flex-direction: column; align-items: center; }
@@ -1803,3 +1803,21 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
   .qg-stage.qg-shake, .dg-drama.qg-drama, .qg-drama-flash, .qg-drama-who { animation: none !important; }
   .qg-drama-flash { opacity: 0; }
 }
+
+/* ---- v20.5 Dragon Gate: real playing cards ---- */
+.dg-card.dg-suited { background: #fffdf7; border-color: #e2dccf; box-sizing: border-box; }
+.dg-card.dg-red { color: #d71920; }
+.dg-card.dg-black { color: #17171a; }
+.dg-card.dg-suited .dg-card-face { background: #fffdf7; }
+.dg-card.dg-suited .dg-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; font-family: Georgia, 'Times New Roman', serif; }
+.dg-card.dg-suited .dg-rank { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; }
+.dg-card .dg-suit { font-size: 2rem; line-height: 1; }
+.dg-card .dg-suit.face-suit { font-size: 1.6rem; }
+.dg-card .dg-corner i { font-style: normal; font-size: .85em; line-height: 1; }
+.dg-card.dg-suited .dg-corner { font-family: Georgia, 'Times New Roman', serif; font-size: .75rem; line-height: .95; }
+.dg-card.dg-suited .dg-corner.tl { top: 4px; left: 5px; }
+.dg-card.dg-suited .dg-corner.br { bottom: 4px; right: 5px; }
+.dg-card.dg-suited.small .dg-rank { font-size: 1.6rem; }
+.dg-card.dg-suited.small .dg-suit { font-size: 1.4rem; }
+.qg-guess-btn.unavailable:disabled { background: #4b4b55; border-color: #777783; color: #d1d1d6; filter: grayscale(1); opacity: .55; cursor: not-allowed; }
+.qg-no-goal { text-align: center; color: #d1d1d6; font-size: .88rem; font-weight: 700; }

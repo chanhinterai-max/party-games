@@ -12,7 +12,7 @@ import Drama from './Drama';
 import LuckWheel from './LuckWheel';
 import {
   createQuickGate, dealHand, guessCard, glassesOf, GLASS_SIZE,
-  quickDrinkHint, addQuickDecks, quickRng, QUICK_POOL_START,
+  quickDrinkHint, addQuickDecks, quickRng, QUICK_POOL_START, gateHasGoal,
 } from '@/lib/dragon-gate/quick';
 
 const TH = ['th'];
@@ -182,9 +182,10 @@ export default function QuickGate({ onExit }) {
             <button type="button" className="btn btn-ghost dg-hint-btn" data-act="hint" disabled={hintOpen} onClick={takeHint}>🍺 {t('gate.getDrinkHint')}</button>
           </div>
           <div className="qg-bet-label">{t('gate.gGuessLabel')}</div>
+          {!gateHasGoal(g.posts[0], g.posts[1]) && <div className="qg-no-goal" data-qg-no-goal>{t('gate.gNoGoal')}</div>}
           <div className="qg-guess-row">
             {[['miss', '🚫', 'gate.gMiss'], ['goal', '⚽', 'gate.gGoal'], ['post', '🥅', 'gate.gPost']].map(([id, icon, key]) => (
-              <button key={id} type="button" className={'btn qg-guess-btn ' + id} data-guess={id} disabled={hintOpen} onClick={() => choose(id)}>
+              <button key={id} type="button" className={'btn qg-guess-btn ' + id + (id === 'goal' && !gateHasGoal(g.posts[0], g.posts[1]) ? ' unavailable' : '')} data-guess={id} disabled={hintOpen || (id === 'goal' && !gateHasGoal(g.posts[0], g.posts[1]))} onClick={() => choose(id)}>
                 <span className="qg-guess-icon" aria-hidden="true">{icon}</span>
                 <Stacked k={key} langs={langs} />
               </button>
