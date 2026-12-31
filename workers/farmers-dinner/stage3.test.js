@@ -9,10 +9,10 @@ import { createRoom, joinRoom, nextRound, applyCatch } from './room.js';
 const DT = 1 / 12;
 const roomOf = (n) => ({ players: Array.from({ length: n }, (_, i) => ({ seat: i + 1 })) });
 
-test('effective capture area is about 1.5 neighbour-spacings and its fraction shrinks as the player count grows', () => {
-  assert.ok(zoneFrac(4) > 0.1 && zoneFrac(4) < 0.3);
+test('capture area spans two icon diameters and its fraction shrinks as the player count grows', () => {
+  assert.ok(zoneFrac(4) > 0.3 && zoneFrac(4) < 0.45);
   assert.ok(zoneFrac(12) < zoneFrac(8) && zoneFrac(8) < zoneFrac(4));
-  for (let n = 4; n <= 16; n++) assert.ok(zoneArc(n) / (TAU / n) > 0 && zoneArc(n) / (TAU / n) + 2 * iconRadiusFrac(n) * n >= 1.35 && zoneArc(n) / (TAU / n) + 2 * iconRadiusFrac(n) * n <= 1.7);
+  for (let n = 4; n <= 16; n++) assert.ok(Math.abs(zoneArc(n) / TAU - 4 * iconRadiusFrac(n)) < 0.000002);
 });
 
 test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {

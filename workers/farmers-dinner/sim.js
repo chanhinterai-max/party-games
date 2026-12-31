@@ -388,12 +388,11 @@ export function zoneSpacings(playerCount) {
   const n = Math.max(4, Math.min(16, playerCount || 4));
   return zoneFrac(n) * n;
 }
-// Stage 12: effective capture width in neighbour-spacings, including the icon radius on both edges.
-// Tuned for every player count so the hunter usually catches one or two animals.
-const CAPTURE_SPACINGS = [1.475, 1.475, 1.5, 1.4, 1.6, 1.425, 1.475, 1.475, 1.45, 1.525, 1.5, 1.5, 1.625];
+// Stage 13: the red arc spans two icon diameters at every player count.
+// This exceeds the width needed for the zone to be naturally occupied at wake and near the end of each round.
 export function zoneFrac(playerCount) {
   const n = Math.max(4, Math.min(16, Math.round(playerCount || 4)));
-  return round6(CAPTURE_SPACINGS[n - 4] / n - 2 * iconRadiusFrac(n));
+  return round6(4 * iconRadiusFrac(n));
 }
 // Shared geometry sent to phones: icon diameter as a fraction of the ring width, angular radius in laps.
 export function geometry(playerCount) {

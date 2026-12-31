@@ -828,6 +828,10 @@ flowchart LR
 
 - Stage 12: narrower capture zones, tuned separately for every player count from 4 to 16, usually catch one or two animals (about 1.5 on average). Large icons and edge-touch catching are unchanged. If no icon touches the red zone at wake, a lightweight SVG net reaches along the ring from the nearest edge of the zone to the nearest animal. Bottoms up (3 or more caught humans) is therefore rare.
 
+- Stage 13: the red capture arc is two icon diameters wide for every player count from 4 to 16
+  (36.1% of the ring at 4 players down to 10.1% at 16). This is wider than the minimum needed to keep
+  an animal naturally in the zone at wake and during the last 20% of the meter. The stretching-net fallback remains.
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/hunters-ree-ree"]

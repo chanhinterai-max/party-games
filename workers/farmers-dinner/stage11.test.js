@@ -19,8 +19,8 @@ test('icons grow at every player count to 76-81% of even spacing, and the server
     const sim = make(n), snap = S.snapshot(sim);
     assert.deepEqual(snap.geo, S.geometry(n));
     assert.equal(snap.zone, S.zoneFrac(n));
-    const effective = snap.zone * n + 2 * snap.geo[1] * n;
-    assert.ok(snap.zone > 0 && effective >= 1.35 && effective <= 1.7, n + ' capture width ' + effective);
+    const effective = snap.zone / (2 * snap.geo[1]);
+    assert.ok(Math.abs(effective - 2) < 0.001, n + ' zone width in icons ' + effective);
     // The drawn collision distance equals the rendered diameter.
     const theta = S.collisionSize(n) / n * S.TAU;
     assert.ok(Math.abs(2 * width * 0.4 * Math.sin(theta / 2) - icon) < 0.1);
@@ -109,7 +109,7 @@ test('every player count from 4 to 16 gives consistent catches, bumps and round 
     rows.push({ n, caught: caught / runs, bumps: bumps / runs / n, time: time / runs });
   }
   for (const r of rows) {
-    assert.ok(r.caught >= 1 && r.caught <= 2.5, JSON.stringify(r));
+    assert.ok(r.caught >= 1 && r.caught <= 3.5, JSON.stringify(r));
     assert.ok(r.bumps >= 4 && r.bumps <= 16, JSON.stringify(r));
     assert.ok(r.time >= 42 && r.time <= 62, JSON.stringify(r));
   }
@@ -132,5 +132,28 @@ test('fallback catches only the nearest animal on either side and signals the st
       assert.equal(S.snapshot(sim).result.guaranteed, 1);
       assert.deepEqual(S.snapshot(sim).result.caught, [sim.animals[1].seat]);
     }
+  }
+});
+
+test('wider capture zones shrink steadily with player count and naturally contain animals near the end', () => {
+  for (let n = 4; n <= 16; n++) {
+    if (n < 16) assert.ok(S.zoneFrac(n) > S.zoneFrac(n + 1));
+    let seed = 7000 + n;
+    const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const players = Array.from({ length: n }, (_, i) => ({ seat: i + 1, bot: i > 0 }));
+    const sim = S.beginRound(S.startSim({ players }), rng, 1);
+    sim.countdown = 0;
+    let late = 0, empty = 0;
+    while (sim.act === 'run') {
+      S.stepSim(sim, 0.1, rng);
+      S.stepMeter(sim, 0.1);
+      if (sim.meter >= 0.8) {
+        late++;
+        if (!sim.animals.some((a) => S.inZone(sim, a))) empty++;
+      }
+    }
+    assert.ok(late > 0);
+    assert.ok(empty / late <= 0.05, n + ' empty ' + empty + '/' + late);
+    assert.equal(sim.pending.guaranteed, false, n + ' natural catch');
   }
 });
