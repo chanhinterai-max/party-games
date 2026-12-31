@@ -826,6 +826,8 @@ flowchart LR
   The phone watches the ring with ResizeObserver so animals stay on the track after the lobby-to-play transition.
   Name labels and the You marker move to nearby free positions when animals bunch up.
 
+- Stage 12: narrower capture zones, tuned separately for every player count from 4 to 16, usually catch one or two animals (about 1.5 on average). Large icons and edge-touch catching are unchanged. If no icon touches the red zone at wake, a lightweight SVG net reaches along the ring from the nearest edge of the zone to the nearest animal. Bottoms up (3 or more caught humans) is therefore rare.
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/hunters-ree-ree"]

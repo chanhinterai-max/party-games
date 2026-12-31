@@ -98,5 +98,5 @@ test('snapshot payload is compact for 16 players and snapshots run at 10 Hz', ()
   assert.ok(size < 900, 'snapshot bytes ' + size);
   assert.equal(snap.bumps, undefined);
   assert.equal(TICK_HZ, 10);
-  for (let n = 4; n <= 16; n++) assert.ok((zoneFrac(n) + 2 * iconRadiusFrac(n)) * n >= 2.5 - 1e-9 && zoneFrac(n) >= 0.16);
+  for (let n = 4; n <= 16; n++) assert.ok(zoneFrac(n) > 0 && (zoneFrac(n) + 2 * iconRadiusFrac(n)) * n >= 1.35 && (zoneFrac(n) + 2 * iconRadiusFrac(n)) * n <= 1.7);
 });

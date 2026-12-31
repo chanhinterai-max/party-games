@@ -23,7 +23,7 @@ function run(sim, seconds, each) {
   }
 }
 
-test('track length grows with players, drawing grows with players, zone covers 2 spacings', () => {
+test('track length grows with players, drawing grows with players, narrow capture zone', () => {
   assert.equal(trackLength(4), 4 * GAP);
   assert.equal(trackLength(12), 12 * GAP);
   assert.ok(trackLength(12) > trackLength(4));
@@ -32,7 +32,7 @@ test('track length grows with players, drawing grows with players, zone covers 2
   for (let n = 4; n <= 16; n++) {
     const spacing = TAU / n;
     const animalsWorth = zoneArc(n) / spacing;
-    assert.ok(animalsWorth + 2 * iconRadiusFrac(n) * n >= 2.5 - 1e-9, n + ' zone ' + animalsWorth); // stage 7: at least 2.5 spacings
+    assert.ok(animalsWorth > 0 && animalsWorth + 2 * iconRadiusFrac(n) * n >= 1.35 && animalsWorth + 2 * iconRadiusFrac(n) * n <= 1.7, n + ' zone ' + animalsWorth); // stage 12
     const sim = startSim(roomOf(n));
     for (const g of neighbourGaps(sim)) assert.ok(Math.abs(g - GAP) < 1e-9);
   }

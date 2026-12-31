@@ -143,23 +143,73 @@ function ZoneArc({ n, wake, alert, snap }) {
 }
 
 // A mesh net shaped as the capture sector. It flies out from the hunter and lands over the whole segment.
+function netPoint(u, r = 40) {
+  const a = -Math.PI / 2 + u * Math.PI * 2;
+  return [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
+}
+function netArc(from, to, r = 40) {
+  const [x0, y0] = netPoint(from, r), [x1, y1] = netPoint(to, r);
+  return 'M ' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A ' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 ' +
+    (Math.abs(to - from) > 0.5 ? 1 : 0) + ' ' + (to > from ? 1 : 0) + ' ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+}
+
+// A mesh net shaped as the capture sector. It flies out from the hunter and lands over the whole segment.
 function CatchNet({ n, act, snap }) {
   if (act !== 'throw' && act !== 'reveal') return null;
-  let frac = snap?.zone ?? zoneFrac(Math.max(4, n || 4));
-  // Rare fallback: stretch the net towards the nearest animal the server caught.
-  const result = snap?.pending || snap?.result?.caught || [];
-  let center = 0;
+  const frac = snap?.zone ?? zoneFrac(Math.max(4, n || 4));
+  const caught = snap?.pending || snap?.result?.caught || [];
   if (snap?.result?.guaranteed || snap?.stretch) {
-    const positions = (snap.a || []).filter((row) => result.includes(row[0])).map((row) => row[1] > 0.5 ? row[1] - 1 : row[1]);
-    if (positions.length) {
-      const lo = Math.min(-frac / 2, ...positions), hi = Math.max(frac / 2, ...positions);
-      center = (lo + hi) / 2;
-      frac = Math.min(0.98, hi - lo);
-    }
+    const icon = (snap.geo || geometry(n))[0];
+    const targets = (snap.a || []).filter((row) => caught.includes(row[0]));
+    const halfBand = Math.max(3, Math.min(8, icon * 22));
+    return (
+      <svg className="fd-catchnet fd-catchnet-stretch" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)}
+        data-fd-net-stretch={targets.map((row) => row[0]).join(',')} aria-hidden="true">
+        <defs>
+          <pattern id="fdReachMesh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 0H4M0 0V4" fill="none" stroke="#fff7cc" strokeWidth="0.85" />
+          </pattern>
+        </defs>
+        <g className="fd-catchnet-fly">
+          <path d={netArc(-frac / 2, frac / 2)} fill="none" stroke="#fff7cc" strokeWidth={halfBand * 2} opacity=".35" />
+          <path d={sectorPath(50, frac)} fill="url(#fdReachMesh)" stroke="#fde68a" strokeWidth=".8" opacity=".65" />
+        </g>
+        {targets.map((row) => {
+          const pos = row[1] > 0.5 ? row[1] - 1 : row[1];
+          const from = pos < 0 ? -frac / 2 : frac / 2;
+          const to = pos;
+          const [ax, ay] = netPoint(from);
+          const [tx, ty] = netPoint(to);
+          const r = Math.max(4, icon * 50 + 1.5);
+          const count = Math.max(2, Math.ceil(Math.abs(to - from) * 60));
+          let rungs = '';
+          for (let i = 0; i < count; i++) {
+            const u0 = from + (to - from) * i / count;
+            const u1 = from + (to - from) * (i + 1) / count;
+            const p0 = netPoint(u0, 40 - halfBand), p1 = netPoint(u1, 40 + halfBand);
+            const p2 = netPoint(u0, 40 + halfBand), p3 = netPoint(u1, 40 - halfBand);
+            rungs += ' M ' + p0.join(' ') + ' L ' + p1.join(' ') + ' M ' + p2.join(' ') + ' L ' + p3.join(' ');
+          }
+          return (
+            <g key={row[0]} data-fd-net-target={row[0]}>
+              <path className="fd-net-reach" pathLength="1" d={netArc(from, to)} fill="none" stroke="rgba(20,20,20,.65)" strokeWidth={halfBand * 2 + 2} strokeLinecap="round" />
+              <path className="fd-net-reach" pathLength="1" d={netArc(from, to)} fill="none" stroke="rgba(253,224,21,.48)" strokeWidth={halfBand * 2} strokeLinecap="round" />
+              <path className="fd-net-reach" pathLength="1" d={netArc(from, to, 40 - halfBand)} fill="none" stroke="#fff4b8" strokeWidth="1.4" strokeLinecap="round" />
+              <path className="fd-net-reach" pathLength="1" d={netArc(from, to, 40 + halfBand)} fill="none" stroke="#fff4b8" strokeWidth="1.4" strokeLinecap="round" />
+              <path className="fd-net-reach-rungs" d={rungs.trim()} fill="none" stroke="#fff4b8" strokeWidth=".85" />
+              <circle cx={ax} cy={ay} r="2.1" fill="#fde047" stroke="#78350f" strokeWidth=".8" />
+              <g className="fd-net-reach-target">
+                <circle cx={tx} cy={ty} r={r} fill="url(#fdReachMesh)" stroke="#fde047" strokeWidth="1.8" />
+              </g>
+            </g>
+          );
+        })}
+      </svg>
+    );
   }
   const d = sectorPath(50, frac);
   return (
-    <svg className="fd-catchnet" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)} aria-hidden="true" style={center ? { transform: 'rotate(' + (center * 360) + 'deg)' } : undefined}>
+    <svg className="fd-catchnet" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)} aria-hidden="true">
       <defs>
         <pattern id="fdMesh" width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M0 0 L5 5 M5 0 L0 5" stroke="#f8fafc" strokeWidth="0.7" />

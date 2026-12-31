@@ -383,19 +383,17 @@ function gaitOf(a) {
 }
 
 // Zone width as a fraction of the lap.
-// Stage 11: 2.1 to 3.3 neighbour-spacings plus one icon's angular radius; catching also adds
-// the icon radius on each edge, balancing the number of catches and each player's chance.
-export const ZONE_MIN_FRAC = 0.16;
+export const ZONE_MIN_FRAC = 0.16; // legacy export
 export function zoneSpacings(playerCount) {
   const n = Math.max(4, Math.min(16, playerCount || 4));
-  return 2.5 + ((n - 4) / 12) * 1.0;
+  return zoneFrac(n) * n;
 }
+// Stage 12: effective capture width in neighbour-spacings, including the icon radius on both edges.
+// Tuned for every player count so the hunter usually catches one or two animals.
+const CAPTURE_SPACINGS = [1.475, 1.475, 1.5, 1.4, 1.6, 1.425, 1.475, 1.475, 1.45, 1.525, 1.5, 1.5, 1.625];
 export function zoneFrac(playerCount) {
-  const n = Math.max(4, playerCount || 1);
-  // Narrower at small n (where an icon itself covers a large angle), wider at large n,
-  // balancing a similar number of catches with a similar chance for each player.
-  const t = (Math.min(16, n) - 4) / 12;
-  return round6((2.1 + 1.2 * t) / n + iconRadiusFrac(n));
+  const n = Math.max(4, Math.min(16, Math.round(playerCount || 4)));
+  return round6(CAPTURE_SPACINGS[n - 4] / n - 2 * iconRadiusFrac(n));
 }
 // Shared geometry sent to phones: icon diameter as a fraction of the ring width, angular radius in laps.
 export function geometry(playerCount) {

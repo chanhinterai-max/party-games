@@ -2278,3 +2278,15 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-circle .fd-hunter-art { width: min(1.35em, var(--fd-hunter, 100px)); height: auto; }
 .fd-zone .fd-zone-edge { fill: none; stroke: #fecaca; stroke-width: .65; stroke-linecap: round; opacity: .9; }
 .fd-zone .fd-zone-glow { filter: drop-shadow(0 0 2px rgba(239, 68, 68, .65)); }
+
+/* Stage 12: an empty zone makes the net reach along the ring to the nearest animal. */
+.fd-catchnet-stretch { z-index: 12; }
+.fd-net-reach { stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: fdNetReach .85s .15s ease-out both; }
+.fd-net-reach-rungs { animation: fdNetAppear .35s .65s ease-out both; }
+.fd-net-reach-target { animation: fdNetAppear .3s .8s ease-out both; }
+@keyframes fdNetReach { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fdNetAppear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fd-catchnet-stretch .fd-net-reach, .fd-catchnet-stretch .fd-net-reach-rungs,
+  .fd-catchnet-stretch .fd-net-reach-target, .fd-catchnet-stretch .fd-catchnet-fly { animation: none; }
+}

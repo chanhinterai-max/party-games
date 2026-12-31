@@ -19,8 +19,8 @@ test('icons grow at every player count to 76-81% of even spacing, and the server
     const sim = make(n), snap = S.snapshot(sim);
     assert.deepEqual(snap.geo, S.geometry(n));
     assert.equal(snap.zone, S.zoneFrac(n));
-    const expected = 2.1 + 1.2 * (n - 4) / 12;
-    assert.ok(Math.abs(snap.zone * n - expected - snap.geo[1] * n) < 1e-4);
+    const effective = snap.zone * n + 2 * snap.geo[1] * n;
+    assert.ok(snap.zone > 0 && effective >= 1.35 && effective <= 1.7, n + ' capture width ' + effective);
     // The drawn collision distance equals the rendered diameter.
     const theta = S.collisionSize(n) / n * S.TAU;
     assert.ok(Math.abs(2 * width * 0.4 * Math.sin(theta / 2) - icon) < 0.1);
@@ -61,7 +61,7 @@ test('larger icons collide and separate at the rendered size for every player co
   }
 });
 
-test('simulated rounds keep an animal touching the zone through the end of the meter', () => {
+test('simulated rounds always catch at least one animal', () => {
   let seed = 12345;
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (const n of [4, 8, 16]) {
@@ -74,10 +74,10 @@ test('simulated rounds keep an animal touching the zone through the end of the m
         sim.animals.forEach((a, i) => { if (!a.bot) a.input = i % 3 === 0 ? 'fast' : i % 3 === 1 ? 'slow' : 'cruise'; });
         S.stepSim(sim, 0.1, rng);
         S.stepMeter(sim, 0.1);
-        if (sim.meter >= 0.9) assert.ok(sim.animals.some((a) => S.inZone(sim, a)), n + ' ' + mode + ' empty zone');
+        if (sim.meter >= 0.9) assert.ok(S.catchAtWake(sim).caught.length >= 1, n + ' ' + mode + ' no catch');
       }
       assert.ok(sim.pending);
-      assert.equal(sim.pending.guaranteed, false);
+      assert.ok(sim.pending.caught.length >= 1);
     }
   }
 });
@@ -101,7 +101,7 @@ test('every player count from 4 to 16 gives consistent catches, bumps and round 
         t += 0.1;
       }
       assert.ok(sim.pending, n + ' woke');
-      assert.equal(sim.pending.guaranteed, false, n + ' fallback');
+      assert.ok(sim.pending.caught.length >= 1, n + ' caught');
       caught += sim.pending.caught.length;
       bumps += sim.hitSeq || 0;
       time += t;
@@ -109,8 +109,28 @@ test('every player count from 4 to 16 gives consistent catches, bumps and round 
     rows.push({ n, caught: caught / runs, bumps: bumps / runs / n, time: time / runs });
   }
   for (const r of rows) {
-    assert.ok(r.caught >= 2 && r.caught <= 5.5, JSON.stringify(r));
+    assert.ok(r.caught >= 1 && r.caught <= 2.5, JSON.stringify(r));
     assert.ok(r.bumps >= 4 && r.bumps <= 16, JSON.stringify(r));
     assert.ok(r.time >= 42 && r.time <= 62, JSON.stringify(r));
+  }
+});
+
+test('fallback catches only the nearest animal on either side and signals the stretching net', () => {
+  for (let n = 4; n <= 16; n++) {
+    for (const side of [-1, 1]) {
+      const sim = make(n);
+      sim.animals.forEach((a) => { a.s = sim.L * 0.5; });
+      const outside = S.zoneFrac(n) / 2 + S.iconRadiusFrac(n) + 0.01;
+      sim.animals[1].s = sim.L * ((1 + side * outside) % 1);
+      sim.meter = 0.95;
+      sim.wakeAt = 0.9;
+      assert.equal(S.stepMeter(sim, 0.1), 'wake');
+      const snap = S.snapshot(sim);
+      assert.equal(snap.stretch, 1, n + ' fallback');
+      assert.deepEqual(snap.pending, [sim.animals[1].seat]);
+      for (let t = 0; t < 50 && !sim.result; t++) S.stepMeter(sim, 0.1);
+      assert.equal(S.snapshot(sim).result.guaranteed, 1);
+      assert.deepEqual(S.snapshot(sim).result.caught, [sim.animals[1].seat]);
+    }
   }
 });
