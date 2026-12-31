@@ -12,12 +12,13 @@ const go = (sim) => { sim.countdown = 0; return sim; };
 test('sprint is about 2.8x cruise and slower is about a quarter, never stopped', () => {
   assert.ok(FAST_MULT >= 2.6 && FAST_MULT <= 3);
   assert.ok(Math.abs(SLOW_MULT - 0.25) < 1e-9);
-  const sim = go(startSim(roomOf(4)));
-  setInput(sim, 1, 'fast');
-  setInput(sim, 2, 'slow');
-  for (let i = 0; i < 8; i++) stepSim(sim, DT);
-  const fast = sim.animals.find((a) => a.seat === 1);
-  const slow = sim.animals.find((a) => a.seat === 2);
+  // Everyone moves alike in each simulation, so collisions do not hide the basic speeds.
+  const fastSim = go(startSim(roomOf(4))), slowSim = go(startSim(roomOf(4)));
+  for (const a of fastSim.animals) setInput(fastSim, a.seat, 'fast');
+  for (const a of slowSim.animals) setInput(slowSim, a.seat, 'slow');
+  for (let i = 0; i < 8; i++) { stepSim(fastSim, DT); stepSim(slowSim, DT); }
+  const fast = fastSim.animals[0];
+  const slow = slowSim.animals[0];
   assert.ok(fast.v > BASE_SPEED * 2.5, 'fast ' + fast.v);
   assert.ok(slow.v > 0.04 && slow.v < BASE_SPEED * 0.5, 'slow ' + slow.v);
 });

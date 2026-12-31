@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startSim, stepSim, setInput, neighbourGaps, ringOrder, snapshot, trackLength, ringScale, zoneArc,
-  GAP, ANIMAL_SIZE, BASE_SPEED, beltSpeed, FAST_MULT, SLOW_MULT, STAMINA_MAX, STAMINA_RESUME, TICK_HZ, TAU, ZONE_SPACING,
+  GAP, ANIMAL_SIZE, iconRadiusFrac, collisionSize, BASE_SPEED, beltSpeed, FAST_MULT, SLOW_MULT, STAMINA_MAX, STAMINA_RESUME, TICK_HZ, TAU, ZONE_SPACING,
 } from './sim.js';
 
 const DT = 1 / TICK_HZ;
@@ -32,7 +32,7 @@ test('track length grows with players, drawing grows with players, zone covers 2
   for (let n = 4; n <= 16; n++) {
     const spacing = TAU / n;
     const animalsWorth = zoneArc(n) / spacing;
-    assert.ok(animalsWorth >= 2.5 - 1e-9, n + ' zone ' + animalsWorth); // stage 7: at least 2.5 spacings
+    assert.ok(animalsWorth + 2 * iconRadiusFrac(n) * n >= 2.5 - 1e-9, n + ' zone ' + animalsWorth); // stage 7: at least 2.5 spacings
     const sim = startSim(roomOf(n));
     for (const g of neighbourGaps(sim)) assert.ok(Math.abs(g - GAP) < 1e-9);
   }

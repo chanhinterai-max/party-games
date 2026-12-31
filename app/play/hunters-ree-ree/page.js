@@ -8,7 +8,7 @@ import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
 import { qrSvgPath } from '@/lib/qrcode';
 import { tOne } from '@/lib/i18n/index.js';
 import { romanizeThai } from '@/lib/i18n/thai-pronounce.js';
-import { ringScale, zoneFrac, animalSize, blinkPeriod, beltLaps } from '@/workers/farmers-dinner/sim.js';
+import { ringScale, zoneFrac, geometry, blinkPeriod, beltLaps } from '@/workers/farmers-dinner/sim.js';
 
 // Hunter's Ree Ree Khao San: live room, lobby circle, and server-driven movement after Start.
 const WORKER = process.env.NEXT_PUBLIC_FD_WORKER || 'https://farmers-dinner.party-animal-chan.workers.dev';
@@ -125,25 +125,41 @@ function sectorPath(r, frac) {
 }
 
 // The capture segment is painted on the one track circle and blinks red.
-function ZoneArc({ n, wake, alert }) {
-  const frac = zoneFrac(Math.max(4, n || 4));
-  const { d } = arcPath(40, frac);
+function ZoneArc({ n, wake, alert, snap }) {
+  const frac = snap?.zone ?? zoneFrac(Math.max(4, n || 4));
+  const icon = (snap?.geo || geometry(n))[0];
+  const { d, a0, a1 } = arcPath(40, frac);
   const period = blinkPeriod(alert);
+  const inner = Math.max(0, 40 - icon * 50), outer = 40 + icon * 50;
+  const boundary = [a0, a1].map((a) => 'M ' + (50 + inner * Math.cos(a)) + ' ' + (50 + inner * Math.sin(a)) + ' L ' + (50 + outer * Math.cos(a)) + ' ' + (50 + outer * Math.sin(a))).join(' ');
+  // Band is as wide as the icons, with exact radial (butt) ends.
   return (
-    <svg className={'fd-zone' + (wake ? ' wake' : '')} viewBox="0 0 100 100" data-fd-zone={frac.toFixed(3)} data-fd-blink={period.toFixed(3)}
+    <svg className={'fd-zone' + (wake ? ' wake' : '')} viewBox="0 0 100 100" data-fd-zone={String(frac)} data-fd-blink={period.toFixed(3)}
       style={{ '--fd-blink': period + 's' }} aria-hidden="true">
-      <path className="fd-zone-glow" d={d} />
+      <path className="fd-zone-glow" d={d} style={{ strokeWidth: icon * 100, strokeLinecap: 'butt' }} />
+      <path className="fd-zone-edge" d={boundary} />
     </svg>
   );
 }
 
 // A mesh net shaped as the capture sector. It flies out from the hunter and lands over the whole segment.
-function CatchNet({ n, act }) {
+function CatchNet({ n, act, snap }) {
   if (act !== 'throw' && act !== 'reveal') return null;
-  const frac = zoneFrac(Math.max(4, n || 4));
-  const d = sectorPath(46, frac);
+  let frac = snap?.zone ?? zoneFrac(Math.max(4, n || 4));
+  // Rare fallback: stretch the net towards the nearest animal the server caught.
+  const result = snap?.pending || snap?.result?.caught || [];
+  let center = 0;
+  if (snap?.result?.guaranteed || snap?.stretch) {
+    const positions = (snap.a || []).filter((row) => result.includes(row[0])).map((row) => row[1] > 0.5 ? row[1] - 1 : row[1]);
+    if (positions.length) {
+      const lo = Math.min(-frac / 2, ...positions), hi = Math.max(frac / 2, ...positions);
+      center = (lo + hi) / 2;
+      frac = Math.min(0.98, hi - lo);
+    }
+  }
+  const d = sectorPath(50, frac);
   return (
-    <svg className="fd-catchnet" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)} aria-hidden="true">
+    <svg className="fd-catchnet" viewBox="0 0 100 100" data-fd-catchnet={frac.toFixed(3)} aria-hidden="true" style={center ? { transform: 'rotate(' + (center * 360) + 'deg)' } : undefined}>
       <defs>
         <pattern id="fdMesh" width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M0 0 L5 5 M5 0 L0 5" stroke="#f8fafc" strokeWidth="0.7" />
@@ -159,7 +175,7 @@ function CatchNet({ n, act }) {
 }
 
 // Small rings put labels outside; crowded rings put them inside, alternating depth on the fullest rings.
-function placeLabel(el, u, count, index) {
+function placeLabel(el, u, count, index, ringWidth = 0) {
   if (!el) return;
   const label = el.querySelector('.fd-label');
   if (!label) return;
@@ -167,8 +183,11 @@ function placeLabel(el, u, count, index) {
   // Stage 8: crowded rings alternate labels outward and inward so neighbours never share a side.
   const alternate = count >= 10;
   const outward = !alternate || index % 2 === 0;
-  const vx = Math.cos(a) * (outward ? 1 : -1);
-  const vy = Math.sin(a) * (outward ? 1 : -1);
+  // Keep the fullest rings' top labels away from the capture banner.
+  const flipTop = count >= 13 && outward && Math.sin(a) < -0.8;
+  const side = outward && !flipTop ? 1 : -1;
+  const vx = Math.cos(a) * side;
+  const vy = Math.sin(a) * side;
   let w = Number(label.dataset.w), h = Number(label.dataset.h);
   if (!w || !h) { w = label.offsetWidth; h = label.offsetHeight; label.dataset.w = w; label.dataset.h = h; }
   const icon = el.offsetWidth || 40;
@@ -176,7 +195,7 @@ function placeLabel(el, u, count, index) {
   if (alternate && !outward && count >= 13) d += 6;
   let ly = vy * d;
   if (el.dataset.fdYou) {
-    // Keep the bouncing arrow directly above your animal; move your name above the tag if they would overlap.
+    // Keep the bouncing arrow directly above your animal; put your name below the animal if they would overlap.
     const marker = el.querySelector('.fd-you');
     if (marker) {
       let mw = Number(marker.dataset.w), mh = Number(marker.dataset.h);
@@ -184,19 +203,48 @@ function placeLabel(el, u, count, index) {
       const lx = vx * d;
       const markerBottom = -icon / 2 - 7;
       const markerTop = markerBottom - mh - 5;
-      if (Math.abs(lx) < (w + mw) / 2 + 2 && ly + h / 2 > markerTop && ly - h / 2 < markerBottom + 2) {
-        ly = markerTop - h / 2 - 2;
+      if (Math.sin(a) < -0.6 || (Math.abs(lx) < (w + mw) / 2 + 2 && ly + h / 2 > markerTop && ly - h / 2 < markerBottom + 2)) {
+        ly = icon / 2 + 7 + h / 2;
       }
     }
   }
-  label.style.transform = 'translate(-50%, -50%) translate(' + (vx * d).toFixed(1) + 'px, ' + ly.toFixed(1) + 'px)';
+  let lx = vx * d;
+  if (el.dataset.fdYou && vy < 0 && ly > 0) {
+    lx = 0;
+    if (count < 13) {
+      // On small rings, keep your name outside the centre so it does not cover the hunter.
+      const dir = Math.cos(a) < 0 ? -1 : 1;
+      lx = dir * (icon / 2 + 8 + w / 2);
+      ly = -icon * 0.15;
+    }
+  }
+  // Side labels stay on the screen, including long bilingual names.
+  const W = ringWidth || (el.parentElement ? el.parentElement.clientWidth : 0);
+  if (W > 0) {
+    const cx = W * 0.4 * Math.cos(a);
+    const limit = window.innerWidth / 2 - w / 2 - 4;
+    if (Math.abs(cx + lx) > limit) {
+      if (el.dataset.fdYou) {
+        lx = 0;
+        ly = icon / 2 + 7 + h / 2;
+      } else {
+        // Put the name above or below the animal, towards the vertical middle when possible.
+        lx = -Math.cos(a) * icon * 0.15;
+        const down = Math.sin(a) < 0;
+        ly = (down ? 1 : -1) * (icon / 2 + 3 + h / 2);
+      }
+      lx = Math.max(-limit - cx, Math.min(limit - cx, lx));
+    }
+  }
+  label.style.transform = 'translate(-50%, -50%) translate(' + lx.toFixed(1) + 'px, ' + ly.toFixed(1) + 'px)';
 }
 
 function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
   const n = room.players.length;
   const locked = (play && room.snap?.n) ? room.snap.n : n;
   const scale = ringScale(locked);
-  const icon = animalSize(locked);
+  const geo = (play && room.snap?.geo) ? room.snap.geo : geometry(locked);
+  const icon = geo[0];
   const circleRef = useRef(null);
   useLayoutEffect(() => {
     const root = circleRef.current;
@@ -205,13 +253,14 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
       const el = root.querySelector('[data-fd-seat="' + p.seat + '"]');
       if (!el) return;
       const saved = play ? el.dataset.fdPos : undefined;
-      placeLabel(el, saved !== undefined ? Number(saved) : i / Math.max(1, n), n, i);
+      placeLabel(el, saved !== undefined ? Number(saved) : i / Math.max(1, n), n, i, root.clientWidth);
     });
   });
   return (
     <div className="fd-circle-wrap">
       <div ref={circleRef} className={'fd-circle' + (n >= 10 ? ' crowded' : '')} data-fd-circle={n} data-fd-scale={scale.toFixed(2)}
-        style={{ '--fd-scale': scale, '--fd-icon': icon + 'px', '--fd-belt-dur': (1 / beltLaps(locked)).toFixed(2) + 's' }} data-fd-belt={beltLaps(locked)}>
+        style={{ '--fd-scale': scale, '--fd-icon': 'calc(' + (icon * 100) + ' * 1cqw)',
+          '--fd-hunter': 'calc(' + ((0.8 - icon) * 78) + ' * 1cqw)', '--fd-belt-dur': (1 / beltLaps(locked)).toFixed(2) + 's' }} data-fd-belt={beltLaps(locked)}>
         <div className="fd-track" aria-hidden="true" />
         <svg className="fd-belt" viewBox="0 0 100 100" data-fd-belt-stripes aria-hidden="true">
           <circle className="fd-belt-base" cx="50" cy="50" r="40" />
@@ -219,9 +268,9 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
           <circle className="fd-belt-rail" cx="50" cy="50" r="42.6" />
           <circle className="fd-belt-rail" cx="50" cy="50" r="37.4" />
         </svg>
-        <ZoneArc n={locked || n} wake={wake} alert={room.snap?.alert || 0} />
+        <ZoneArc n={locked || n} wake={wake} alert={room.snap?.alert || 0} snap={play ? room.snap : null} />
         <Farmer act={room.snap?.act} peek={peek} cd={room.snap?.cd || 0} />
-        <CatchNet n={locked || n} act={room.snap?.act} />
+        <CatchNet n={locked || n} act={room.snap?.act} snap={room.snap} />
         <div className="fd-bursts" data-fd-bursts />
         {play && (room.snap?.cd || 0) > 0 && (
           <div className="fd-countgo" data-fd-countgo>{room.snap.cd > 2.4 ? '3' : room.snap.cd > 1.6 ? '2' : room.snap.cd > 0.8 ? '1' : t('fd.go')}</div>
@@ -472,12 +521,13 @@ function FarmersDinner() {
             if (el.style.left !== '50%') { el.style.left = '50%'; el.style.top = '50%'; }
             el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)';
             el.dataset.fdPos = u.toFixed(4);
-            placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat));
+            placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat), ringPx.current.w);
             const gait = row[5] === 1 ? 'fast' : row[5] === 2 ? 'slow' : 'cruise';
             if (el.dataset.fdGait !== gait) el.dataset.fdGait = gait;
             const zone = B.snap.zone || 0.5;
             const dist = Math.min(u, 1 - u);
-            const inside = dist <= zone / 2 + 0.001;
+            const radius = B.snap.geo ? B.snap.geo[1] : geometry(B.snap.n)[1];
+            const inside = dist <= zone / 2 + radius + 1e-9;
             el.dataset.fdInzone = B.snap.peek && (!B.snap.act || B.snap.act === 'run') && inside ? '1' : '0';
             if (B.snap.act === 'throw' && (B.snap.pending || []).includes(seat)) el.classList.add('pulled');
             else el.classList.remove('pulled');

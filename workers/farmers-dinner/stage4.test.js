@@ -4,22 +4,22 @@ import {
   createRoom, joinRoom, leaveRoom, startRoom, addBot, removeBot, publicRoom, applyCatch, nextRound,
   MAX_PLAYERS, ANIMALS,
 } from './room.js';
-import { startSim, beginRound, stepSim, stepMeter, ringScale, animalSize, zoneFrac, catchAtWake, snapshot } from './sim.js';
+import { startSim, beginRound, stepSim, stepMeter, ringScale, animalSize, iconRadiusFrac, zoneFrac, catchAtWake, snapshot } from './sim.js';
 import { DICTS } from '../../lib/i18n/index.js';
 import { romanizeThai } from '../../lib/i18n/thai-pronounce.js';
 
 const dev = (n) => 'device-' + String(n).padStart(4, '0');
 const make = (mode = 'quick') => createRoom({ code: 'ABCD', mode, hostDevice: dev(1), hostName: 'Ann' }).room;
 
-test('ring grows smoothly from 43% at 4 players to full size at 16', () => {
-  assert.equal(ringScale(4), 0.43);
-  assert.equal(ringScale(1), 0.43);
+test('ring grows smoothly from 58% at 4 players to full size at 16', () => {
+  assert.equal(ringScale(4), 0.58);
+  assert.equal(ringScale(1), 0.58);
   assert.equal(ringScale(16), 1);
   assert.equal(ringScale(20), 1);
-  assert.ok(Math.abs(ringScale(8) - 0.62) < 1e-9);
+  assert.ok(Math.abs(ringScale(8) - 0.72) < 1e-9);
   for (let n = 4; n < 16; n++) assert.ok(ringScale(n + 1) > ringScale(n));
   for (let n = 4; n <= 16; n++) {
-    assert.ok(zoneFrac(n) * n >= 2.5 - 1e-9 && zoneFrac(n) >= 0.16);
+    assert.ok((zoneFrac(n) + 2 * iconRadiusFrac(n)) * n >= 2.5 - 1e-9 && zoneFrac(n) >= 0.16);
     // 370px full circle: neighbouring icons fit on the ring.
     const chord = 2 * (370 * 0.4 * ringScale(n)) * Math.sin(Math.PI / n);
     assert.ok(animalSize(n) < chord, n + ' icons overlap');

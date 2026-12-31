@@ -752,8 +752,8 @@ flowchart TD
   storage about 2 hours after the last activity, or 1 minute after the room ends.
 - Simulation (sim.js): 10 Hz authoritative movement, Faster/Slower with stamina, bumps without passing.
   Bots choose random speeds on the server. Phones interpolate snapshots. The loop pauses when nobody is connected.
-- Ring size (ringScale): lobby and play use the participant count. 4 players = 43% of the maximum radius,
-  growing linearly to 100% at 16. The fixed capture zone at the top spans two neighbour-spacings.
+- Ring size (ringScale): lobby and play use the participant count. 4 players = 58% of the maximum radius,
+  growing linearly to 100% at 16. The fixed capture zone is at the top; see Stage 11 for its width.
 - Rounds: shared awareness meter rises with movement speed; the hunter peeks at 80% and wakes randomly
   between 90% and 100%. Everyone in the zone is caught; if it is empty, the closest animal(s) are caught.
   Each caught human drinks 1 sip; 3 or more caught humans = Bottoms up. Host starts the next round.
@@ -815,6 +815,14 @@ flowchart LR
   Bumps still add nothing directly to the alert meter. Tests: workers/farmers-dinner/stage10.test.js.
   Your own animal is the same size as the others, with a blinking yellow/orange glow ring and a soft halo.
   Its bouncing "You" tag stays above it and its name label sits below it.
+
+- Stage 11: animal icons are 76-81% of the distance between evenly spaced neighbours (4 to 16 players).
+  Collision distance matches the rendered icon diameter. Snapshots send zone (lap fraction) and geo
+  [icon diameter as a fraction of ring width, icon angular radius in laps], so phones and the server use identical geometry.
+  The red capture band spans 2.1 to 3.3 neighbour-spacings plus one icon angular radius, with exact radial boundary lines.
+  An animal is caught if any part of its icon touches that band. If the band is empty, the nearest animal(s)
+  are still caught and the net stretches towards them. Tuned and simulated for every player count from 4 to 16.
+  Positions in snapshots use 5 decimals. Tests: workers/farmers-dinner/stage11.test.js.
 
 ```mermaid
 flowchart LR

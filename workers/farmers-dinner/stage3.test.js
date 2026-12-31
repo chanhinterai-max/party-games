@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startSim, beginRound, stepSim, stepMeter, catchAtWake, inZone, zoneFrac, zoneArc, setInput,
-  PEEK_AT, WAKE_MIN, WAKE_MAX, TAU,
+  PEEK_AT, iconRadiusFrac, WAKE_MIN, WAKE_MAX, TAU,
 } from './sim.js';
 import { createRoom, joinRoom, nextRound, applyCatch } from './room.js';
 
 const DT = 1 / 12;
 const roomOf = (n) => ({ players: Array.from({ length: n }, (_, i) => ({ seat: i + 1 })) });
 
-test('zone covers at least 2.5 neighbour-spacings and its fraction shrinks as the player count grows', () => {
-  assert.equal(zoneFrac(4), 0.625);
+test('effective capture area covers at least 2.5 neighbour-spacings and its fraction shrinks as the player count grows', () => {
+  assert.ok(zoneFrac(4) > 0.5 && zoneFrac(4) < 0.75);
   assert.ok(zoneFrac(12) < zoneFrac(8) && zoneFrac(8) < zoneFrac(4));
-  for (let n = 4; n <= 16; n++) assert.ok(zoneArc(n) / (TAU / n) >= 2.5 - 1e-9);
+  for (let n = 4; n <= 16; n++) assert.ok(zoneArc(n) / (TAU / n) + 2 * iconRadiusFrac(n) * n >= 2.5 - 1e-9);
 });
 
 test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {

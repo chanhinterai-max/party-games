@@ -37,17 +37,36 @@ export function trackLength(playerCount) {
   return Math.max(1, playerCount) * GAP;
 }
 
-// Visual scale of the ring on the phone: 4 players (or fewer in lobby) = 43%, 16 players = full size.
+// Visual scale of the ring on the phone: 4 players (or fewer in lobby) = 58%, 16 players = full size.
 export function ringScale(playerCount) {
   const n = Math.max(4, Math.min(16, playerCount || 4));
-  return Math.round((0.43 + ((n - 4) / 12) * 0.57) * 10000) / 10000;
+  return Math.round((0.58 + ((n - 4) / 12) * 0.42) * 10000) / 10000;
 }
 
-// Animal diameter in px. Small rings keep substantial icons so the few animals sit close together;
-// full rings use compact icons so all 16 fit without overlapping.
-export function animalSize(playerCount) {
+// Stage 11: icon diameter is a fixed fraction of the ring, the same on every screen.
+// It is 76-81% of the distance between evenly spaced neighbours; small rings use the lower end
+// so the hunter in the middle stays visible.
+export function iconRatio(playerCount) {
   const n = Math.max(4, Math.min(16, playerCount || 4));
-  return Math.round(44 - ((n - 4) / 12) * 10);
+  return 0.76 + ((n - 4) / 12) * 0.05;
+}
+const round6 = (x) => Math.round(x * 1000000) / 1000000;
+export function iconFraction(playerCount) {
+  const n = Math.max(4, Math.min(16, playerCount || 4));
+  return round6(iconRatio(n) * 2 * 0.4 * Math.sin(Math.PI / n));
+}
+// Angular radius (fraction of a lap) at which the circular icon touches a radial zone edge.
+export function iconRadiusFrac(playerCount) {
+  return round6(Math.asin(iconFraction(playerCount) / (2 * 0.4)) / TAU);
+}
+// Minimum centre-to-centre distance in logical track units, so the rendered icons never overlap.
+export function collisionSize(playerCount) {
+  const n = Math.max(1, playerCount || 1);
+  return round6(2 * iconRadiusFrac(n) * n);
+}
+// Reference animal diameter in px on a 360px-wide full ring.
+export function animalSize(playerCount) {
+  return Math.round(iconFraction(playerCount) * 360 * ringScale(playerCount) * 10) / 10;
 }
 
 // Capture zone arc in radians: two neighbour-spacings, for 4 to 16 players.
@@ -221,6 +240,7 @@ export function stepSim(sim, dt, rng = Math.random) {
   }
   if ((sim.countdown || 0) > 0) sim.countdown = Math.max(0, sim.countdown - dt);
 
+  const size = collisionSize(sim.n);
   // Collisions between neighbours in ring order. Order never changes: nobody passes.
   if (n >= 2) {
     for (let i = 0; i < n; i++) {
@@ -228,7 +248,7 @@ export function stepSim(sim, dt, rng = Math.random) {
       const front = ring[(i + 1) % n];
       const frontU = i === n - 1 ? u[0] + L : u[i + 1];
       const gap = frontU - u[i];
-      if (gap >= ANIMAL_SIZE) continue;
+      if (gap >= size) continue;
       const closing = rear.v - front.v;
       const key = rear.seat + ':' + front.seat;
       sim.hitAt = sim.hitAt || {};
@@ -237,7 +257,7 @@ export function stepSim(sim, dt, rng = Math.random) {
         sim.hitAt[key] = sim.clock;
         rear.bump++;
         front.bump++;
-        let mid = rear.s + ANIMAL_SIZE / 2;
+        let mid = rear.s + size / 2;
         mid = wrap(mid, L);
         sim.hits = sim.hits || [];
         sim.hitSeq = (sim.hitSeq || 0) + 1;
@@ -290,13 +310,13 @@ export function stepSim(sim, dt, rng = Math.random) {
       line[k] = line[k - 1] + (u[j] - u[prev]) + (j === 0 ? L : 0);
     }
     for (let k = 1; k < n; k++) {
-      if (line[k] < line[k - 1] + ANIMAL_SIZE) line[k] = line[k - 1] + ANIMAL_SIZE;
+      if (line[k] < line[k - 1] + size) line[k] = line[k - 1] + size;
     }
     // If the last animal now crowds the first one, pull backwards instead.
-    if (line[n - 1] > line[0] + L - ANIMAL_SIZE) {
-      line[n - 1] = line[0] + L - ANIMAL_SIZE;
+    if (line[n - 1] > line[0] + L - size) {
+      line[n - 1] = line[0] + L - size;
       for (let k = n - 2; k >= 1; k--) {
-        if (line[k] > line[k + 1] - ANIMAL_SIZE) line[k] = line[k + 1] - ANIMAL_SIZE;
+        if (line[k] > line[k + 1] - size) line[k] = line[k + 1] - size;
       }
     }
     for (let k = 0; k < n; k++) ring[idx(k)].s = wrap(line[k], L);
@@ -329,7 +349,9 @@ export function snapshot(sim, now = Date.now()) {
     n: sim.n,
     alert: Math.round((sim.meter || 0) * 100),
     peek: sim.peek ? 1 : 0,
-    zone: Math.round(zoneFrac(sim.n) * 1000) / 1000,
+    zone: zoneFrac(sim.n),
+    geo: geometry(sim.n),
+    ...(!sim.result && sim.pending?.guaranteed ? { stretch: 1 } : {}),
     result: sim.result ? { caught: sim.result.caught, bottoms: sim.result.bottoms ? 1 : 0, guaranteed: sim.result.guaranteed ? 1 : 0, round: sim.result.round } : null,
     pending: !sim.result && sim.pending ? sim.pending.caught : null,
     act: sim.result ? 'reveal' : (sim.act || 'run'),
@@ -337,7 +359,7 @@ export function snapshot(sim, now = Date.now()) {
     cd: Math.round((sim.countdown || 0) * 10) / 10,
     hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u, h.combo || 1]),
     belt: beltLaps(sim.n),
-    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 1000) / 1000, Math.round((a.stamina / staminaMax(a)) * 100), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
+    a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 100000) / 100000, Math.round((a.stamina / staminaMax(a)) * 100), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
   };
 }
 
@@ -361,16 +383,23 @@ function gaitOf(a) {
 }
 
 // Zone width as a fraction of the lap.
-// Stage 7: the zone covers more neighbour-spacings as the table grows (2.5 at 4 → 3.5 at 16),
-// and never less than 16% of the lap, so it is not a sliver at 16 players.
+// Stage 11: 2.1 to 3.3 neighbour-spacings plus one icon's angular radius; catching also adds
+// the icon radius on each edge, balancing the number of catches and each player's chance.
 export const ZONE_MIN_FRAC = 0.16;
 export function zoneSpacings(playerCount) {
   const n = Math.max(4, Math.min(16, playerCount || 4));
   return 2.5 + ((n - 4) / 12) * 1.0;
 }
 export function zoneFrac(playerCount) {
-  const n = Math.max(1, playerCount || 1);
-  return Math.min(0.7, Math.max(ZONE_MIN_FRAC, zoneSpacings(n) / n));
+  const n = Math.max(4, playerCount || 1);
+  // Narrower at small n (where an icon itself covers a large angle), wider at large n,
+  // balancing a similar number of catches with a similar chance for each player.
+  const t = (Math.min(16, n) - 4) / 12;
+  return round6((2.1 + 1.2 * t) / n + iconRadiusFrac(n));
+}
+// Shared geometry sent to phones: icon diameter as a fraction of the ring width, angular radius in laps.
+export function geometry(playerCount) {
+  return [iconFraction(playerCount), iconRadiusFrac(playerCount)];
 }
 
 // Alert meter fill-rate scale: rises with the player count (1.0 at 4 → 1.45 at 16).
@@ -402,7 +431,8 @@ function lapDist(a, b) {
 }
 
 export function inZone(sim, a) {
-  return lapDist(a.s / sim.L, ZONE_CENTER) <= zoneFrac(sim.n) / 2 + 1e-9;
+  // Caught when any part of the icon touches the red zone.
+  return lapDist(a.s / sim.L, ZONE_CENTER) <= zoneFrac(sim.n) / 2 + iconRadiusFrac(sim.n) + 1e-9;
 }
 
 // Caught seats. If the zone is empty at wake, the closest animal(s) to the zone are caught instead,
@@ -410,7 +440,7 @@ export function inZone(sim, a) {
 export function catchAtWake(sim) {
   const inside = sim.animals.filter((a) => inZone(sim, a)).map((a) => a.seat);
   if (inside.length) return { caught: inside, guaranteed: false };
-  const half = zoneFrac(sim.n) / 2;
+  const half = zoneFrac(sim.n) / 2 + iconRadiusFrac(sim.n);
   const dist = sim.animals.map((a) => ({ seat: a.seat, d: lapDist(a.s / sim.L, ZONE_CENTER) - half }));
   const best = Math.min(...dist.map((x) => x.d));
   return { caught: dist.filter((x) => x.d <= best + 1e-6).map((x) => x.seat), guaranteed: true };

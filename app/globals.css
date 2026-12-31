@@ -2267,3 +2267,14 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
   .fd-top > .fd-rules-btn { grid-column: 2; grid-row: 1; justify-self: end; }
   .fd-top h2.fd-title { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
 }
+
+/* Stage 11: icons scale with the ring; size comes from the server's capture geometry. */
+.fd-circle { container-type: inline-size; }
+.fd-circle .fd-animal, .fd-circle.crowded .fd-animal { width: var(--fd-icon, 44px); height: var(--fd-icon, 44px); }
+.fd-zone { overflow: visible; }
+.fd-zone.wake .fd-zone-glow { stroke: #fecaca; }
+
+/* Keep the hunter inside the smaller rings and draw exact capture boundaries. */
+.fd-circle .fd-hunter-art { width: min(1.35em, var(--fd-hunter, 100px)); height: auto; }
+.fd-zone .fd-zone-edge { fill: none; stroke: #fecaca; stroke-width: .65; stroke-linecap: round; opacity: .9; }
+.fd-zone .fd-zone-glow { filter: drop-shadow(0 0 2px rgba(239, 68, 68, .65)); }
