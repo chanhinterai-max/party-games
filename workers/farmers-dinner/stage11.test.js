@@ -69,7 +69,6 @@ test('simulated rounds always catch at least one animal', () => {
       const players = Array.from({ length: n }, (_, i) => ({ seat: i + 1, bot: mode === 'bots' && i > 0 }));
       const sim = S.beginRound(S.startSim({ players }), rng, 1);
       sim.countdown = 0;
-      sim.wakeAt = 1;
       for (let t = 0; t < 1000 && sim.act === 'run'; t++) {
         sim.animals.forEach((a, i) => { if (!a.bot) a.input = i % 3 === 0 ? 'fast' : i % 3 === 1 ? 'slow' : 'cruise'; });
         S.stepSim(sim, 0.1, rng);
@@ -123,7 +122,8 @@ test('fallback catches only the nearest animal on either side and signals the st
       const outside = S.zoneFrac(n) / 2 + S.iconRadiusFrac(n) + 0.01;
       sim.animals[1].s = sim.L * ((1 + side * outside) % 1);
       sim.meter = 0.95;
-      sim.wakeAt = 0.9;
+      assert.equal(S.stepMeter(sim, 0.1), null);
+      sim.meter = 0.9999;
       assert.equal(S.stepMeter(sim, 0.1), 'wake');
       const snap = S.snapshot(sim);
       assert.equal(snap.stretch, 1, n + ' fallback');

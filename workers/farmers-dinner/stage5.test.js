@@ -31,7 +31,7 @@ test('countdown holds animals still, then the farmer sequence delays the result'
   assert.deepEqual(sim.animals.map((a) => a.s), before);
   assert.equal(sim.meter, 0);
   sim.countdown = 0;
-  sim.meter = sim.wakeAt;
+  sim.meter = 1;
   assert.equal(stepMeter(sim, DT), 'wake');
   assert.equal(sim.act, 'wake');
   assert.equal(sim.result, null);

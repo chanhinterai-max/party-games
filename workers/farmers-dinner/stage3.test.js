@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startSim, beginRound, stepSim, stepMeter, catchAtWake, inZone, zoneFrac, zoneArc, setInput,
-  PEEK_AT, iconRadiusFrac, WAKE_MIN, WAKE_MAX, TAU,
+  PEEK_AT, iconRadiusFrac, TAU,
 } from './sim.js';
 import { createRoom, joinRoom, nextRound, applyCatch } from './room.js';
 
@@ -32,7 +32,7 @@ test('meter rises when slow, faster when animals sprint, peeks at 80%', () => {
   }
   assert.equal(peeked, true);
   assert.ok(slow.result);
-  assert.ok(slow.wakeAt >= WAKE_MIN && slow.wakeAt <= WAKE_MAX);
+  assert.equal(slow.meter, 1);
 });
 
 test('wake catches animals in the zone, and at least one animal even if the zone is empty', () => {

@@ -448,6 +448,13 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
 }
 
 
+const NO_SELECT = {
+  WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
+  WebkitTapHighlightColor: 'transparent', touchAction: 'none',
+};
+const NO_SELECT_CONTROL = { ...NO_SELECT, WebkitUserDrag: 'none' };
+const NO_SELECT_CHILD = { ...NO_SELECT, pointerEvents: 'none' };
+
 const RULES_KEY = 'partygames.fd.rules.v1';
 const RULE_LINES = [
   ['🛞', 'fd.rule.speed'],
@@ -727,7 +734,7 @@ function FarmersDinner() {
               star.dataset.fdCombo = String(combo);
               star.textContent = '💥';
               if (combo > 1) { const tag = document.createElement('b'); tag.className = 'fd-combo'; tag.textContent = 'x' + combo; star.appendChild(tag); }
-              star.style.fontSize = (1 + 0.35 * (combo - 1)).toFixed(2) + 'em';
+              star.style.fontSize = (1.15 * (1 + 0.35 * (combo - 1))).toFixed(2) + 'em';
               star.style.left = (50 + 40 * Math.cos(ang)) + '%';
               star.style.top = (50 + 40 * Math.sin(ang)) + '%';
               layer.appendChild(star);
@@ -756,13 +763,99 @@ function FarmersDinner() {
   const press = (v) => {
     if (held.current === v) return;
     held.current = v;
+    document.querySelectorAll('[data-fd] [data-fd-fast], [data-fd] [data-fd-slow]').forEach((b) => b.classList.toggle('fd-held', b.hasAttribute('data-fd-' + v)));
     send({ type: 'input', v });
   };
   const release = (v) => {
     if (held.current !== v) return;
     held.current = null;
+    document.querySelectorAll('[data-fd] .fd-held').forEach((b) => b.classList.remove('fd-held'));
     send({ type: 'input', v: 'cruise' });
   };
+
+  // Native, non-passive listeners: React's touch listeners do not reliably cancel iOS long-press selection.
+  const holdRef = useRef(null);
+  holdRef.current = { press, release };
+  useEffect(() => {
+    const element = (t) => (t && t.nodeType === 3 ? t.parentElement : t);
+    const editable = (t) => {
+      const e = element(t);
+      return !!(e && e.closest && e.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
+    };
+    const inGame = (t) => {
+      const e = element(t);
+      return !editable(t) && !!(e && e.closest && e.closest('[data-fd], [data-fd-rules], [data-thai-pron-overlay]'));
+    };
+    const control = (t) => {
+      const e = element(t);
+      return e && e.closest ? e.closest('[data-fd] [data-fd-fast], [data-fd] [data-fd-slow]') : null;
+    };
+    const valueOf = (b) => (b.hasAttribute('data-fd-fast') ? 'fast' : 'slow');
+    let activePointer = null;
+    let activeButton = null;
+    const clearSelection = () => {
+      if (document.activeElement && editable(document.activeElement)) return;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) sel.removeAllRanges();
+    };
+    const down = (e) => {
+      const b = control(e.target);
+      if (!b) return;
+      if (e.cancelable) e.preventDefault();
+      const v = valueOf(b);
+      if (e.type === 'pointerdown') {
+        activePointer = e.pointerId;
+        activeButton = b;
+      } else if (!activeButton) {
+        activeButton = b;
+      }
+      clearSelection();
+      holdRef.current.press(v);
+    };
+    const up = (e) => {
+      if (!activeButton) return;
+      if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'lostpointercapture') {
+        if (activePointer !== null && e.pointerId !== activePointer) return;
+      } else if (e.type === 'touchend' || e.type === 'touchcancel') {
+        // Let another finger that is still holding the active button keep it held.
+        const remaining = Array.from(e.touches || []).some((touch) => control(touch.target) === activeButton);
+        if (remaining) return;
+      }
+      const v = valueOf(activeButton);
+      activeButton = null;
+      activePointer = null;
+      holdRef.current.release(v);
+    };
+    const out = (e) => {
+      if (!activeButton || (activePointer !== null && e.pointerId !== activePointer)) return;
+      const related = e.relatedTarget;
+      if (e.target === activeButton && !(related && activeButton.contains(related))) up(e);
+    };
+    const stop = (e) => {
+      if (!inGame(e.target)) return;
+      if (e.cancelable) e.preventDefault();
+    };
+    const mousedown = (e) => { if (control(e.target) && e.cancelable) e.preventDefault(); };
+    const reset = () => {
+      if (!activeButton) return;
+      const v = valueOf(activeButton);
+      activeButton = null; activePointer = null;
+      holdRef.current.release(v);
+    };
+    const active = { capture: true, passive: false };
+    const listeners = [
+      ['pointerdown', down], ['touchstart', down], ['mousedown', mousedown],
+      ['pointerup', up], ['pointercancel', up], ['touchend', up], ['touchcancel', up],
+      ['pointerout', out],
+      ['contextmenu', stop], ['selectstart', stop], ['dragstart', stop],
+    ];
+    for (const [name, fn] of listeners) document.addEventListener(name, fn, active);
+    window.addEventListener('blur', reset);
+    return () => {
+      for (const [name, fn] of listeners) document.removeEventListener(name, fn, active);
+      window.removeEventListener('blur', reset);
+    };
+  }, []);
 
   function leave() {
     send({ type: 'leave' });
@@ -819,12 +912,17 @@ function FarmersDinner() {
           {inLobby && <Qr url={link} />}
           {playing && <button type="button" className="fd-leave-mini" data-fd-leave onClick={leave}>{t('fd.leave')}</button>}
         </div>
-        {playing && (
-          <div className="fd-alert" data-fd-alert={alert}>
-            <span>{t('fd.alert')}</span>
-            <div className="fd-alert-bar"><i style={{ width: alert + '%' }} /></div>
-          </div>
-        )}
+        {playing && (() => {
+          const full = !!(snap?.act && snap.act !== 'run');
+          const value = full ? 100 : alert;
+          return (
+            <div className={'fd-alert' + (value >= 100 ? ' fd-alert-full' : '')} data-fd-alert={value}>
+              <span>{t('fd.alert')}</span>
+              <div className="fd-alert-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}><i style={{ width: value + '%' }} /></div>
+              <span className="fd-alert-value" data-fd-alert-value>{value}%</span>
+            </div>
+          );
+        })()}
         {(playing || room.phase === 'reveal') && (
           <div className="fd-capture-banner" data-fd-banner style={{ '--fd-blink': blinkPeriod(alert) + 's' }}>
             <span className="fd-capture-warn" aria-hidden="true">⚠️</span>
@@ -892,15 +990,16 @@ function FarmersDinner() {
         )}
         {error && <p className="fd-error" data-fd-error>{errText(error)}</p>}
         {playing ? (
-          <div className="fd-controls">
-            <button type="button" className="btn fd-slow" data-fd-slow
-              onContextMenu={(e) => e.preventDefault()}
-              onPointerDown={(e) => { e.preventDefault(); press('slow'); }}
-              onPointerUp={() => release('slow')} onPointerCancel={() => release('slow')} onPointerLeave={() => release('slow')}>🐢 {t('fd.slower')}</button>
-            <button type="button" className="btn fd-fast" data-fd-fast
-              onContextMenu={(e) => e.preventDefault()}
-              onPointerDown={(e) => { e.preventDefault(); press('fast'); }}
-              onPointerUp={() => release('fast')} onPointerCancel={() => release('fast')} onPointerLeave={() => release('fast')}>🐇 {t('fd.faster')}</button>
+          <div className="fd-controls" style={NO_SELECT}>
+            {[['slow', '🐢', 'fd.slower'], ['fast', '🐇', 'fd.faster']].map(([v, emoji, key]) => (
+              <button key={v} type="button" className={'btn fd-' + v} draggable={false} style={NO_SELECT_CONTROL}
+                {...(v === 'slow' ? { 'data-fd-slow': '' } : { 'data-fd-fast': '' })}
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}>
+                <span aria-hidden="true" style={NO_SELECT_CHILD}>{emoji}</span>{' '}
+                <span style={NO_SELECT_CHILD}>{t(key)}</span>
+              </button>
+            ))}
           </div>
         ) : (
           <div className="fd-actions">

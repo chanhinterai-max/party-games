@@ -2290,3 +2290,61 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
   .fd-catchnet-stretch .fd-net-reach, .fd-catchnet-stretch .fd-net-reach-rungs,
   .fd-catchnet-stretch .fd-net-reach-target, .fd-catchnet-stretch .fd-catchnet-fly { animation: none; }
 }
+
+/* Stage 14: full meter flashes when the hunter wakes; game controls cannot select text on iOS. */
+.fd-alert-value { flex: 0 0 auto; min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.fd-alert-full .fd-alert-bar { animation: fdMeterFull 1.1s ease-in-out 2; overflow: hidden; }
+.fd-alert-full .fd-alert-bar i { background: #ef4444; animation: fdMeterFullFill 1.1s ease-in-out 2; }
+.fd-alert-full { color: #fff; }
+.fd-alert-full::after { content: ""; position: absolute; inset: -4px; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px #fecaca, 0 0 18px 6px rgba(248, 113, 113, .85); animation: fdMeterFullGlow 1.1s ease-in-out 2; }
+@keyframes fdMeterFull { 0%, 100% { transform: scaleY(1); } 20% { transform: scaleY(1.45); } 55% { transform: scaleY(1.15); } }
+@keyframes fdMeterFullFill { 0% { background: #fff7cc; } 35% { background: #ef4444; } 60% { background: #fff7cc; } 100% { background: #ef4444; } }
+@keyframes fdMeterFullGlow { 0%, 55% { opacity: 1; } 30%, 100% { opacity: .15; } }
+
+.fd-stage.fd-stage :not(input):not(textarea):not(select):not([contenteditable="true"]),
+.fd-stage.fd-stage,
+.fd-rules-overlay.fd-rules-overlay,
+.fd-rules-overlay.fd-rules-overlay * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+.fd-stage .fd-lobby[data-fd-screen="playing"],
+.fd-stage .fd-lobby[data-fd-screen="reveal"] { touch-action: manipulation; }
+.fd-stage.fd-stage .fd-controls,
+.fd-stage.fd-stage .fd-controls *,
+.fd-stage.fd-stage .fd-controls *::before,
+.fd-stage.fd-stage .fd-controls *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  touch-action: none !important;
+  -webkit-user-drag: none;
+}
+.fd-stage.fd-stage .fd-controls span { pointer-events: none; }
+.fd-stage.fd-stage ::selection,
+.fd-stage.fd-stage ::-webkit-selection { background: transparent; }
+
+.fd-stage.fd-stage input,
+.fd-stage.fd-stage textarea,
+.fd-stage.fd-stage select,
+.fd-stage.fd-stage [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+  touch-action: auto;
+}
+.fd-stage.fd-stage input::selection,
+.fd-stage.fd-stage textarea::selection { background: rgba(59, 130, 246, .45); }
+
+.fd-bursts .fd-burst { filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 0 16px #f97316); }
+.fd-animal.bump.bump .fd-emoji { animation: fdWobbleStrong .48s ease; }
+@keyframes fdWobbleStrong {
+  25% { transform: rotate(-26deg) scale(1.26, .7); }
+  60% { transform: rotate(19deg) scale(.82, 1.2); }
+}
+
+.fd-slow.fd-held, .fd-fast.fd-held { filter: brightness(1.25); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 0 18px #fde68a; }

@@ -15,12 +15,12 @@ export const STAMINA_RECOVER = 18; // per second otherwise
 export const STAMINA_RESUME = 25; // after running dry, sprint is locked until stamina refills to this
 export const BOUNCE_BACK = 1.15; // the chaser is pushed back by this fraction of the overlap speed
 export const NUDGE_FORWARD = 0; // legacy export; stage 10 uses BURST_SPEED
-export const BURST_SPEED = BASE_SPEED * 1.5; // x1 forward burst added to the animal ahead
+export const BURST_SPEED = BASE_SPEED * 1.95; // stage 14: x1 forward burst, 30% stronger (0.45 → 0.585)
 export const HIT_HISTORY = 4;
 export const BURST_TIME = 0.8; // seconds for a burst to decay linearly to zero
 export const BURST_MAX = BURST_SPEED * 4; // cap at the x4 burst
 export const MAX_SPEED = BASE_SPEED * 8; // absolute speed cap
-export const REAR_KNOCK = 0.12; // stage 8: modest rear bounce, as a fraction of belt speed
+export const REAR_KNOCK = 0.16; // stage 14: slightly stronger rear bounce, as a fraction of belt speed
 export const HIT_COOLDOWN = 2.5; // seconds before the same pair can bump again
 export const COMBO_WINDOW = 1.0; // a bumped animal that bumps the next one within 1s continues the chain
 export const COMBO_MAX = 4; // combo multiplier caps at x4
@@ -280,7 +280,7 @@ export function stepSim(sim, dt, rng = Math.random) {
         // The chaser bounces back modestly and gives up whatever burst it was carrying.
         rear.burst = 0;
         rear.burstLeft = 0;
-        rear.base = Math.max(belt * MIN_SPEED_FRAC, rear.base - Math.min(closing, belt * FAST_MULT) * 0.35 - REAR_KNOCK * belt);
+        rear.base = Math.max(belt * MIN_SPEED_FRAC, rear.base - Math.min(closing, belt * FAST_MULT) * 0.40 - REAR_KNOCK * belt);
         updateVelocity(rear);
         updateVelocity(front);
         // Stage 8: bumps add nothing to the alert meter directly.
@@ -347,7 +347,7 @@ export function snapshot(sim, now = Date.now()) {
   return {
     type: 'snap',
     n: sim.n,
-    alert: Math.round((sim.meter || 0) * 100),
+    alert: (sim.meter || 0) >= 1 ? 100 : Math.min(99, Math.floor((sim.meter || 0) * 100 + 1e-8)),
     peek: sim.peek ? 1 : 0,
     zone: zoneFrac(sim.n),
     geo: geometry(sim.n),
@@ -364,11 +364,11 @@ export function snapshot(sim, now = Date.now()) {
 }
 
 // ---- Stage 3: awareness meter, farmer peek/wake, capture zone ----
-export const METER_BASE = 0.009; // stage 8: cruise wake about 55s (90%) to 61s (100%) // per second, even when everyone is slow
-export const METER_SPEED = 0.0206; // extra per second at full sprint speed
+export const METER_BASE = 0.00937; // stage 14: cruise wake about 57s at 100% // per second, even when everyone is slow
+export const METER_SPEED = 0.0214; // extra per second at full sprint speed
 export const PEEK_AT = 0.80;
-export const WAKE_MIN = 0.90; // wake at a random meter value between 90% and 100%
-export const WAKE_MAX = 1.0;
+// Stage 14: the hunter always wakes at exactly 100%. Near the end the fill rate surges and slows randomly.
+export const METER_FLUCTUATE_AT = 0.70;
 export const BOTTOMS_AT = 3; // 3 or more caught → Bottoms up
 export const ZONE_CENTER = 0; // fixed zone centred at the top of the ring (lap fraction 0)
 export const ZONE_SPAN = 2; // zone width in neighbour-spacings
@@ -409,7 +409,10 @@ export function beginRound(sim, rng = Math.random, round = 1) {
   sim.meter = 0;
   sim.alert = 0;
   sim.peek = false;
-  sim.wakeAt = WAKE_MIN + (WAKE_MAX - WAKE_MIN) * rng();
+  delete sim.wakeAt;
+  sim.meterRng = (Math.floor(rng() * 4294967296) >>> 0) || 1;
+  sim.meterRate = 1;
+  sim.meterRateLeft = 0;
   sim.round = round;
   sim.result = null;
   sim.act = 'run';
@@ -443,6 +446,41 @@ export function catchAtWake(sim) {
   return { caught: dist.filter((x) => x.d <= best + 1e-6).map((x) => x.seat), guaranteed: true };
 }
 
+// Server-only seeded generator; its state is persisted with the round and never sent to phones.
+function meterRandom(sim) {
+  let x = (sim.meterRng || 0x9e3779b9) >>> 0;
+  x ^= x << 13; x >>>= 0;
+  x ^= x >>> 17;
+  x ^= x << 5; x >>>= 0;
+  sim.meterRng = x;
+  return x / 4294967296;
+}
+
+function meterFill(sim, base, dt) {
+  sim.meter = sim.meter || 0;
+  let remaining = dt;
+  while (remaining > 1e-12 && sim.meter < 1) {
+    if (sim.meter < METER_FLUCTUATE_AT) {
+      const toStart = (METER_FLUCTUATE_AT - sim.meter) / base;
+      if (remaining < toStart) { sim.meter += base * remaining; return; }
+      sim.meter = METER_FLUCTUATE_AT;
+      remaining -= toStart;
+      continue;
+    }
+    if (!(sim.meterRateLeft > 1e-12)) {
+      // Each interval is either a lull or a surge, chosen independently.
+      sim.meterRate = meterRandom(sim) < 0.5
+        ? 0.6 + 0.25 * meterRandom(sim)
+        : 1.25 + 0.35 * meterRandom(sim);
+      sim.meterRateLeft = 1 + meterRandom(sim);
+    }
+    const step = Math.min(remaining, sim.meterRateLeft);
+    sim.meter = Math.min(1, sim.meter + base * sim.meterRate * step);
+    sim.meterRateLeft -= step;
+    remaining -= step;
+  }
+}
+
 // Advance the shared meter; returns 'wake' when the farmer wakes.
 export function stepMeter(sim, dt) {
   if (sim.result) return null;
@@ -451,10 +489,11 @@ export function stepMeter(sim, dt) {
   const maxV = beltSpeed() * FAST_MULT;
   const avg = sim.animals.reduce((s, a) => s + Math.max(0, a.v), 0) / Math.max(1, sim.animals.length);
   const speedPart = Math.max(0, Math.min(1.2, avg / maxV));
-  sim.meter = Math.min(1, (sim.meter || 0) + (METER_BASE + METER_SPEED * speedPart) * dt);
+  if (dt > 0) meterFill(sim, METER_BASE + METER_SPEED * speedPart, dt);
+  if (sim.meter >= 1 - 1e-10) sim.meter = 1;
   sim.peek = sim.meter >= PEEK_AT;
   sim.alert = sim.meter;
-  if (sim.meter >= (sim.wakeAt ?? 1)) {
+  if (sim.meter >= 1) {
     const c = catchAtWake(sim);
     sim.pending = { caught: c.caught, guaranteed: c.guaranteed, bottoms: c.caught.length >= BOTTOMS_AT, round: sim.round || 1 };
     sim.act = 'wake';

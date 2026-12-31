@@ -832,6 +832,8 @@ flowchart LR
   (36.1% of the ring at 4 players down to 10.1% at 16). This is wider than the minimum needed to keep
   an animal naturally in the zone at wake and during the last 20% of the meter. The stretching-net fallback remains.
 
+- Stage 14: the hunter wakes only when the alert meter reaches exactly 100%, and the full meter flashes. From 70%, a server-only per-round seeded generator randomly chooses surges and lulls every 1-2 seconds. Game controls block text selection and long-press callouts, except in text inputs. Forward bump bursts are 30% stronger.
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/hunters-ree-ree"]
