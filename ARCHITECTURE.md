@@ -823,6 +823,8 @@ flowchart LR
   An animal is caught if any part of its icon touches that band. If the band is empty, the nearest animal(s)
   are still caught and the net stretches towards them. Tuned and simulated for every player count from 4 to 16.
   Positions in snapshots use 5 decimals. Tests: workers/farmers-dinner/stage11.test.js.
+  The phone watches the ring with ResizeObserver so animals stay on the track after the lobby-to-play transition.
+  Name labels and the You marker move to nearby free positions when animals bunch up.
 
 ```mermaid
 flowchart LR

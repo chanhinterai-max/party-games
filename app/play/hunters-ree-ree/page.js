@@ -237,6 +237,101 @@ function placeLabel(el, u, count, index, ringWidth = 0) {
     }
   }
   label.style.transform = 'translate(-50%, -50%) translate(' + lx.toFixed(1) + 'px, ' + ly.toFixed(1) + 'px)';
+  labelLayouts.set(el, { el, label, a, u, w, h, icon, lx, ly, you: !!el.dataset.fdYou });
+}
+
+const labelLayouts = new WeakMap();
+const labelChoices = new WeakMap();
+
+// Resolve labels together when animals bunch up. Uses stored geometry, with no layout reads.
+function resolveLabels(root, W) {
+  if (!root || !W) return;
+  const items = [];
+  for (const el of root.querySelectorAll('.fd-animal')) {
+    const it = labelLayouts.get(el);
+    if (it) {
+      it.cx = W * 0.4 * Math.cos(it.a);
+      it.cy = W * 0.4 * Math.sin(it.a);
+      items.push(it);
+    }
+  }
+  const overlap = (x, y, w, h, X, Y, W2, H2) => {
+    const dx = (w + W2) / 2 + 1 - Math.abs(x - X);
+    const dy = (h + H2) / 2 + 1 - Math.abs(y - Y);
+    return dx > 0 && dy > 0 ? dx * dy : 0;
+  };
+  const fixed = [];
+  for (const it of items) {
+    if (it.you) {
+      const marker = it.el.querySelector('.fd-you');
+      const mw = Number(marker?.dataset.w) || 28, mh = Number(marker?.dataset.h) || 32;
+      const baseY = -it.icon / 2 - 9 - mh / 2;
+      const options = [
+        [0, baseY],
+        [Math.cos(it.a) * (it.icon / 2 + 8 + Math.abs(Math.cos(it.a)) * mw / 2), Math.sin(it.a) * (it.icon / 2 + 8 + Math.abs(Math.sin(it.a)) * mh / 2)],
+        [-it.icon / 2 - 8 - mw / 2, 0],
+        [it.icon / 2 + 8 + mw / 2, 0],
+        [0, it.icon / 2 + 9 + mh / 2],
+      ];
+      let best = options[0], bestScore = Infinity;
+      options.forEach(([lx, ly], k) => {
+        let score = k === 0 ? 0 : 5 + k;
+        const x = it.cx + lx, y = it.cy + ly;
+        if (Math.abs(x) + mw / 2 > window.innerWidth / 2 - 3) score += 1000;
+        if (y - mh / 2 < -W * 0.4 - it.icon / 2 - 48) score += 150;
+        for (const other of items) {
+          if (other === it) continue;
+          const dx = Math.max(Math.abs(x - other.cx) - mw / 2, 0);
+          const dy = Math.max(Math.abs(y - other.cy) - mh / 2, 0);
+          const penetration = other.icon / 2 - Math.hypot(dx, dy);
+          if (penetration > 0) score += 80 + penetration * 20;
+        }
+        if (score < bestScore) { bestScore = score; best = [lx, ly]; }
+      });
+      if (marker) marker.style.translate = best[0].toFixed(1) + 'px ' + (best[1] - baseY).toFixed(1) + 'px';
+      fixed.push({ x: it.cx + best[0], y: it.cy + best[1], w: mw, h: mh + 5 });
+    }
+  }
+  const hunterSize = Math.min(82, W * 0.25);
+  fixed.push({ x: 0, y: 0, w: hunterSize, h: hunterSize * 0.8 });
+  items.sort((a, b) => Number(b.you) - Number(a.you));
+  for (const it of items) {
+    const candidates = [[it.lx, it.ly]];
+    const angles = [it.a, it.a + Math.PI, Math.PI / 2, -Math.PI / 2, 0, Math.PI,
+      it.a + Math.PI / 4, it.a - Math.PI / 4, it.a + 3 * Math.PI / 4, it.a - 3 * Math.PI / 4];
+    for (const extra of [0, 14, 28]) {
+      for (const ang of angles) {
+        const vx = Math.cos(ang), vy = Math.sin(ang);
+        const d = it.icon / 2 + 5 + Math.abs(vx) * it.w / 2 + Math.abs(vy) * it.h / 2 + extra;
+        candidates.push([vx * d, vy * d]);
+      }
+    }
+    const previous = labelChoices.get(it.el);
+    let best = 0, bestScore = Infinity;
+    candidates.forEach(([lx, ly], k) => {
+      const x = it.cx + lx, y = it.cy + ly;
+      let score = k === 0 ? 0 : 4 + Math.hypot(lx - it.lx, ly - it.ly) * 0.12;
+      if (previous && k === previous) score -= 3;
+      // Prefer not to extend farther above the top of the ring, where the capture banner is.
+      if (y - it.h / 2 < -W * 0.4 - it.icon / 2 - 22) score += 35;
+      if (Math.abs(x) + it.w / 2 > window.innerWidth / 2 - 3) score += 1000;
+      for (const other of items) {
+        const dx = Math.max(Math.abs(x - other.cx) - it.w / 2, 0);
+        const dy = Math.max(Math.abs(y - other.cy) - it.h / 2, 0);
+        const penetration = other.icon / 2 + 1 - Math.hypot(dx, dy);
+        if (penetration > 0) score += 80 + penetration * 20;
+      }
+      for (const f of fixed) {
+        const area = overlap(x, y, it.w, it.h, f.x, f.y, f.w, f.h);
+        if (area) score += 80 + area;
+      }
+      if (score < bestScore) { bestScore = score; best = k; }
+    });
+    labelChoices.set(it.el, best);
+    const [lx, ly] = candidates[best];
+    it.label.style.transform = 'translate(-50%, -50%) translate(' + lx.toFixed(1) + 'px, ' + ly.toFixed(1) + 'px)';
+    fixed.push({ x: it.cx + lx, y: it.cy + ly, w: it.w, h: it.h });
+  }
 }
 
 function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
@@ -255,6 +350,7 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
       const saved = play ? el.dataset.fdPos : undefined;
       placeLabel(el, saved !== undefined ? Number(saved) : i / Math.max(1, n), n, i, root.clientWidth);
     });
+    resolveLabels(root, root.clientWidth);
   });
   return (
     <div className="fd-circle-wrap">
@@ -516,7 +612,21 @@ function FarmersDinner() {
           const el = nodesRef.current[seat];
           if (el) {
             // Move with transform (compositor-friendly) instead of left/top layout.
-            if (!ringPx.current.w || ringPx.current.el !== el.parentElement) { ringPx.current.w = el.parentElement ? el.parentElement.clientWidth : 0; ringPx.current.el = el.parentElement; }
+            if (!ringPx.current.w || ringPx.current.el !== el.parentElement) {
+              const root = el.parentElement;
+              ringPx.current.observer?.disconnect();
+              ringPx.current.w = root ? root.getBoundingClientRect().width : 0;
+              ringPx.current.el = root;
+              // Lobby and play layouts differ; follow the ring through its width transition and viewport changes.
+              if (root && typeof ResizeObserver !== 'undefined') {
+                ringPx.current.observer = new ResizeObserver((entries) => {
+                  for (const entry of entries) {
+                    if (ringPx.current.el === root) ringPx.current.w = entry.contentRect.width;
+                  }
+                });
+                ringPx.current.observer.observe(root);
+              }
+            }
             const R = (ringPx.current.w || 0) * 0.4;
             if (el.style.left !== '50%') { el.style.left = '50%'; el.style.top = '50%'; }
             el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)';
@@ -539,6 +649,9 @@ function FarmersDinner() {
             bumps.current[seat] = row[3];
           }
           if (me && me.seat === seat) setStamina((old) => (old === row[2] ? old : row[2]));
+        }
+        if (ringPx.current.el && (!B.snap.act || B.snap.act === 'run' || B.snap.act === 'wake' || B.snap.act === 'ready')) {
+          resolveLabels(ringPx.current.el, ringPx.current.w);
         }
         setAlert((old) => (old === B.snap.alert ? old : B.snap.alert));
         const hits = B.snap.hits || [];
@@ -583,7 +696,11 @@ function FarmersDinner() {
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ringPx.current.observer?.disconnect();
+      ringPx.current = { w: 0, el: null };
+    };
   }, [playing]);
 
   const press = (v) => {
