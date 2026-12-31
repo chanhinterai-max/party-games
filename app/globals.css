@@ -2221,7 +2221,7 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-title-sub { font-size: .82em; opacity: .92; }
 .fd-top .fd-rules-btn { white-space: nowrap; }
 @media (max-width: 370px) { .fd-top h2.fd-title { font-size: .82rem; } }
-.fd-animal.me { transform: translate(-50%, -50%) scale(1.22); border: 4px solid #fde047; box-shadow: 0 0 0 3px #f97316, 0 0 22px 6px rgba(253, 224, 71, .8); z-index: 4; }
+.fd-animal.me { border: 2px solid #fde047; box-shadow: none; }
 .fd-you { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: fdYouBounce 1s ease-in-out infinite; z-index: 5; }
 .fd-you-arrow { color: #fde047; font-size: 1.1rem; line-height: .8; text-shadow: 0 0 6px #f97316, 0 1px 2px #000; }
 .fd-you-text { background: #f97316; color: #fff; font-weight: 900; font-size: .62rem; line-height: 1; padding: 2px 6px; border-radius: 999px; border: 1.5px solid #fde047; white-space: nowrap; order: -1; }
@@ -2232,3 +2232,38 @@ html[data-langs*="th"] .label, html[data-langs*="th"] .pill, html[data-langs*="t
 .fd-top h2.fd-title { flex-direction: column; flex-wrap: nowrap; gap: 0; }
 .fd-top h2.fd-title .thai-pron-btn { flex: 0 0 auto; margin: 1px 0 0; position: static; }
 .fd-title-main, .fd-title-sub { overflow: visible; text-overflow: clip; max-width: 100%; }
+
+/* Stage 10: hunter, longer game name, blinking own animal at the same size as the others. */
+.fd-top h2.fd-title .fd-title-main, .fd-top h2.fd-title .fd-title-sub { white-space: normal; overflow: visible; text-overflow: clip; width: 100%; min-width: 0; text-align: center; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.25; }
+.fd-top { margin-bottom: 2px; }
+[data-game="farmers-dinner"] .name { font-size: .82rem; white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
+[data-game="farmers-dinner"] .fd-home-title-line { display: block; }
+.fd-animal.me, .fd-animal.me[data-fd-gait="fast"] { border: 2px solid #fde047; box-shadow: 0 0 0 2px #fde047; z-index: 10; isolation: isolate; }
+.fd-me-halo { position: absolute; left: 50%; top: 50%; width: 210%; height: 210%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: -1;
+  background: radial-gradient(circle, rgba(255, 247, 174, .72) 0%, rgba(253, 224, 71, .48) 30%, rgba(249, 115, 22, .24) 48%, rgba(249, 115, 22, 0) 70%);
+  animation: fdMeHalo .9s ease-in-out infinite alternate; }
+.fd-me-ring { position: absolute; inset: -7px; border: 3px solid #fde047; border-radius: 50%; pointer-events: none; z-index: 1;
+  box-shadow: 0 0 10px 3px rgba(253, 224, 71, .95), inset 0 0 6px rgba(253, 224, 71, .8); animation: fdMeRing .7s ease-in-out infinite alternate; }
+@keyframes fdMeRing {
+  0% { border-color: #fff7ae; box-shadow: 0 0 0 2px #facc15, 0 0 16px 6px rgba(253, 224, 71, .95), inset 0 0 7px rgba(255, 247, 174, .9); transform: scale(1); }
+  100% { border-color: #fb923c; box-shadow: 0 0 0 2px #f97316, 0 0 8px 2px rgba(249, 115, 22, .85), inset 0 0 4px rgba(249, 115, 22, .7); transform: scale(1.12); }
+}
+@keyframes fdMeHalo { from { opacity: .55; } to { opacity: 1; } }
+.fd-circle .fd-animal.me > .fd-label { z-index: 6; }
+.fd-you { bottom: calc(100% + 9px); }
+.fd-animal.me .fd-warn { left: auto; right: -18px; top: 25%; transform: none; z-index: 6; }
+.fd-animal.me[data-fd-gait="slow"]::before { top: auto; left: auto; right: -12px; bottom: 0; }
+
+.fd-hunter-art { display: block; width: 1.35em; height: 1.12em; overflow: visible; }
+.fd-hunter-closed { display: none; }
+.fd-farmer-sleep .fd-hunter-eyes, .fd-farmer-count .fd-hunter-eyes { display: none; }
+.fd-farmer-sleep .fd-hunter-closed, .fd-farmer-count .fd-hunter-closed { display: inline; }
+
+.fd-top h2.fd-title .fd-title-main, .fd-top h2.fd-title .fd-title-sub { display: block; line-height: 1.5; padding: 1px 0; overflow-wrap: break-word; }
+.fd-top h2.fd-title .fd-title-main .thai-pron-btn, .fd-top h2.fd-title .fd-title-sub .thai-pron-btn { display: inline-flex; vertical-align: middle; margin: 0 0 0 4px; }
+@media (max-width: 600px) {
+  .fd-top { grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+  .fd-top > a.icon-btn { grid-column: 1; grid-row: 1; justify-self: start; }
+  .fd-top > .fd-rules-btn { grid-column: 2; grid-row: 1; justify-self: end; }
+  .fd-top h2.fd-title { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
+}

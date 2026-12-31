@@ -5,7 +5,7 @@ import { useI18n } from '@/components/i18n/LanguageProvider';
 import ShareQr from '@/components/party/ShareQr';
 import { getDailyQuote } from '@/lib/daily-quotes';
 import ThaiPronounceButton from '@/components/i18n/ThaiPronounceButton';
-import { t as tCore } from '@/lib/i18n/index.js';
+import { t as tCore, tOne } from '@/lib/i18n/index.js';
 
 const GAME_KEYS = {
   'truth-or-dare': { name: 'game.tod', desc: 'game.todDesc' },
@@ -113,7 +113,11 @@ export default function Home({ games, blurb }) {
             <Link key={g.id} href={g.href} className={`tile ${g.featured ? 'featured' : ''}`} data-game={g.id}>
               <div className="emoji">{g.emoji}</div>
               <div>
-                <div className="name">{name}{keys && <ThaiPronounceButton text={tCore(keys.name, ['th'])} className="home-name-pron" />}</div>
+                <div className="name">{g.id === 'farmers-dinner' && langs.length > 1
+                    ? langs.map((l, i) => <span key={l} className="fd-home-title-line">{l === 'th'
+                        ? tOne(keys.name, l).split(' ').map((word, j, words) => <span key={j} style={{ display: 'inline-block' }}>{word}{j < words.length - 1 ? '\u00a0' : ''}</span>)
+                        : tOne(keys.name, l)}{l === 'th' && <ThaiPronounceButton text={tOne(keys.name, 'th')} className="home-name-pron" />}</span>)
+                    : <>{name}{keys && <ThaiPronounceButton text={tCore(keys.name, ['th'])} className="home-name-pron" />}</>}</div>
                 <div className="desc">{desc} · {t('home.playersRange', { min: g.minPlayers, max: g.maxPlayers })}</div>
               </div>
               <span className="play">▶ {t('home.play')}</span>

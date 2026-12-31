@@ -6,7 +6,7 @@ export default function FarmersDinnerPanel() {
   const [d, setD] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { api('/api/admin/farmers-dinner').then(setD).catch((e) => setMsg(e.message)); }, []);
-  if (!d) return <section className="panel"><h3>🌾 Farmer&apos;s Dinner</h3><p className="count">{msg || 'Loading…'}</p></section>;
+  if (!d) return <section className="panel"><h3>🏹 Hunter&apos;s Ree Ree Khao San</h3><p className="count">{msg || 'Loading…'}</p></section>;
   async function save(next = d) {
     setMsg('');
     try {
@@ -17,7 +17,7 @@ export default function FarmersDinnerPanel() {
   const mult = d.multiplier === '' ? 1.5 : Number(d.multiplier);
   return (
     <section className="panel" data-section="farmers-dinner">
-      <h3>🌾 Farmer&apos;s Dinner — advanced-player perk (hidden)</h3>
+      <h3>🏹 Hunter&apos;s Ree Ree Khao San — advanced-player perk (hidden)</h3>
       <p className="count">A signed-in advanced player or admin gets this stamina and speed multiplier. Everyone else plays at 1.0×. Other players are not shown who has it.</p>
       <label className="field">
         <input type="checkbox" checked={!!d.enabled} data-fd-admin-enabled onChange={(e) => setD({ ...d, enabled: e.target.checked })} /> Perk on

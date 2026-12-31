@@ -735,11 +735,12 @@ flowchart TD
   Setting --> Home["Home: default is translated; custom shown as typed"]
 ```
 
-## Farmer's Dinner (current)
+## Hunter's Ree Ree Khao San (current)
 
-- Page: /play/farmers-dinner, also reachable from Home (Farmer's Dinner card after the other games; Nam Tao stays first).
+- Page: /play/hunters-ree-ree (app/play/hunters-ree-ree/), also reachable from Home (Hunter's Ree Ree Khao San card after the other games; Nam Tao stays first).
   Host picks Quick or Named and creates a room. The room code and a QR (lib/qrcode.js) link to
-  /play/farmers-dinner?room=CODE.
+  /play/hunters-ree-ree?room=CODE.
+  Old links and QR codes at /play/farmers-dinner redirect to /play/hunters-ree-ree, keeping the query string.
 - Sync: Cloudflare Worker farmers-dinner at https://farmers-dinner.party-animal-chan.workers.dev,
   source in workers/farmers-dinner/. One SQLite-backed Durable Object (DinnerRoom) per room, WebSockets
   accepted with the hibernation API (acceptWebSocket), ping/pong auto-response.
@@ -749,18 +750,18 @@ flowchart TD
   a human joining the lobby replaces a bot. Bots never become host, never drink, and are not in the drink
   tally. The room ends when the last human leaves. A dropped socket keeps the seat. Alarm deletes room
   storage about 2 hours after the last activity, or 1 minute after the room ends.
-- Simulation (sim.js): 12 Hz authoritative movement, Faster/Slower with stamina, bumps without passing.
+- Simulation (sim.js): 10 Hz authoritative movement, Faster/Slower with stamina, bumps without passing.
   Bots choose random speeds on the server. Phones interpolate snapshots. The loop pauses when nobody is connected.
 - Ring size (ringScale): lobby and play use the participant count. 4 players = 43% of the maximum radius,
   growing linearly to 100% at 16. The fixed capture zone at the top spans two neighbour-spacings.
-- Rounds: shared awareness meter rises with movement speed; the farmer peeks at 80% and wakes randomly
+- Rounds: shared awareness meter rises with movement speed; the hunter peeks at 80% and wakes randomly
   between 90% and 100%. Everyone in the zone is caught; if it is empty, the closest animal(s) are caught.
   Each caught human drinks 1 sip; 3 or more caught humans = Bottoms up. Host starts the next round.
 - Tests: workers/farmers-dinner/room.test.js, sim.test.js, stage3.test.js, stage4.test.js.
 
 ```mermaid
 flowchart LR
-  Home --> Page["/play/farmers-dinner"]
+  Home --> Page["/play/hunters-ree-ree"]
   Page -->|WebSocket| Worker["farmers-dinner Worker"]
   Worker --> DO["DinnerRoom Durable Object"]
   DO --> Sim["sim: humans, bots, meter, zone, catch"]
@@ -775,7 +776,7 @@ flowchart LR
 
 - Stage 6: the capture segment is drawn on the single track circle and blinks red. Blink period goes from about 1.6s at low alert to about 0.15s near the maximum. A red "Capture area" banner sits under the Alert meter. The thrown net is a mesh sector that lands over the whole capture segment.
   The host can add up to 15 bots (16 players total). Start with bots still fills only to 4. A human joining a full lobby replaces a bot; otherwise bots stay.
-  Signed-in advanced players and admins get a quiet stamina and speed multiplier, default 1.5×, stored as settings key farmers_dinner_perk and editable in Admin → Game settings → Farmer's Dinner.
+  Signed-in advanced players and admins get a quiet stamina and speed multiplier, default 1.5×, stored as settings key farmers_dinner_perk and editable in Admin → Game settings → Hunter's Ree Ree Khao San.
   /api/farmers-dinner/perk signs a short-lived token with FD_PERK_SECRET; the Worker verifies it on join or with a perk message. The client cannot choose the multiplier.
   A Rules sheet opens from the header, the lobby, and the join screen, and shows once on a phone's first visit.
 
@@ -805,14 +806,24 @@ flowchart LR
   Hit entries in snapshots carry the combo as a 5th number.
   Your own animal is larger, has a thick yellow ring with an orange outline, and a bouncing "You" marker (你 / คุณ).
 
+- Stage 10: renamed to Hunter's Ree Ree Khao San / 獵人團團轉 / รีรีข้าวสาร ฉบับนายพราน.
+  The center character is a hunter with a hat, bow and net; the sleep, peek, wake, wind-up and net-throw sequence is unchanged.
+  The Worker, Durable Object, API routes and settings key keep their farmers-dinner identifiers.
+  Bumps now shoot the animal ahead forward with an extra 0.45 track units/s, multiplied by the x1-x4 chain combo, decaying linearly over 0.8s.
+  The chaser bounces back modestly. Total speed is capped at 2.4 track units/s and each pair has a 2.5s cooldown.
+  During continued contact the animal ahead is pushed forward, so a slow animal cannot block the pack. Order is preserved and neighbours never overlap.
+  Bumps still add nothing directly to the alert meter. Tests: workers/farmers-dinner/stage10.test.js.
+  Your own animal is the same size as the others, with a blinking yellow/orange glow ring and a soft halo.
+  Its bouncing "You" tag stays above it and its name label sits below it.
+
 ```mermaid
 flowchart LR
-  Home --> Page["/play/farmers-dinner"]
+  Home --> Page["/play/hunters-ree-ree"]
   Page -->|session cookie| PerkAPI["/api/farmers-dinner/perk"]
   PerkAPI -->|signed token| Page
   Page -->|WebSocket + token| Worker["farmers-dinner Worker"]
   Worker --> DO["DinnerRoom Durable Object"]
-  DO --> Sim["sim: conveyor belt, humans, bots, perk, meter, bump alert, zone, catch"]
+  DO --> Sim["sim: conveyor belt, humans, bots, perk, meter, forward bump chains, zone, hunter catch"]
   Admin["Admin Game settings"] --> Settings["settings.farmers_dinner_perk"]
   Settings --> PerkAPI
   Sim -->|snapshots| Page

@@ -14,11 +14,16 @@ export const STAMINA_DRAIN = 40; // per second while sprinting; a full bar lasts
 export const STAMINA_RECOVER = 18; // per second otherwise
 export const STAMINA_RESUME = 25; // after running dry, sprint is locked until stamina refills to this
 export const BOUNCE_BACK = 1.15; // the chaser is pushed back by this fraction of the overlap speed
-export const NUDGE_FORWARD = 0; // stage 7: a bump no longer pushes the animal ahead forward
+export const NUDGE_FORWARD = 0; // legacy export; stage 10 uses BURST_SPEED
+export const BURST_SPEED = BASE_SPEED * 1.5; // x1 forward burst added to the animal ahead
+export const HIT_HISTORY = 4;
+export const BURST_TIME = 0.8; // seconds for a burst to decay linearly to zero
+export const BURST_MAX = BURST_SPEED * 4; // cap at the x4 burst
+export const MAX_SPEED = BASE_SPEED * 8; // absolute speed cap
 export const REAR_KNOCK = 0.12; // stage 8: modest rear bounce, as a fraction of belt speed
-export const HIT_COOLDOWN = 2.5;
+export const HIT_COOLDOWN = 2.5; // seconds before the same pair can bump again
 export const COMBO_WINDOW = 1.0; // a bumped animal that bumps the next one within 1s continues the chain
-export const COMBO_MAX = 4; // combo multiplier caps at x4 // seconds before the same pair can register another visible bump
+export const COMBO_MAX = 4; // combo multiplier caps at x4
 export const MIN_SPEED_FRAC = 0.12; // nobody ever stops or goes backwards: floor relative to the belt
 export const STAMINA_DRAIN_SLOW = 20; // per second while holding Slower (about half of Faster)
 export const BUMP_ALERT = 0.012; // each bump adds 1.2% to the shared alert meter
@@ -152,12 +157,33 @@ function orderAround(sim) {
   return sim.animals.slice().sort((a, b) => a.s - b.s || a.seat - b.seat);
 }
 
+function wrap(x, L) {
+  return ((x % L) + L) % L;
+}
+
+function burstNow(a) {
+  if (!(a.burst > 0) || !(a.burstLeft > 0)) return 0;
+  return a.burst * (a.burstLeft / BURST_TIME);
+}
+
+function updateVelocity(a) {
+  a.v = Math.min(MAX_SPEED, Math.max(BASE_SPEED * MIN_SPEED_FRAC, a.base + burstNow(a)));
+}
+
 // One simulation step. dt in seconds.
 export function stepSim(sim, dt, rng = Math.random) {
   const L = sim.L;
   sim.clock = (sim.clock || 0) + dt;
   const frozen = (sim.countdown || 0) > 0 || (sim.act && sim.act !== 'run');
   const belt = beltSpeed();
+  // Keep the order from before movement: faster animals must never tunnel through the one ahead.
+  const ring = orderAround(sim);
+  const n = ring.length;
+  const u = new Array(n);
+  for (let i = 0; i < n; i++) {
+    u[i] = i === 0 ? ring[0].s : u[i - 1] + wrap(ring[i].s - ring[i - 1].s, L);
+  }
+  const moved = new Map();
   for (const a of sim.animals) {
     if (a.bot) {
       a.botTimer = (a.botTimer || 0) - dt;
@@ -176,62 +202,104 @@ export function stepSim(sim, dt, rng = Math.random) {
       if (a.tired && a.stamina >= STAMINA_RESUME) a.tired = false;
     }
     const want = desiredSpeed(a, sim);
-    // v holds the current speed, including collision impulses that decay back to the wanted speed.
-    a.v += (want - a.v) * Math.min(1, IMPULSE_DECAY * dt);
-    a.v = Math.max(belt * MIN_SPEED_FRAC, a.v);
+    // Base speed eases toward the wanted speed; a bump burst is added on top and decays completely.
+    let base = a.base ?? Math.max(belt * MIN_SPEED_FRAC, a.v - burstNow(a));
+    base += (want - base) * Math.min(1, IMPULSE_DECAY * dt);
+    a.base = Math.max(belt * MIN_SPEED_FRAC, base);
+    updateVelocity(a);
     if (frozen) continue; // frozen before GO and during the catch
-    a.s = (a.s + a.v * dt) % L;
-    if (a.s < 0) a.s += L;
+    if (a.burstLeft > 0) {
+      a.burstLeft = Math.max(0, a.burstLeft - dt);
+      if (a.burstLeft < 1e-9) { a.burstLeft = 0; a.burst = 0; }
+    }
+    updateVelocity(a);
+    moved.set(a, a.v * dt);
+  }
+  for (let i = 0; i < n; i++) {
+    u[i] += moved.get(ring[i]) || 0;
+    ring[i].s = wrap(u[i], L);
   }
   if ((sim.countdown || 0) > 0) sim.countdown = Math.max(0, sim.countdown - dt);
 
   // Collisions between neighbours in ring order. Order never changes: nobody passes.
-  const ring = orderAround(sim);
-  const n = ring.length;
   if (n >= 2) {
     for (let i = 0; i < n; i++) {
       const rear = ring[i];
       const front = ring[(i + 1) % n];
-      if (rear === front) continue;
-      let gap = (front.s - rear.s + L) % L;
-      if (n === 1) continue;
-      if (gap < ANIMAL_SIZE) {
-        const overlap = ANIMAL_SIZE - gap;
-        const closing = rear.v - front.v;
-        // Separate: the rear animal is pushed back so they never overlap; the front is not pushed forward.
-        rear.s = (rear.s - overlap + L) % L;
-        const key = rear.seat + ':' + front.seat;
-        sim.hitAt = sim.hitAt || {};
-        const freshPair = sim.hitAt[key] === undefined || sim.clock - sim.hitAt[key] >= HIT_COOLDOWN;
-        if (closing > 0 && freshPair) {
-          // Modest bounce back for the rear animal only; the animal ahead keeps its own speed.
-          rear.v = Math.max(belt * MIN_SPEED_FRAC, rear.v - closing * 0.35 - REAR_KNOCK * belt);
-        } else {
-          // Still touching during the cooldown: ride just behind, no repeated knock.
-          rear.v = Math.max(belt * MIN_SPEED_FRAC, Math.min(rear.v, front.v));
-        }
-        if (closing > 0.02 && freshPair) {
-          sim.hitAt[key] = sim.clock;
-          rear.bump++;
-          front.bump++;
-          let mid = rear.s + (((front.s - rear.s + L) % L) / 2);
-          mid = ((mid % L) + L) % L;
-          sim.hits = sim.hits || [];
-          sim.hitSeq = (sim.hitSeq || 0) + 1;
-          // Chain combo: if the rear animal was itself bumped within the last second, the chain grows (max x4).
-          let combo = 1;
-          if (rear.bumpedAt !== undefined && sim.clock - rear.bumpedAt <= COMBO_WINDOW) combo = Math.min(COMBO_MAX, (rear.bumpedCombo || 1) + 1);
-          front.bumpedAt = sim.clock;
-          front.bumpedCombo = combo;
-          // The rear animal's own "was bumped" mark is consumed, so one bump cannot feed two chains.
-          rear.bumpedAt = undefined;
-          sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000, combo });
-          if (sim.hits.length > 4) sim.hits.shift();
-          // Stage 8: bumps add nothing to the alert meter.
-        }
-        gap = ANIMAL_SIZE;
+      const frontU = i === n - 1 ? u[0] + L : u[i + 1];
+      const gap = frontU - u[i];
+      if (gap >= ANIMAL_SIZE) continue;
+      const closing = rear.v - front.v;
+      const key = rear.seat + ':' + front.seat;
+      sim.hitAt = sim.hitAt || {};
+      const freshPair = sim.hitAt[key] === undefined || sim.clock - sim.hitAt[key] >= HIT_COOLDOWN;
+      if (!frozen && closing > 0.02 && freshPair) {
+        sim.hitAt[key] = sim.clock;
+        rear.bump++;
+        front.bump++;
+        let mid = rear.s + ANIMAL_SIZE / 2;
+        mid = wrap(mid, L);
+        sim.hits = sim.hits || [];
+        sim.hitSeq = (sim.hitSeq || 0) + 1;
+        // Chain combo: if the rear animal was itself bumped within the last second, the chain grows (max x4).
+        let combo = 1;
+        if (rear.bumpedAt !== undefined && sim.clock - rear.bumpedAt <= COMBO_WINDOW) combo = Math.min(COMBO_MAX, (rear.bumpedCombo || 1) + 1);
+        front.bumpedAt = sim.clock;
+        front.bumpedCombo = combo;
+        // The rear animal's own "was bumped" mark is consumed, so one bump cannot feed two chains.
+        rear.bumpedAt = undefined;
+        sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000, combo });
+        if (sim.hits.length > HIT_HISTORY) sim.hits.shift();
+
+        // The animal ahead is shot forward. A slow blocker is first brought up to at least belt speed,
+        // so holding Slower cannot wall off the animals behind.
+        front.base = Math.max(front.base, Math.min(belt, Math.max(belt * SLOW_MULT, rear.base)));
+        const amount = Math.min(BURST_MAX, BURST_SPEED * combo);
+        front.burst = Math.max(amount, burstNow(front));
+        front.burstLeft = BURST_TIME;
+        // The chaser bounces back modestly and gives up whatever burst it was carrying.
+        rear.burst = 0;
+        rear.burstLeft = 0;
+        rear.base = Math.max(belt * MIN_SPEED_FRAC, rear.base - Math.min(closing, belt * FAST_MULT) * 0.35 - REAR_KNOCK * belt);
+        updateVelocity(rear);
+        updateVelocity(front);
+        // Stage 8: bumps add nothing to the alert meter directly.
+      } else if (!frozen && closing > 0) {
+        // Continued contact during the cooldown: the rear animal pushes the one ahead along.
+        // Transfer at most the chaser's own effort speed, so this cannot create an extra burst.
+        // The chaser keeps moving and the separation pass moves the animal ahead out of the way.
+        const push = Math.min(rear.base, belt * FAST_MULT);
+        if (front.base < push) front.base = Math.max(front.base, (front.base + push) / 2);
+        updateVelocity(front);
       }
     }
+
+    // Separate everyone by pushing forward. Start after the largest gap so the correction
+    // propagates through a pack and the leftover space absorbs it.
+    let start = 0, largest = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const next = i === n - 1 ? u[0] + L : u[i + 1];
+      const g = next - u[i];
+      if (g > largest) { largest = g; start = (i + 1) % n; }
+    }
+    const idx = (k) => (start + k) % n;
+    const line = new Array(n);
+    line[0] = u[idx(0)];
+    for (let k = 1; k < n; k++) {
+      const j = idx(k), prev = idx(k - 1);
+      line[k] = line[k - 1] + (u[j] - u[prev]) + (j === 0 ? L : 0);
+    }
+    for (let k = 1; k < n; k++) {
+      if (line[k] < line[k - 1] + ANIMAL_SIZE) line[k] = line[k - 1] + ANIMAL_SIZE;
+    }
+    // If the last animal now crowds the first one, pull backwards instead.
+    if (line[n - 1] > line[0] + L - ANIMAL_SIZE) {
+      line[n - 1] = line[0] + L - ANIMAL_SIZE;
+      for (let k = n - 2; k >= 1; k--) {
+        if (line[k] > line[k + 1] - ANIMAL_SIZE) line[k] = line[k + 1] - ANIMAL_SIZE;
+      }
+    }
+    for (let k = 0; k < n; k++) ring[idx(k)].s = wrap(line[k], L);
   }
 
   // Placeholder alert meter: fills with the average speed relative to a full sprint.
@@ -323,7 +391,7 @@ export function beginRound(sim, rng = Math.random, round = 1) {
   sim.pending = null;
   sim.countdown = COUNTDOWN_S;
   sim.hits = [];
-  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = staminaMax(a); a.tired = false; a.v = beltSpeed() * (a.perk || 1); }
+  for (const a of sim.animals) { a.input = 'cruise'; a.stamina = staminaMax(a); a.tired = false; a.v = beltSpeed() * (a.perk || 1); a.base = a.v; a.burst = 0; a.burstLeft = 0; a.bumpedAt = undefined; a.bumpedCombo = undefined; }
   sim.hitAt = {};
   return sim;
 }

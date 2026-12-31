@@ -10,11 +10,11 @@ import { tOne } from '@/lib/i18n/index.js';
 import { romanizeThai } from '@/lib/i18n/thai-pronounce.js';
 import { ringScale, zoneFrac, animalSize, blinkPeriod, beltLaps } from '@/workers/farmers-dinner/sim.js';
 
-// Farmer's Dinner: live room, lobby circle, and server-driven movement after Start.
+// Hunter's Ree Ree Khao San: live room, lobby circle, and server-driven movement after Start.
 const WORKER = process.env.NEXT_PUBLIC_FD_WORKER || 'https://farmers-dinner.party-animal-chan.workers.dev';
 const WS_BASE = WORKER.replace(/^http/, 'ws');
 const DEVICE_KEY = 'partygames.fd.device.v1';
-const PATH = '/play/farmers-dinner';
+const PATH = '/play/hunters-ree-ree';
 
 function deviceId() {
   try {
@@ -79,7 +79,27 @@ function Farmer({ act, peek, cd }) {
   return (
     <div className={'fd-farmer fd-farmer-' + phase} data-fd-farmer={phase} aria-hidden="true">
       {(phase === 'sleep' || phase === 'count') && <span className="fd-zzz">z z z</span>}
-      <span className="fd-farmer-face">🧑‍🌾</span>
+      <span className="fd-farmer-face" data-fd-hunter>
+        <svg className="fd-hunter-art" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M20 18 Q-2 52 20 84" fill="none" stroke="#d97706" strokeWidth="5" strokeLinecap="round" />
+          <path d="M20 18 L20 84" fill="none" stroke="#f5f5dc" strokeWidth="1.8" />
+          <path d="M91 83 L99 55" stroke="#d97706" strokeWidth="5" strokeLinecap="round" />
+          <ellipse cx="103" cy="39" rx="13" ry="17" fill="rgba(255,255,255,.12)" stroke="#e5e7cb" strokeWidth="3" />
+          <path d="M94 30 L111 49 M91 40 L108 53 M98 23 L115 40 M111 29 L94 49 M115 40 L98 54" fill="none" stroke="#f8fafc" strokeWidth="1.3" />
+          <path d="M35 96 Q36 68 56 65 Q78 68 82 96 Z" fill="#4d7c0f" stroke="#1a2e05" strokeWidth="2.5" />
+          <path d="M40 74 L22 60 M77 74 L93 66" fill="none" stroke="#65a30d" strokeWidth="10" strokeLinecap="round" />
+          <path d="M43 72 L72 95" stroke="#92400e" strokeWidth="5" />
+          <circle cx="35" cy="47" r="4" fill="#e8b184" /><circle cx="77" cy="47" r="4" fill="#e8b184" />
+          <ellipse cx="56" cy="47" rx="21" ry="23" fill="#f2c28f" stroke="#754b2c" strokeWidth="2" />
+          <path d="M36 51 Q39 73 56 73 Q73 73 77 51 Q69 61 63 58 Q56 55 49 58 Q42 60 36 51Z" fill="#783f22" />
+          <g className="fd-hunter-eyes"><ellipse cx="48" cy="45" rx="2.7" ry="3.5" fill="#1c1917"/><ellipse cx="64" cy="45" rx="2.7" ry="3.5" fill="#1c1917"/></g>
+          <path className="fd-hunter-closed" d="M44 46 Q48 49 52 46 M60 46 Q64 49 68 46" fill="none" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M35 32 Q36 8 56 9 Q76 8 78 32 Z" fill="#857044" stroke="#3f3218" strokeWidth="2.5" />
+          <path d="M35 27 Q56 32 78 27 L78 34 Q56 39 35 34Z" fill="#365314" />
+          <path d="M74 27 Q81 8 94 9 Q91 24 77 33Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.5" />
+          <path d="M25 34 Q56 41 87 32 Q94 39 80 42 Q54 47 27 40 Q21 38 25 34Z" fill="#a18a55" stroke="#3f3218" strokeWidth="2" />
+        </svg>
+      </span>
       {phase === 'peek' && <span className="fd-angry">👀</span>}
       {(phase === 'wake' || phase === 'ready' || phase === 'throw' || phase === 'reveal') && <span className="fd-angry">💢</span>}
       {phase === 'ready' && <span className="fd-net-ready" data-fd-net="ready">🕸️</span>}
@@ -117,7 +137,7 @@ function ZoneArc({ n, wake, alert }) {
   );
 }
 
-// A mesh net shaped as the capture sector. It flies out from the farmer and lands over the whole segment.
+// A mesh net shaped as the capture sector. It flies out from the hunter and lands over the whole segment.
 function CatchNet({ n, act }) {
   if (act !== 'throw' && act !== 'reveal') return null;
   const frac = zoneFrac(Math.max(4, n || 4));
@@ -154,7 +174,22 @@ function placeLabel(el, u, count, index) {
   const icon = el.offsetWidth || 40;
   let d = icon / 2 + 3 + Math.abs(vx) * w / 2 + Math.abs(vy) * h / 2;
   if (alternate && !outward && count >= 13) d += 6;
-  label.style.transform = 'translate(-50%, -50%) translate(' + (vx * d).toFixed(1) + 'px, ' + (vy * d).toFixed(1) + 'px)';
+  let ly = vy * d;
+  if (el.dataset.fdYou) {
+    // Keep the bouncing arrow directly above your animal; move your name above the tag if they would overlap.
+    const marker = el.querySelector('.fd-you');
+    if (marker) {
+      let mw = Number(marker.dataset.w), mh = Number(marker.dataset.h);
+      if (!mw || !mh) { mw = marker.offsetWidth; mh = marker.offsetHeight; marker.dataset.w = String(mw); marker.dataset.h = String(mh); }
+      const lx = vx * d;
+      const markerBottom = -icon / 2 - 7;
+      const markerTop = markerBottom - mh - 5;
+      if (Math.abs(lx) < (w + mw) / 2 + 2 && ly + h / 2 > markerTop && ly - h / 2 < markerBottom + 2) {
+        ly = markerTop - h / 2 - 2;
+      }
+    }
+  }
+  label.style.transform = 'translate(-50%, -50%) translate(' + (vx * d).toFixed(1) + 'px, ' + ly.toFixed(1) + 'px)';
 }
 
 function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
@@ -202,6 +237,7 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
               data-fd-you={p.you ? '1' : undefined} data-fd-name={p.name || undefined}>
               <span className="fd-trail" aria-hidden="true" />
               <span className="fd-emoji">{p.emoji}</span>
+              {p.you ? <><span className="fd-me-halo" aria-hidden="true" /><span className="fd-me-ring" aria-hidden="true" /></> : null}
               {p.you ? <span className="fd-you" data-fd-you-marker aria-hidden="true"><span className="fd-you-arrow">▼</span><span className="fd-you-text">{tOne('fd.you', langs[0])}</span></span> : null}
               <span className="fd-warn" aria-hidden="true">!</span>
               {p.host ? <span className="fd-host" aria-hidden="true">👑</span> : null}
@@ -434,7 +470,7 @@ function FarmersDinner() {
             if (!ringPx.current.w || ringPx.current.el !== el.parentElement) { ringPx.current.w = el.parentElement ? el.parentElement.clientWidth : 0; ringPx.current.el = el.parentElement; }
             const R = (ringPx.current.w || 0) * 0.4;
             if (el.style.left !== '50%') { el.style.left = '50%'; el.style.top = '50%'; }
-            el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)' + (el.dataset.fdYou ? ' scale(1.22)' : '');
+            el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)';
             el.dataset.fdPos = u.toFixed(4);
             placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat));
             const gait = row[5] === 1 ? 'fast' : row[5] === 2 ? 'slow' : 'cruise';
@@ -521,7 +557,7 @@ function FarmersDinner() {
   const title = (
     <div className="topbar fd-top">
       <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-      <h2 className="fd-title" data-fd-title>{langs.map((l, i) => <span key={l} className={i ? 'fd-title-sub' : 'fd-title-main'}>{i === 0 ? '🌾 ' : ''}{tOne('fd.title', l)}</span>)} <ThaiPronounceButton text={langs.includes('th') ? 'มื้อค่ำชาวนา' : ''} /></h2>
+      <h2 className="fd-title" data-fd-title>{langs.map((l, i) => <span key={l} className={i ? 'fd-title-sub' : 'fd-title-main'}>{i === 0 ? '🏹 ' : ''}{tOne('fd.title', l)}{l === 'th' ? <> <ThaiPronounceButton text={tOne('fd.title', 'th')} /></> : null}</span>)}</h2>
       <button type="button" className="fd-rules-btn" data-fd-rules-open onClick={() => setRules('open')}>📖 {t('fd.rules')}</button>
     </div>
   );

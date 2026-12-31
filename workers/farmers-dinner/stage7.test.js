@@ -53,7 +53,7 @@ test('cruise speed is the stage 6 speed and does not change with player count', 
   }
 });
 
-test('bumps add nothing to the alert meter and do not boost the animal ahead', () => {
+test('bumps add nothing directly to the alert meter and boost the animal ahead', () => {
   const sim = beginRound(startSim(roomOf(4)), () => 0, 1);
   sim.countdown = 0;
   const rear = sim.animals[0], front = sim.animals[1];
@@ -71,7 +71,7 @@ test('bumps add nothing to the alert meter and do not boost the animal ahead', (
   assert.ok(bumped, 'bump happened');
   // Meter only gains the normal time-based fill, which stepSim does not apply.
   assert.equal(sim.meter || 0, meterBefore);
-  assert.ok(frontMax <= BASE_SPEED * 1.05, 'front not boosted ' + frontMax);
+  assert.ok(frontMax > BASE_SPEED * 2, 'front is boosted ' + frontMax);
   assert.ok(hits <= 4, 'bumps throttled ' + hits);
 });
 

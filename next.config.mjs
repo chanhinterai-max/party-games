@@ -10,6 +10,10 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['@node-rs/argon2', 'pg'],
+  async redirects() {
+    // Next.js preserves the query string, so old QR codes still open the same room.
+    return [{ source: '/play/farmers-dinner', destination: '/play/hunters-ree-ree', permanent: false }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

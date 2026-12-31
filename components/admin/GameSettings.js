@@ -15,7 +15,7 @@ const RaceSpeedEditor = dynamic(() => import('../RaceSpeedEditor'), { ssr: false
 const NamTaoPanel = dynamic(() => import('./NamTaoPanel'), { ssr: false, loading: Lazy });
 const FarmersDinnerPanel = dynamic(() => import('./FarmersDinnerPanel'), { ssr: false, loading: Lazy });
 
-const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['namtao', '🎲 Nam Tao Pu Pla'], ['star', '⭐ Star player'], ['farmers', "🌾 Farmer's Dinner"]];
+const TABS = [['tod', '🎭 Truth or Dare'], ['race', '🏁 Animal Race'], ['namtao', '🎲 Nam Tao Pu Pla'], ['star', '⭐ Star player'], ['farmers', "🏹 Hunter's Ree Ree Khao San"]];
 
 export default function GameSettings() {
   const [tab, setTab] = useState('tod');
