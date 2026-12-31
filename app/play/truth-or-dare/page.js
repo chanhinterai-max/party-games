@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/components/api';
-import { LEVELS, DRINK_CATEGORIES } from '@/lib/content';
+import { LEVELS, DRINK_CATEGORIES, DEFAULT_LEVEL, normalizeLevel } from '@/lib/content';
 import PlayerTag, { WithTag } from '@/components/party/PlayerTag';
 import useOwnPlayer from '@/components/party/useOwnPlayer';
 import { setPics } from '@/components/party/pics';
@@ -43,7 +43,7 @@ export default function TruthOrDare() {
   const { t, err, cardText, surpriseText, tx } = useI18n();
   const end = useEndWheel('truth-or-dare'); // v12b 🎡 shared end-of-game step (lib/gameSlots.js wheel flag)
   const [players, setPlayers] = useState([blank(), blank()]);
-  const [level, setLevel] = useState('children');
+  const [level, setLevel] = useState(DEFAULT_LEVEL);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState([]);
   const [room, setRoom] = useState(null);
@@ -73,8 +73,10 @@ export default function TruthOrDare() {
     api('/api/config').then((d) => d?.petSeconds && setPetMs(d.petSeconds * 1000)).catch(() => {});
     const p = loadPlayers();
     if (p) setPlayers(p);
-    const l = load(STORE_LEVEL, 'children');
-    if (LEVELS.some((x) => x.id === l)) setLevel(l);
+    const l = load(STORE_LEVEL, DEFAULT_LEVEL);
+    const restoredLevel = normalizeLevel(l);
+    setLevel(restoredLevel);
+    if (l !== restoredLevel) save(STORE_LEVEL, restoredLevel);
     setReduced(!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     if (new URLSearchParams(window.location.search).get('host') === '1') setHost(true);
     const r = load(STORE_ROOM, null);
@@ -100,7 +102,7 @@ export default function TruthOrDare() {
     fs.enterFs();
     setBusy(true);
     try {
-      const pack = await api('/api/truth-or-dare/quick', { method: 'POST', body: { count: quickCount, level } });
+      const pack = await api('/api/truth-or-dare/quick', { method: 'POST', body: { count: quickCount, level: normalizeLevel(level) } });
       save(STORE_LEVEL, level);
       setQuickGame(createQuickGame(pack));
       setQuickKey((k) => k + 1);
@@ -128,7 +130,7 @@ export default function TruthOrDare() {
     setBusy(true);
     try {
       const prev = end.prev(); // v12/v12b: same group again (any room) → the last wheel winner is the new Party Star
-      const d = await api('/api/rooms', { method: 'POST', body: { game: 'truth-or-dare', level, players: filled, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
+      const d = await api('/api/rooms', { method: 'POST', body: { game: 'truth-or-dare', level: normalizeLevel(level), players: filled, ...(host ? { host: true } : {}), ...(prev ? { prev } : {}) } });
       end.clear();
       save(STORE_PLAYERS, filled);
       save(STORE_LEVEL, level);
@@ -259,11 +261,11 @@ export default function TruthOrDare() {
           <div className="levels">
             {LEVELS.map((l) => (
               <button key={l.id} className={`level ${l.id}`} data-level={l.id} aria-pressed={level === l.id} onClick={() => setLevel(l.id)}>
-                <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
+                <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id}`)}</span>
               </button>
             ))}
           </div>
-          <p className="level-hint">{t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}Hint`)}</p>
+          <p className="level-hint">{t(`level.${lvl.id}Hint`)}</p>
         </div>
         <div className="error" role="alert">{error}</div>
         <div className="section">
@@ -282,7 +284,7 @@ export default function TruthOrDare() {
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
           <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id}`)}</span>
           <span className="row-tight"><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
         </div>
         <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
@@ -304,7 +306,7 @@ export default function TruthOrDare() {
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
           <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+          <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id}`)}</span>
           <span style={{ width: 44 }} />
         </div>
         <div className="reveal-stage" data-reveal-stage>
@@ -331,7 +333,7 @@ export default function TruthOrDare() {
       {animals}
       <div className="topbar" style={{ marginTop: 8 }}>
         <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-        <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+        <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id}`)}</span>
         <span className="row-tight"><button className="icon-btn" data-act="end" onClick={endGame}>{t('tod.newGame')}</button></span>
       </div>
       <p className="room-code">{t('tod.roomCode')}<b data-room-code>{room.code}</b></p>
@@ -409,8 +411,8 @@ export default function TruthOrDare() {
       <div className="level-switch">
         {LEVELS.map((l) => (
           <button key={l.id} className={`level ${l.id} ${pending === 'level' && room.level !== l.id ? 'is-pending' : ''}`} data-level={l.id} aria-pressed={room.level === l.id} disabled={busy}
-            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(t('level.flash', { level: `${l.emoji} {lvl}`, lvl: tk(`level.${l.id === 'children' ? 'newbies' : l.id}`) })); } }}>
-            <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
+            onClick={async () => { if (room.level !== l.id && (await act({ action: 'level', level: l.id }, 'level'))) { save(STORE_LEVEL, l.id); flash(t('level.flash', { level: `${l.emoji} {lvl}`, lvl: tk(`level.${l.id}`) })); } }}>
+            <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id}`)}</span>
           </button>
         ))}
       </div>

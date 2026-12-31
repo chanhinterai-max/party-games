@@ -1,3 +1,4 @@
+import { DEFAULT_LEVEL } from '@/lib/content';
 import { route, json, readJson, HttpError } from '@/lib/http';
 import { createRoom, validatePlayers, validateLevel, publicRoom } from '@/lib/game';
 import { isGameEnabled } from '@/lib/games';
@@ -11,7 +12,7 @@ export const POST = route(async (req) => {
   if (!game) throw new HttpError(400, 'Unknown game');
   if (!(await isGameEnabled(game))) throw new HttpError(403, 'This game is currently disabled');
   const { names, genders } = validatePlayers(body.players);
-  const level = validateLevel(body.level);
+  const level = validateLevel(body.level ?? DEFAULT_LEVEL);
   const t = await throttle(req, 'room'); // max 20 rooms / 15 min per IP
   await t.fail();
   // v11: a room created from an advanced user's landing page ("host") is tagged with its creator and gets the

@@ -124,7 +124,7 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
   const top = (
     <div className="topbar">
       <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-      <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`)}</span>
+      <span className={`badge ${lvl.id}`}>{lvl.emoji} {t(`level.${lvl.id}`)}</span>
       <span className="row-tight"><button type="button" className="icon-btn" data-act="quick-end" onClick={onExit}>🏠</button></span>
     </div>
   );
@@ -218,7 +218,7 @@ export default function QuickTod({ initial, petMs = 20000, onExit, onAgain, busy
             {LEVELS.map((l) => (
               <button key={l.id} type="button" className={`level ${l.id}`} data-level={l.id} aria-pressed={g.level === l.id}
                 onClick={() => setG((s) => changeLevel(s, l.id))}>
-                <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id === 'children' ? 'newbies' : l.id}`)}</span>
+                <span className="e">{l.emoji}</span><span className="t">{t(`level.${l.id}`)}</span>
               </button>
             ))}
           </div>

@@ -3,7 +3,7 @@ import { route, json, readJson, HttpError } from '@/lib/http';
 import { isGameEnabled } from '@/lib/games';
 import { loadBank } from '@/lib/bank';
 import { generateQueue, scheduleSurprises, queueSize, validateLevel } from '@/lib/game';
-import { LEVEL_IDS } from '@/lib/content';
+import { LEVEL_IDS, DEFAULT_LEVEL } from '@/lib/content';
 import { assignAnimals, publicAnimals } from '@/lib/animals';
 import { listPool, enabledSurprises } from '@/lib/surprises';
 import { getDrinks, getDrinksI18n, getOdds, getSurpriseRate, getPetSeconds } from '@/lib/settings';
@@ -22,7 +22,7 @@ export const POST = route(async (req) => {
   if (!(await isGameEnabled('truth-or-dare'))) throw new HttpError(403, 'This game is currently disabled');
   const count = Number(body.count);
   if (!Number.isInteger(count) || count < 2 || count > 16) throw new HttpError(400, 'Players must be 2-16');
-  const level = validateLevel(body.level || 'children');
+  const level = validateLevel(body.level || DEFAULT_LEVEL);
   const players = Array.from({ length: count }, (_, i) => seatName(i));
   const [bank, pool, drinks, drinksI18n, odds, rate, petSeconds] = await Promise.all([
     loadBank(), listPool(), getDrinks(), getDrinksI18n(), getOdds(), getSurpriseRate(), getPetSeconds(),

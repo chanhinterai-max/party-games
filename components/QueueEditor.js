@@ -101,7 +101,7 @@ export default function QueueEditor({ code }) {
   const list = queues[tab];
   const whoLabel = (w) => palette.who.find((p) => p.kind === w.kind && p.value === w.value)?.label || w.value;
   const whatInfo = (id) => palette.what[tab].find((w) => w.id === id);
-  const lvl = LEVELS.find((l) => l.id === room.level);
+  const lvl = LEVELS.find((l) => l.id === room.level) || LEVELS[0];
 
   // ---------- pointer drag & drop ----------
   function startDrag(e, payload, label, cls) {
@@ -224,7 +224,7 @@ export default function QueueEditor({ code }) {
       <>
         <div className="topbar" style={{ marginTop: 8 }}>
           <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>{t('me.backRooms')}</Link>
-          <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`) : ''}</span>
+          <span className={`badge ${lvl.id}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id}`) : ''}</span>
         </div>
         <p className="room-code">{t('room.code')}<b>{room.code}</b></p>
         <div className="closed-banner" data-room-status={room.status}>
@@ -239,7 +239,7 @@ export default function QueueEditor({ code }) {
     <>
       <div className="topbar" style={{ marginTop: 8 }}>
         <Link className="icon-btn" href="/room" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>{t('me.backRooms')}</Link>
-        <span className={`badge ${room.level}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id === 'children' ? 'newbies' : lvl.id}`) : ''}</span>
+        <span className={`badge ${lvl.id}`}>{lvl?.emoji} {lvl ? t(`level.${lvl.id}`) : ''}</span>
       </div>
       <p className="room-code">{t('room.code')}<b>{room.code}</b></p>
 

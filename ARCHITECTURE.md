@@ -356,7 +356,7 @@ party-games/
 | **⭐ Party Star (v11)** | Global label + default perks: `settings.party_star` (Admin → Game settings → ⭐ Star player). Session match + perks: `sessions.party_star` (deleted with the session at logout). Per-room snapshot: `rooms.party_star` + `rooms.creator_id` / `creator_session`. Logic: `lib/partystar.js`, `lib/partystar-shared.js`, `lib/game.js`, `app/api/race/start`, `lib/race/engine.js`, `components/race/RaceBoard.js` |
 | **🍀 Blessed + 🎡 wheel (v12)** | Blessed = first player matching the session name (`rooms.party_star.blessed`, never public): quiet drinks/luck/race perks. Star = `rooms.party_star.player` (game 1 = blessed; then the previous room's `state.wheel.winner`). Wheel weights: `settings.party_star.wheel` (Admin → ⭐ Star player). Spin: `lib/partystar.js` spinWheel at ToD end / race `race_end`; shown by `components/party/StarWheel.js` |
 | **🎡 End-of-game wheel (v12b)** | EVERY game whose slot in `lib/gameSlots.js` keeps `wheel` (default true). Room games: `rooms.state.wheel` (spun at `end` / `game_end`, star or not). Stateless games: `/api/wheel` → signed ticket (players, dealt animals, winner, round; 24 h; key = `WHEEL_SECRET` or derived from the DB URL). Phone: localStorage `partygames.wheel.<game>` = the proof for the next start (`{code, token}` or `{ticket}`). No login → no blessed bonus. |
-| **Level labels (v13)** | `lib/content.js` `LEVELS` (`children` shows as **Newbies**; ids/db values unchanged, saved choices keep working) |
+| **Level labels (v13, historical)** | `lib/content.js` `LEVELS` (`children` shows as **Newbies**; ids/db values unchanged, saved choices keep working) |
 | **👤 Profiles (v14)** | `user_profiles` (user_id → game_name, fav_animal, email (unique, case-insensitive), avatar BYTEA ≤ 30 KB + avatar_type + avatar_key). Picture served by `/api/avatar/<key>` (public, immutable; browser 1 y, CDN 1 d). `lib/profile.js` |
 | **🏠 Host's own player (v14)** | Host room by a signed-in advanced/admin user with a game name → that name is player 1 (keeps the favourite animal; others rebalanced 1:1 in `lib/animals.js` `assignAnimals(…, fixed)`), linked by `rooms.party_star.ownerUid` (never public). Quiet blessed perks + wheel bonus by the LINK only; `room.pics` / race `pics` = `{gameName: pictureUrl}` |
 | **🔑 Password reset (v14)** | `password_resets` (sha256 of uid+code, expires_at 15 min, used_at, attempts); advanced users with a recovery email only (admins never); `lib/reset.js` |
@@ -499,6 +499,10 @@ flowchart LR
   PR["PlayerRows (ToD + Race)"] --> G["picked gender: fill + glow ring + ✓<br/>error row red only until picked → onFixed clears error"]
   LV["LEVELS: id 'children'"] --> NB["label “Newbies” (UI + admin)"]
 ```
+
+**Current Truth or Dare levels**: only **Teen** (default) and **Adult** are available in Quick Start and Named mode.
+Saved choices of the retired level, including existing rooms, map to Teen; existing rooms receive new Teen queues.
+The retired level's question-bank content is retained.
 
 20. **Profiles (v14)**: advanced users edit their profile on `/me` (username read-only; only the admin renames
    usernames on /admin). The picture is cropped/compressed on the phone (canvas → ~128 px WebP/JPEG ≤ 15 KB) and the
