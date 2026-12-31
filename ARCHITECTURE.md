@@ -798,6 +798,13 @@ flowchart LR
   At most 2 collision bursts are on screen, each pair at most once per 0.9s; shake and vibration only for your own animal, at most once per 0.6s.
   Crowded rings (10+) alternate name labels outward and inward so neighbours do not overlap.
 
+
+- Stage 9: the Farmer's Dinner title stacks its languages on separate lines and stays between the back and Rules buttons, checked at 360x740 and 390x844.
+  Bottoms up is decided only from caught humans (3 or more), in Quick Start and Named mode, including fallback captures; bots never count.
+  Chain bumps: if an animal that was bumped bumps the next animal within 1 second, the bump combo grows (x2, x3, up to x4). The combo is visual only (bigger burst and an x2/x3/x4 tag) and does not change physics or the alert meter.
+  Hit entries in snapshots carry the combo as a 5th number.
+  Your own animal is larger, has a thick yellow ring with an orange outline, and a bouncing "You" marker (你 / คุณ).
+
 ```mermaid
 flowchart LR
   Home --> Page["/play/farmers-dinner"]

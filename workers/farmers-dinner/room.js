@@ -179,7 +179,8 @@ export function applyCatch(room, result) {
   const caught = new Set(result?.caught || []);
   // Bots can be caught, but only humans drink; count humans for Bottoms up.
   const humansCaught = room.players.filter((p) => !p.bot && caught.has(p.seat)).length;
-  if (result && room.players.some((p) => p.bot)) result.bottoms = humansCaught >= BOTTOMS_BOT_THRESHOLD;
+  // Always decide Bottoms up from caught humans only (bots never count), in Quick Start and Named mode.
+  if (result) result.bottoms = humansCaught >= BOTTOMS_BOT_THRESHOLD;
   for (const p of room.players) {
     if (p.bot || !caught.has(p.seat)) continue;
     p.drinks = (p.drinks || 0) + 1;

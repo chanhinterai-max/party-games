@@ -202,6 +202,7 @@ function Circle({ room, t, langs, play, nodesRef, onThai, peek, wake }) {
               data-fd-you={p.you ? '1' : undefined} data-fd-name={p.name || undefined}>
               <span className="fd-trail" aria-hidden="true" />
               <span className="fd-emoji">{p.emoji}</span>
+              {p.you ? <span className="fd-you" data-fd-you-marker aria-hidden="true"><span className="fd-you-arrow">▼</span><span className="fd-you-text">{tOne('fd.you', langs[0])}</span></span> : null}
               <span className="fd-warn" aria-hidden="true">!</span>
               {p.host ? <span className="fd-host" aria-hidden="true">👑</span> : null}
               {p.bot ? <span className="fd-bot" data-fd-bot role="img" aria-label={t('fd.bot')}>🤖</span> : null}
@@ -433,7 +434,7 @@ function FarmersDinner() {
             if (!ringPx.current.w || ringPx.current.el !== el.parentElement) { ringPx.current.w = el.parentElement ? el.parentElement.clientWidth : 0; ringPx.current.el = el.parentElement; }
             const R = (ringPx.current.w || 0) * 0.4;
             if (el.style.left !== '50%') { el.style.left = '50%'; el.style.top = '50%'; }
-            el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)';
+            el.style.transform = 'translate(-50%, -50%) translate(' + (R * Math.cos(ang)).toFixed(1) + 'px, ' + (R * Math.sin(ang)).toFixed(1) + 'px)' + (el.dataset.fdYou ? ' scale(1.22)' : '');
             el.dataset.fdPos = u.toFixed(4);
             placeLabel(el, u, current.players.length, current.players.findIndex((p) => p.seat === seat));
             const gait = row[5] === 1 ? 'fast' : row[5] === 2 ? 'slow' : 'cruise';
@@ -472,8 +473,12 @@ function FarmersDinner() {
             if (layer) {
               const ang = -Math.PI / 2 + h[3] * Math.PI * 2;
               const star = document.createElement('span');
-              star.className = 'fd-burst';
+              const combo = h[4] || 1;
+              star.className = 'fd-burst' + (combo > 1 ? ' combo c' + combo : '');
+              star.dataset.fdCombo = String(combo);
               star.textContent = '💥';
+              if (combo > 1) { const tag = document.createElement('b'); tag.className = 'fd-combo'; tag.textContent = 'x' + combo; star.appendChild(tag); }
+              star.style.fontSize = (1 + 0.35 * (combo - 1)).toFixed(2) + 'em';
               star.style.left = (50 + 40 * Math.cos(ang)) + '%';
               star.style.top = (50 + 40 * Math.sin(ang)) + '%';
               layer.appendChild(star);
@@ -516,7 +521,7 @@ function FarmersDinner() {
   const title = (
     <div className="topbar fd-top">
       <Link className="icon-btn" href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>← {t('nav.games')}</Link>
-      <h2>🌾 {t('fd.title')} <ThaiPronounceButton text={langs.includes('th') ? 'มื้อค่ำชาวนา' : ''} /></h2>
+      <h2 className="fd-title" data-fd-title>{langs.map((l, i) => <span key={l} className={i ? 'fd-title-sub' : 'fd-title-main'}>{i === 0 ? '🌾 ' : ''}{tOne('fd.title', l)}</span>)} <ThaiPronounceButton text={langs.includes('th') ? 'มื้อค่ำชาวนา' : ''} /></h2>
       <button type="button" className="fd-rules-btn" data-fd-rules-open onClick={() => setRules('open')}>📖 {t('fd.rules')}</button>
     </div>
   );

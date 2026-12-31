@@ -66,6 +66,6 @@ test('a collision records a hit for the phones involved', () => {
   assert.equal(hit, true);
   const snap = snapshot(sim);
   assert.ok(snap.hits.length >= 1);
-  assert.equal(snap.hits[0].length, 4);
+  assert.equal(snap.hits[0].length, 5);
   assert.equal(snap.a[0][5], 1);
 });

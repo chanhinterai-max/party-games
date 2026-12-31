@@ -16,7 +16,9 @@ export const STAMINA_RESUME = 25; // after running dry, sprint is locked until s
 export const BOUNCE_BACK = 1.15; // the chaser is pushed back by this fraction of the overlap speed
 export const NUDGE_FORWARD = 0; // stage 7: a bump no longer pushes the animal ahead forward
 export const REAR_KNOCK = 0.12; // stage 8: modest rear bounce, as a fraction of belt speed
-export const HIT_COOLDOWN = 2.5; // seconds before the same pair can register another visible bump
+export const HIT_COOLDOWN = 2.5;
+export const COMBO_WINDOW = 1.0; // a bumped animal that bumps the next one within 1s continues the chain
+export const COMBO_MAX = 4; // combo multiplier caps at x4 // seconds before the same pair can register another visible bump
 export const MIN_SPEED_FRAC = 0.12; // nobody ever stops or goes backwards: floor relative to the belt
 export const STAMINA_DRAIN_SLOW = 20; // per second while holding Slower (about half of Faster)
 export const BUMP_ALERT = 0.012; // each bump adds 1.2% to the shared alert meter
@@ -216,7 +218,14 @@ export function stepSim(sim, dt, rng = Math.random) {
           mid = ((mid % L) + L) % L;
           sim.hits = sim.hits || [];
           sim.hitSeq = (sim.hitSeq || 0) + 1;
-          sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000 });
+          // Chain combo: if the rear animal was itself bumped within the last second, the chain grows (max x4).
+          let combo = 1;
+          if (rear.bumpedAt !== undefined && sim.clock - rear.bumpedAt <= COMBO_WINDOW) combo = Math.min(COMBO_MAX, (rear.bumpedCombo || 1) + 1);
+          front.bumpedAt = sim.clock;
+          front.bumpedCombo = combo;
+          // The rear animal's own "was bumped" mark is consumed, so one bump cannot feed two chains.
+          rear.bumpedAt = undefined;
+          sim.hits.push({ id: sim.hitSeq, a: rear.seat, b: front.seat, u: Math.round((mid / L) * 1000) / 1000, combo });
           if (sim.hits.length > 4) sim.hits.shift();
           // Stage 8: bumps add nothing to the alert meter.
         }
@@ -258,7 +267,7 @@ export function snapshot(sim, now = Date.now()) {
     act: sim.result ? 'reveal' : (sim.act || 'run'),
     actT: Math.round((sim.actT || 0) * 100) / 100,
     cd: Math.round((sim.countdown || 0) * 10) / 10,
-    hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u]),
+    hits: (sim.hits || []).map((h) => [h.id, h.a, h.b, h.u, h.combo || 1]),
     belt: beltLaps(sim.n),
     a: sim.animals.map((a) => [a.seat, Math.round((a.s / sim.L) * 1000) / 1000, Math.round((a.stamina / staminaMax(a)) * 100), a.bump, a.tired ? 1 : 0, gaitOf(a)]),
   };
